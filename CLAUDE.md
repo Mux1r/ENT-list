@@ -24,6 +24,8 @@ npx tsx src/components/Markdown.check.tsx
 
 寫法：`node:assert` + 檔尾 `console.log('xxx ok')`，第一行註解寫執行指令。新增非平凡邏輯時比照辦理，不要引入 vitest/jest。
 
+版本號：`v x.y.z`，只在 `package.json` 的 `version` 維護，build 時由 `vite.config.ts` 注入 `__APP_VERSION__`，顯示在側欄底部。每次改動依大小升版：架構或大改升 x、新功能升 y、修正與小調整升 z，與該次 commit 一起改（`package-lock.json` 頂端兩處同步）。
+
 部署：push 到 `main` → GitHub Actions → GitHub Pages。`vite.config.ts` 的 `base` 是 `/ENT-list/`，PWA manifest 的路徑也全部硬寫這個前綴，改 repo 名要一起改。
 
 ## 資料模型

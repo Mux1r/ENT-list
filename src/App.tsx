@@ -1036,6 +1036,7 @@ export default function App() {
                     <LogOut className="w-4 h-4 shrink-0" />
                     登出系統
                   </button>
+                  <p className="text-center text-[10px] font-mono text-natural-300">v{__APP_VERSION__}</p>
                 </div>
               </motion.nav>
             </>
