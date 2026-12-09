@@ -32,9 +32,13 @@ import { format, differenceInCalendarDays, startOfWeek, addDays } from 'date-fns
 // 「複製 Prompt」直接給 repo 根目錄那份 briefing prompt 本體（會產交班報告 + JSON）。
 // 用 ?raw 讀檔而非在這裡複製一份，規格才只有一個來源，改 md 就生效。
 import BRIEFING_PROMPT_BODY from '../../ENT_ward_round_briefing_prompt.md?raw';
-// 縮寫與習慣表獨立一檔，方便使用者自己增修；複製時接在 prompt 最後面
-import ABBREVIATIONS from '../../ENT_abbreviations.md?raw';
-const BRIEFING_PROMPT = `${BRIEFING_PROMPT_BODY.trimEnd()}\n\n${ABBREVIATIONS.trim()}\n`;
+// 縮寫表的唯一來源是 ent-abbreviations.json（增補流程見 ENT_abbreviation_prompt.md），
+// 複製 prompt 時壓成「縮寫=全稱」一行一類接在最後面
+import ABBR from '../../ent-abbreviations.json';
+const ABBR_TEXT = Object.entries(ABBR.categories as Record<string, { abbr: string; en: string }[]>)
+  .map(([cat, rows]) => `${cat}: ${rows.map(r => `${r.abbr}=${r.en}`).join('; ')}`)
+  .join('\n');
+const BRIEFING_PROMPT = `${BRIEFING_PROMPT_BODY.trimEnd()}\n${ABBR_TEXT}\n`;
 
 // 交班報告與匯入 JSON 的分隔標記，與 ENT_ward_round_briefing_prompt.md 一致
 const BRIEFING_SENTINEL = '===IMPORT-JSON===';
@@ -213,6 +217,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     opDate: patient.opDate || '',
     opProcedure: patient.opProcedure || '',
     dischargeDate: patient.dischargeDate || '',
+    pastHistory: patient.pastHistory || '',
   });
 
   React.useEffect(() => {
@@ -226,15 +231,16 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       opDate: patient.opDate || '',
       opProcedure: patient.opProcedure || '',
       dischargeDate: patient.dischargeDate || '',
+      pastHistory: patient.pastHistory || '',
     });
-  }, [patient.id, patient.name, patient.bedNumber, patient.chartNumber, patient.age, patient.admissionDate, patient.diagnosis, patient.opDate, patient.opProcedure, patient.dischargeDate]);
+  }, [patient.id, patient.name, patient.bedNumber, patient.chartNumber, patient.age, patient.admissionDate, patient.diagnosis, patient.opDate, patient.opProcedure, patient.dischargeDate, patient.pastHistory]);
 
   const handleLocalChange = (field: keyof typeof localFields, value: string) => {
     setLocalFields(prev => ({ ...prev, [field]: value }));
   };
 
   const syncField = (field: keyof Patient, value: any) => {
-    if (patient[field] === value) return;
+    if ((patient[field] ?? '') === value) return;   // 沒填過的欄位 blur 時不要寫一個空字串進去
     onUpdate({ ...patient, [field]: value });
   };
 
@@ -317,10 +323,15 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
     // diagnosis 可能被 AI 輸出成 problem list 陣列 → 先壓平，後面 merge 與衝突比對才拿得到字串
     if (parsed && typeof parsed === 'object' && 'diagnosis' in parsed) parsed.diagnosis = asText(parsed.diagnosis);
+    // 過去病史很少變，且常有手動補充：已有內容就不讓每天的匯入覆蓋
+    if (parsed && typeof parsed === 'object' && 'pastHistory' in parsed) {
+      parsed.pastHistory = asText(parsed.pastHistory);
+      if (patient.pastHistory?.trim() || !parsed.pastHistory.trim()) delete parsed.pastHistory;
+    }
 
     const allowed = [
       'name', 'bedNumber', 'chartNumber', 'age', 'gender', 'admissionDate',
-      'diagnosis', 'status', 'opDate', 'opProcedure',
+      'diagnosis', 'status', 'opDate', 'opProcedure', 'pastHistory',
       'medications', 'labTests', 'examinations', 'dailyChecks',
     ] as const;
 
@@ -399,7 +410,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
   const applyMerged = (merged: Patient) => {
     onUpdate(merged);
-    setLocalFields({
+    setLocalFields(prev => ({
+      ...prev,
       name: merged.name,
       bedNumber: merged.bedNumber,
       chartNumber: merged.chartNumber,
@@ -408,7 +420,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       diagnosis: merged.diagnosis || '',
       opDate: merged.opDate || '',
       opProcedure: merged.opProcedure || '',
-    });
+      pastHistory: merged.pastHistory || '',
+    }));
     closeJsonModal();
   };
 
@@ -785,6 +798,19 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           placeholder="入院診斷…"
           className="w-full text-sm font-bold text-natural-700 bg-transparent resize-none focus:outline-hidden leading-relaxed placeholder-natural-200"
         />
+
+        {/* Row 2b: 過去病史，跟著診斷常駐在頂端，各分頁都看得到 */}
+        <div className="flex items-start gap-2 text-xs">
+          <span className="shrink-0 pt-px font-mono font-bold text-natural-300">PMH</span>
+          <textarea
+            value={localFields.pastHistory}
+            onChange={(e) => handleLocalChange('pastHistory', e.target.value)}
+            onBlur={() => syncField('pastHistory', localFields.pastHistory)}
+            rows={1}
+            placeholder="過去病史…"
+            className="flex-1 min-w-0 text-natural-500 bg-transparent resize-none focus:outline-hidden leading-relaxed placeholder-natural-200 [field-sizing:content]"
+          />
+        </div>
 
         {/* Row 3: 病歷號 / 入院日，只在編輯時單獨一行 */}
         {editHeader && (

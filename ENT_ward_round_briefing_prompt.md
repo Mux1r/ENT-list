@@ -40,7 +40,7 @@
 ═══════════════════════════════════════════════
 病房系統已經顯示下列資料,報告主體【一律不要再寫】:
  · 姓名、年齡、性別、床號、病歷號、入院日
- · 診斷、手術日期、術式、POD
+ · 診斷、過去病史、手術日期、術式、POD
  · 用藥、檢驗數值、影像與病理報告(都在結構化欄位段)
  · 待辦事項(放 JSON dailyChecks)
 
@@ -128,16 +128,22 @@ dailyChecks[] 每筆＝某一天的查房待辦(一天一筆,date 用該次查�
 - diagnosis:**精簡診斷**,格式「{Rt/Lt/Bil} {部位} {診斷}, {分期}」。
   · 取材順序:progress note problem list → operation note 術後診斷 → present illness。
   · 只寫主診斷;與本次住院處置直接相關的次要問題最多再加 1–2 條,以「;」分隔。
-    慢性共病(HTN、DM 等)不寫。
+    慢性共病(HTN、DM 等)不寫,放 pastHistory。
   · 惡性腫瘤只寫分期(如 pT2N1M0、cT3N0M0、stage IVA);組織學類型可保留一個詞
     (如 SCC),**不寫** differentiation、grade、margin、DOI、PNI、LVI、ENE、淋巴結顆數
     等病理細節——那些在 examinations 病理那一筆的 finding 裡。
   · 病理回報後,以病理診斷取代臨床推測(如 Rt parotid mass → Rt parotid Warthin's tumor)。
-  · 本次手術不寫進 diagnosis(另有 opProcedure);過去重要治療可簡短附「s/p CCRT 2024」。
+  · 本次手術不寫進 diagnosis(另有 opProcedure);過去手術與治療放 pastHistory。
   · 依【縮寫與習慣表】縮寫。
   · **同一病人每日用字必須一致**:除非診斷實質改變(良性→惡性、分期更新、新增併發症),
     不得換句話說、調整語序或增刪字詞。系統會逐日比對此欄。
   · 例:Lt tongue SCC, pT2N1M0 / Rt peritonsillar abscess / Bil CRSwNP
+- pastHistory:過去病史,一行,以「;」分隔,依縮寫表縮寫。
+  · 依序:共病(HTN、DM、CAD、CKD…)→ 過去手術/治療(附年份,如 s/p Rt TT 2019、s/p CCRT 2024)
+    → 藥物過敏(如 allergy: penicillin)。
+  · 只寫病歷有記載的;本次住院的診斷與手術不寫(已在 diagnosis / opProcedure)。
+  · 沒有記載就省略此鍵。
+  · 例:HTN; DM; s/p Lt SMG excision 2018; allergy: NSAID
 - status:"Stable" / "Critical" / "Discharge Pending"
 - opDate:手術日期 YYYY-MM-DD(取自 operation note;已排刀或已開刀才填,無則省略)
 - opProcedure:術式,依縮寫表縮寫(如 WE + Lt SOHND + ALT flap);多場刀時取主手術一場
@@ -155,5 +161,10 @@ dailyChecks[] 每筆＝某一天的查房待辦(一天一筆,date 用該次查�
 ═══════════════════════════════════════════════
  縮寫與習慣表
 ═══════════════════════════════════════════════
-(本表由使用者維護,接在此 prompt 之後;診斷、術式、交班內容一律依表縮寫。
- 表內沒有的才沿用臨床通用縮寫。)
+診斷、術式、過去病史、交班內容一律依下表縮寫;表內沒有的才沿用臨床通用縮寫。
+習慣:
+ · 側別寫在部位前:Rt / Lt / Bil
+ · 診斷只寫分期,不寫 differentiation、margin、DOI、PNI 等病理細節
+ · 術式以「+」串接,如 WE + Lt SOHND + ALT flap
+ · 同一縮寫有兩種意思時(如 AD、SP、PTA),依上下文判斷,無法判斷就寫全稱
+(下表由系統自動附上)

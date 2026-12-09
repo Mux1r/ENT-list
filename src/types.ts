@@ -110,6 +110,7 @@ dailyChecks: ENTChecklist[];
   opDate?: string;       // YYYY-MM-DD
   opProcedure?: string;  // 術式
   dischargeDate?: string; // YYYY-MM-DD 預計出院日，沒定就留空
+  pastHistory?: string;   // 過去病史（共病、過去手術/治療、過敏），再次入院時從上一筆帶入
   // kept optional for backward compat with existing Firestore docs
   admissionDiagnosis?: string;
   preliminaryDiagnosis?: string;

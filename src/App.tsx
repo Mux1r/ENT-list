@@ -232,7 +232,7 @@ export default function App() {
         name, bedNumber, age, gender, chartNumber,
         admissionDate, diagnosis, status, dailyChecks,
         medications, labTests, examinations, briefing,
-        opDate, opProcedure,
+        opDate, opProcedure, dischargeDate, pastHistory,
       } = updatedPatient;
 
       // Firestore rejects undefined values — strip them via JSON round-trip
@@ -245,6 +245,9 @@ export default function App() {
         briefing: briefing ?? '',
         opDate: opDate ?? '',
         opProcedure: opProcedure ?? '',
+        dischargeDate: dischargeDate ?? '',
+        // 沒有值就不寫這個鍵：舊病患不會因此多出一個欄位
+        ...(pastHistory !== undefined ? { pastHistory } : {}),
         dailyChecks: clean(dailyChecks || []),
         medications: clean(medications || []),
         labTests: clean(labTests || []),
@@ -406,8 +409,15 @@ export default function App() {
       for (const patient of toImport) {
         const newDocRef = doc(patientsRef);
         importedIds.push(newDocRef.id);
+        // 再次入院：過去病史從最近一次住院帶過來
+        const prevStay = patient.chartNumber
+          ? patients
+              .filter(p => p.chartNumber === patient.chartNumber && p.pastHistory)
+              .sort((a, b) => (b.admissionDate || '').localeCompare(a.admissionDate || ''))[0]
+          : undefined;
         batch.set(newDocRef, {
           ...patient,
+          ...(prevStay ? { pastHistory: prevStay.pastHistory } : {}),
           id: newDocRef.id,
           ownerId: user.uid,
           createdAt: serverTimestamp(),
