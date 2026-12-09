@@ -20,6 +20,7 @@ import {
   Scissors,
   Ban,
   Edit3,
+  History,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
 import { motion, AnimatePresence } from 'motion/react';
@@ -30,15 +31,19 @@ import { EXAM_CATEGORIES, ExamCategory, examCategory } from '../exams';
 import { format, differenceInCalendarDays, startOfWeek, addDays } from 'date-fns';
 // 「複製 Prompt」直接給 repo 根目錄那份 briefing prompt 本體（會產交班報告 + JSON）。
 // 用 ?raw 讀檔而非在這裡複製一份，規格才只有一個來源，改 md 就生效。
-import BRIEFING_PROMPT from '../../ENT_ward_round_briefing_prompt.md?raw';
+import BRIEFING_PROMPT_BODY from '../../ENT_ward_round_briefing_prompt.md?raw';
+// 縮寫與習慣表獨立一檔，方便使用者自己增修；複製時接在 prompt 最後面
+import ABBREVIATIONS from '../../ENT_abbreviations.md?raw';
+const BRIEFING_PROMPT = `${BRIEFING_PROMPT_BODY.trimEnd()}\n\n${ABBREVIATIONS.trim()}\n`;
 
 // 交班報告與匯入 JSON 的分隔標記，與 ENT_ward_round_briefing_prompt.md 一致
 const BRIEFING_SENTINEL = '===IMPORT-JSON===';
 
 // 院內 AI 常在報告前面加上安全聲明或「以下為查房報告：」之類的開場白。
 // 報告一律從【病患摘要】起算，之前的東西全部丟掉。
+// 新版 prompt 第一段是「交班」，舊版是「病患摘要」，兩種都認
 const stripPreamble = (md: string) => {
-  const i = md.search(/(^|\n)\s*#*\s*病患摘要/);
+  const i = md.search(/(^|\n)\s*(#+\s*交班|#*\s*病患摘要)/);
   return i > 0 ? md.slice(i).trimStart() : md;
 };
 
@@ -114,6 +119,9 @@ interface PatientDetailsProps {
   editHeader: boolean;
   jsonOpen: boolean;
   onCloseJson: () => void;
+  /** 同病歷號的其他住院紀錄（App 算好傳進來），點了切到那一筆 */
+  otherStays: Patient[];
+  onOpenStay: (id: string) => void;
 }
 
 // 邊打邊存的文字欄位。值要繞一圈 Firestore 才回來，若直接把 prop 當 value，
@@ -140,7 +148,9 @@ function LiveInput({ value, onChange, onEnter, autoFocus, className, placeholder
   );
 }
 
-export default function PatientDetails({ patient, onUpdate, onStatusChange, onDelete, editHeader, jsonOpen, onCloseJson }: PatientDetailsProps) {
+export default function PatientDetails({ patient, onUpdate, onStatusChange, onDelete, editHeader, jsonOpen, onCloseJson, otherStays, onOpenStay }: PatientDetailsProps) {
+  const [showStays, setShowStays] = useState(false);
+  useEffect(() => setShowStays(false), [patient.id]);
   const [activeTab, setActiveTab] = useState('rounds');
   // 查房卡片內部：待辦／評估項目
   // 各分頁預設唯讀，按下鉛筆才露出編輯/刪除
@@ -681,6 +691,54 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           {/* 狀態一律由床號底色表達（同主頁），點床號改，不另外放選單 */}
           </div>
           <div className="flex items-center gap-1.5 shrink-0 self-start">
+            {otherStays.length > 0 && (
+              <span className="relative">
+                <button
+                  onClick={() => setShowStays(v => !v)}
+                  title="過去住院紀錄"
+                  className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold whitespace-nowrap transition-colors ${
+                    showStays ? 'border-sage-400 bg-sage-50 text-sage-700' : 'border-natural-200 text-natural-400 hover:border-sage-300 hover:text-sage-600'
+                  }`}
+                >
+                  <History className="w-2.5 h-2.5" />
+                  {otherStays.length}
+                </button>
+                {showStays && (
+                  <>
+                    <div className="fixed inset-0 z-30" onClick={() => setShowStays(false)} />
+                    <div className="absolute right-0 top-full mt-1.5 z-40 w-72 max-w-[calc(100vw-2rem)] bg-white border border-natural-200 rounded-xl shadow-lg overflow-hidden">
+                      <p className="px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
+                        住院紀錄
+                      </p>
+                      <ul className="max-h-80 overflow-y-auto divide-y divide-natural-100">
+                        {otherStays.map(s => (
+                          <li key={s.id}>
+                            <button
+                              onClick={() => onOpenStay(s.id)}
+                              className="w-full text-left px-3 py-2.5 hover:bg-natural-50 transition-colors space-y-1"
+                            >
+                              <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-natural-500">
+                                <span>{s.admissionDate || '—'} → {s.dischargeDate || (s.status === 'Discharged' ? '出院' : '在院')}</span>
+                                {s.status !== 'Discharged' && (
+                                  <span className="px-1.5 rounded bg-sage-50 text-sage-700 font-sans">在院</span>
+                                )}
+                              </div>
+                              <p className="text-xs font-bold text-natural-700 line-clamp-2">{asText(s.diagnosis) || '未填診斷'}</p>
+                              {(s.opDate || s.opProcedure) && (
+                                <p className="flex items-center gap-1 text-[11px] text-natural-400">
+                                  <Scissors className="w-3 h-3 text-clay-600 shrink-0" />
+                                  <span className="truncate">{[s.opDate, s.opProcedure].filter(Boolean).join(' ')}</span>
+                                </p>
+                              )}
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </>
+                )}
+              </span>
+            )}
             {/* ponytail: 出院日 badge 上面疊一層透明的 date input —— 點哪裡都直接開原生日期選單，
                 不用自己寫彈窗。要清空就用選單自帶的清除鈕。 */}
             {(patient.dischargeDate || editHeader) && (

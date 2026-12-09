@@ -170,6 +170,12 @@ export default function App() {
   }, [user]);
 
   const selectedPatient = patients.find(p => p.id === selectedPatientId);
+  // 同病歷號的其他住院紀錄（再次入院會開新的一筆），新的在前
+  const otherStays = selectedPatient?.chartNumber
+    ? patients
+        .filter(p => p.id !== selectedPatient.id && p.chartNumber === selectedPatient.chartNumber)
+        .sort((a, b) => (b.admissionDate || '').localeCompare(a.admissionDate || ''))
+    : [];
 
   // 還有沒勾掉的待辦 → 床號上點一顆小紅點。與查房分頁的紅字同一組：
   // 排在未來的（先寫下之後要做的事）不算，否則紅點會從今天就一直亮著。
@@ -958,6 +964,8 @@ export default function App() {
                   editHeader={editHeader}
                   jsonOpen={jsonOpen}
                   onCloseJson={() => setJsonOpen(false)}
+                  otherStays={otherStays}
+                  onOpenStay={setSelectedPatientId}
                 />
               </motion.div>
             ) : null}
