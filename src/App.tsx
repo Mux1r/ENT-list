@@ -364,7 +364,8 @@ export default function App() {
   const handleBatchImport = async (importedPatients: Patient[], isFullList = false) => {
     if (!user) return;
     try {
-      const existingChartNos = new Set(patients.map(p => p.chartNumber));
+      // 只比對在院病患：已出院的同病歷號 = 再次入院，開新的一筆，舊住院紀錄留在出院清單
+      const existingChartNos = new Set(patients.filter(p => p.status !== 'Discharged').map(p => p.chartNumber));
       const toImport = importedPatients.filter(p => !existingChartNos.has(p.chartNumber));
       const skipped = importedPatients.length - toImport.length;
 
