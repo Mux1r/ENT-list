@@ -3,6 +3,8 @@ name: Deploy static content to Pages
 on:
   push:
     branches: ['main']
+  # 部署失敗時可在 Actions 頁面手動重跑一次全新的 run（re-run 同一次會撞到重複的 artifact）
+  workflow_dispatch:
 
 permissions:
   contents: read
