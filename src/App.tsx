@@ -25,10 +25,18 @@ import {
   Check,
   Pencil,
   Scissors,
-  X
+  X,
+  RefreshCw
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
+import {
+  loadHisConfig,
+  fetchHisPatients,
+  fetchHisPatientDetail,
+  hisInpatientToPatient,
+  mergeHisDetailIntoPatient,
+} from './services/hisService';
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
 import PatientForm from './components/PatientForm';
@@ -86,9 +94,12 @@ export default function App() {
   const [sortBy, setSortBy] = useState<'bed' | 'status' | 'admission'>('bed');
   const [sortAsc, setSortAsc] = useState(true);
   const [showSort, setShowSort] = useState(false);
-  // 病患內頁的兩顆 topbar 按鈕
+  // 病患內頁的 topbar 按鈕與院內同步狀態
   const [editHeader, setEditHeader] = useState(false);
   const [jsonOpen, setJsonOpen] = useState(false);
+  const [syncingPatientId, setSyncingPatientId] = useState<string | null>(null);
+  const lastPatientSyncAt = useRef<Map<string, number>>(new Map());
+  const lastListSyncAt = useRef<number>(0);
   useEffect(() => { setEditHeader(false); setJsonOpen(false); }, [selectedPatientId]);
 
   // 手機的返回鍵/手勢：進病患內頁時推一筆 history，返回就退回清單而不是離開 app
@@ -309,6 +320,89 @@ export default function App() {
     }
   };
 
+  // 單一病患手動或自動同步院內資料（問題清單診斷、現在用藥、檢驗、檢查）
+  const handleSyncPatientFromHis = async (patient: Patient, silent = false) => {
+    if (!user || !patient.chartNumber) {
+      if (!silent) alert('此病患沒有病歷號，無法同步院內資料。');
+      return;
+    }
+    const cfg = loadHisConfig();
+    setSyncingPatientId(patient.id);
+    try {
+      const detail = await fetchHisPatientDetail(cfg.baseUrl, patient.chartNumber, { division: cfg.division });
+      const merged = mergeHisDetailIntoPatient(patient, detail);
+      await handleUpdatePatient(merged);
+      lastPatientSyncAt.current.set(patient.id, Date.now());
+      if (!silent) {
+        alert(`已同步 ${patient.name}：診斷 ${detail.problems.length} 項、用藥 ${detail.medications.length} 項、檢驗 ${detail.labTests.length} 項、檢查 ${detail.examinations.length} 項`);
+      }
+    } catch (err: any) {
+      if (!silent) alert(`同步失敗：${err?.message || '請確認 Tailscale 與院內伺服器狀態'}`);
+    } finally {
+      setSyncingPatientId(cur => (cur === patient.id ? null : cur));
+    }
+  };
+
+  // 前景自動同步：開啟 App 或切回分頁（間隔 >= 15 分鐘）時自動更新床號與新入院病患
+  useEffect(() => {
+    if (!user || patients.length === 0) return;
+    const runAutoListSync = async () => {
+      const cfg = loadHisConfig();
+      if (!cfg.autoSync) return;
+      if (Date.now() - lastListSyncAt.current < 15 * 60 * 1000) return;
+      lastListSyncAt.current = Date.now();
+      try {
+        const list = await fetchHisPatients(cfg.baseUrl, cfg.division, cfg.doctorCode);
+        if (list.length === 0) return;
+        const activeByChart = new Map(
+          patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => [p.chartNumber, p])
+        );
+        const batch = writeBatch(db);
+        const patientsRef = collection(db, 'patients');
+        let changed = 0;
+        for (const hp of list) {
+          const existing = activeByChart.get(hp.chartNumber);
+          if (!existing) {
+            const newRef = doc(patientsRef);
+            batch.set(newRef, {
+              ...hisInpatientToPatient(hp),
+              id: newRef.id,
+              ownerId: user.uid,
+              createdAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
+            });
+            changed++;
+          } else if (hp.bedNumber && hp.bedNumber !== existing.bedNumber) {
+            batch.update(doc(db, 'patients', existing.id), {
+              bedNumber: hp.bedNumber,
+              updatedAt: serverTimestamp(),
+            });
+            changed++;
+          }
+        }
+        if (changed > 0) await batch.commit();
+      } catch {
+        // 院外或未連 Tailscale 時靜默略過
+      }
+    };
+    runAutoListSync();
+    const onVis = () => { if (document.visibilityState === 'visible') runAutoListSync(); };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, [user, patients.length]);
+
+  // 進入病患內頁時，若開啟自動同步且超過 10 分鐘未同步，自動背景拉取該病患最新診斷/用藥/檢驗/檢查
+  useEffect(() => {
+    if (!user || !selectedPatientId) return;
+    const cfg = loadHisConfig();
+    if (!cfg.autoSync) return;
+    const pt = patients.find(p => p.id === selectedPatientId);
+    if (!pt || !pt.chartNumber || pt.status === 'Discharged') return;
+    const last = lastPatientSyncAt.current.get(pt.id) || 0;
+    if (Date.now() - last < 10 * 60 * 1000) return;
+    handleSyncPatientFromHis(pt, true);
+  }, [selectedPatientId, user]);
+
   const handleDeletePatient = async (id: string) => {
     if (!user) return;
     if (confirm('確定要刪除這位病患嗎？這是不能復原的。')) {
@@ -518,6 +612,16 @@ export default function App() {
                 </button>
 
                 <div className="flex items-center gap-0.5 ml-auto">
+                  {selectedPatient && (
+                    <button
+                      onClick={() => handleSyncPatientFromHis(selectedPatient, false)}
+                      disabled={syncingPatientId === selectedPatient.id}
+                      title="從醫院系統同步診斷、用藥、檢驗與檢查"
+                      className="p-2 rounded-lg text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors disabled:opacity-50"
+                    >
+                      <RefreshCw className={`w-4 h-4 ${syncingPatientId === selectedPatient.id ? 'animate-spin text-sage-600' : ''}`} />
+                    </button>
+                  )}
                   <button
                     onClick={() => setJsonOpen(true)}
                     title="貼上 JSON 更新病患資料"

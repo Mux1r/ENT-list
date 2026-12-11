@@ -1,0 +1,210 @@
+import { Examination, Gender, LabTest, Medication, Patient } from '../types';
+
+export interface HisConfig {
+  baseUrl: string;
+  division: string;
+  doctorCode: string;
+  autoSync: boolean;
+}
+
+export interface HisDivision {
+  code: string;
+  shortName: string;
+  fullName: string;
+}
+
+export interface HisDoctor {
+  code: string;
+  name: string;
+}
+
+export interface HisInpatient {
+  chartNumber: string;
+  vsn: string;
+  idNo: string;
+  name: string;
+  bedNumber: string;
+  ward: string;
+  gender: Gender;
+  age: number;
+  admissionDate: string;
+  doctorCode: string;
+  doctorName: string;
+  division: string;
+  fallbackDiagnosis: string;
+}
+
+export interface HisPatientDetail {
+  chartNumber: string;
+  diagnosis: string;
+  problems: string[];
+  medications: Medication[];
+  labTests: LabTest[];
+  examinations: Examination[];
+  elapsedMs?: number;
+}
+
+const STORAGE_KEY = 'ent_his_config';
+
+export const DEFAULT_HIS_CONFIG: HisConfig = {
+  baseUrl: 'https://wpb128.tail54a813.ts.net',
+  division: '330',
+  doctorCode: '',
+  autoSync: false,
+};
+
+export function loadHisConfig(): HisConfig {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return { ...DEFAULT_HIS_CONFIG };
+    const parsed = JSON.parse(raw);
+    return {
+      baseUrl: typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim() ? parsed.baseUrl.trim().replace(/\/+$/, '') : DEFAULT_HIS_CONFIG.baseUrl,
+      division: typeof parsed.division === 'string' && parsed.division.trim() ? parsed.division.trim() : DEFAULT_HIS_CONFIG.division,
+      doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
+      autoSync: Boolean(parsed.autoSync),
+    };
+  } catch {
+    return { ...DEFAULT_HIS_CONFIG };
+  }
+}
+
+export function saveHisConfig(cfg: HisConfig): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      ...cfg,
+      baseUrl: cfg.baseUrl.trim().replace(/\/+$/, ''),
+    }));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+async function hisFetch<T>(baseUrl: string, path: string, timeoutMs = 15000): Promise<T> {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, '');
+  if (!cleanBase) throw new Error('請先設定醫院 API 網址');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${cleanBase}${path}`, { signal: controller.signal });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+    return data as T;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw new Error('連線逾時，請確認 Tailscale 已開啟且院內電腦伺服器運行中');
+    if (err instanceof TypeError) throw new Error('無法連線至院內伺服器（請確認 Tailscale 已開啟並已啟用 HTTPS Serve）');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function fetchHisMeta(baseUrl: string): Promise<{ divisions: HisDivision[]; doctors: HisDoctor[] }> {
+  return hisFetch(baseUrl, '/api/meta', 10000);
+}
+
+export async function fetchHisDivDoctors(baseUrl: string, division: string): Promise<HisDoctor[]> {
+  const data = await hisFetch<{ doctors: HisDoctor[] }>(baseUrl, `/api/div-doctors?div=${encodeURIComponent(division)}`, 10000);
+  return data.doctors || [];
+}
+
+export async function fetchHisPatients(baseUrl: string, division: string, doctorCode = ''): Promise<HisInpatient[]> {
+  const qs = new URLSearchParams({ div: division });
+  if (doctorCode.trim()) qs.set('dr', doctorCode.trim());
+  const data = await hisFetch<{ patients: HisInpatient[] }>(baseUrl, `/api/mo/patients?${qs.toString()}`, 15000);
+  return data.patients || [];
+}
+
+export async function fetchHisPatientDetail(
+  baseUrl: string,
+  chartNumber: string,
+  opts?: { vsn?: string; idNo?: string; division?: string }
+): Promise<HisPatientDetail> {
+  const qs = new URLSearchParams({ chart: chartNumber });
+  if (opts?.vsn) qs.set('vsn', opts.vsn);
+  if (opts?.idNo) qs.set('id_no', opts.idNo);
+  if (opts?.division) qs.set('div', opts.division);
+  return hisFetch<HisPatientDetail>(baseUrl, `/api/mo/patient-detail?${qs.toString()}`, 25000);
+}
+
+export function hisInpatientToPatient(hp: HisInpatient): Patient {
+  return {
+    id: '',
+    name: hp.name || 'Unknown',
+    bedNumber: hp.bedNumber || 'N/A',
+    age: typeof hp.age === 'number' ? hp.age : 0,
+    gender: hp.gender === 'Female' ? 'Female' : (hp.gender === 'Other' ? 'Other' : 'Male'),
+    chartNumber: hp.chartNumber || '',
+    admissionDate: hp.admissionDate || new Date().toISOString().split('T')[0],
+    diagnosis: hp.fallbackDiagnosis || '',
+    status: 'Stable',
+    medications: [],
+    labTests: [],
+    examinations: [],
+    dailyChecks: [],
+  };
+}
+
+/**
+ * 將醫院系統抓回的詳情智慧合併進既有 Patient，
+ * 保留使用者手動新增的用藥/檢驗/檢查與所有查房待辦 (dailyChecks) / 交班報告 (briefing)。
+ */
+export function mergeHisDetailIntoPatient(patient: Patient, detail: HisPatientDetail): Patient {
+  // 1. 診斷：問題清單有內容時更新，否則保留原診斷
+  const diagnosis = detail.diagnosis?.trim() ? detail.diagnosis.trim() : patient.diagnosis;
+
+  // 2. 用藥：保留非 HIS 來源的手動用藥 + 用最新 HIS 現行用藥取代舊的 his-med-*
+  const manualMeds = (patient.medications || []).filter(m => !m.id.startsWith('his-med-'));
+  const manualMedKeys = new Set(manualMeds.map(m => `${m.name.toLowerCase()}|${m.startDate}`));
+  const hisMeds = (detail.medications || []).filter(m => !manualMedKeys.has(`${m.name.toLowerCase()}|${m.startDate}`));
+  const medications = [...manualMeds, ...hisMeds];
+
+  // 3. 檢驗：依 id 或 (name + orderedDate) 去重，HIS 有新結果則更新
+  const labMap = new Map<string, LabTest>();
+  for (const l of patient.labTests || []) {
+    const key = l.id.startsWith('his-') ? l.id : `${l.name.toLowerCase()}|${l.orderedDate}`;
+    labMap.set(key, l);
+  }
+  for (const l of detail.labTests || []) {
+    const altKey = `${l.name.toLowerCase()}|${l.orderedDate}`;
+    if (labMap.has(altKey)) {
+      const prev = labMap.get(altKey)!;
+      labMap.set(altKey, { ...prev, ...l, id: prev.id });
+    } else {
+      labMap.set(l.id, l);
+    }
+  }
+  const labTests = Array.from(labMap.values());
+
+  // 4. 檢查：依 id 或 (name + orderedDate) 去重，保留已填的 finding / category
+  const examMap = new Map<string, Examination>();
+  for (const e of patient.examinations || []) {
+    const key = e.id.startsWith('his-') ? e.id : `${e.name.toLowerCase()}|${e.orderedDate}`;
+    examMap.set(key, e);
+  }
+  for (const e of detail.examinations || []) {
+    const altKey = `${e.name.toLowerCase()}|${e.orderedDate}`;
+    const existing = examMap.get(e.id) || examMap.get(altKey);
+    if (existing) {
+      const targetKey = examMap.has(e.id) ? e.id : altKey;
+      examMap.set(targetKey, {
+        ...existing,
+        ...e,
+        id: existing.id,
+        finding: e.finding || existing.finding,
+        category: existing.category || e.category,
+      });
+    } else {
+      examMap.set(e.id, e);
+    }
+  }
+  const examinations = Array.from(examMap.values());
+
+  return {
+    ...patient,
+    diagnosis,
+    medications,
+    labTests,
+    examinations,
+  };
+}
