@@ -105,12 +105,12 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
       <>
         <span
           title={status.label}
-          className={`px-2 py-0.5 rounded border-2 text-xs font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap ${status.chip}`}
+          className={`px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap ${status.chip}`}
         >
           {p.bedNumber}
         </span>
-        <span className={`truncate ${GENDER_TEXT[p.gender] ?? GENDER_TEXT.Other}`}>{p.name}</span>
-        <span className="text-xs text-natural-400 shrink-0">{p.age}</span>
+        <span className={`text-[15px] font-bold truncate ${GENDER_TEXT[p.gender] ?? GENDER_TEXT.Other}`}>{p.name}</span>
+        <span className="text-xs text-natural-400 tabular-nums shrink-0">{p.age}</span>
       </>
     );
   };
@@ -125,20 +125,20 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
   ];
 
   return (
-        <div className="bg-white rounded-2xl border border-natural-200 shadow-sm overflow-hidden">
-          {/* 分頁固定在最上面，日期列屬於手術分頁的內容 */}
-          <div className="flex gap-1 px-2 sm:px-4 border-b border-natural-100">
+        <div className="bg-white sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden max-w-4xl mx-auto">
+          {/* 分頁採用與病患內頁一致的柔和色帶＋白底頁籤 */}
+          <div className="flex bg-natural-100/80 px-2 pt-1.5 gap-1">
             {TABS.map(t => (
               <button
                 key={t.key}
                 onClick={() => onTabChange(t.key)}
-                className={`flex items-center gap-2 px-3 sm:px-4 py-2.5 text-xs font-bold uppercase tracking-widest border-b-2 -mb-px transition-colors ${
-                  tab === t.key ? 'border-sage-500 text-natural-800' : 'border-transparent text-natural-400 hover:text-natural-600'
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider rounded-t-xl transition-colors ${
+                  tab === t.key ? 'bg-white text-sage-700' : 'text-natural-400 hover:text-natural-700'
                 }`}
               >
                 {t.icon}
                 {t.label}
-                <span className="text-[10px] text-natural-300">{t.count}</span>
+                <span className={`text-[10px] font-mono ${tab === t.key ? 'text-sage-500' : 'text-natural-400'}`}>{t.count}</span>
               </button>
             ))}
           </div>
@@ -146,25 +146,25 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
           {/* 日期只有手術用得到，待辦是不分天的累積清單 */}
           {tab === 'op' && (<>
           {/* 週切換 */}
-          <div className="flex items-center justify-between px-2 sm:px-4 pt-2 sm:pt-3 bg-natural-50/60">
-            <button onClick={() => goWeek(-1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white transition-colors">
+          <div className="flex items-center justify-between px-3 sm:px-5 pt-2.5 bg-white">
+            <button onClick={() => goWeek(-1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => goWeek(-weekOffset)}
               disabled={weekOffset === 0}
-              className="text-[10px] font-bold uppercase tracking-widest text-natural-400 hover:text-sage-600 disabled:text-natural-300 disabled:cursor-default transition-colors"
+              className="text-[11px] font-mono font-bold tracking-wider text-natural-400 hover:text-sage-600 disabled:text-natural-400 disabled:cursor-default transition-colors"
             >
               {format(new Date(week[0].day), 'MM/dd')} – {format(new Date(week[6].day), 'MM/dd')}
               {weekOffset !== 0 && ' · 回本週'}
             </button>
-            <button onClick={() => goWeek(1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white transition-colors">
+            <button onClick={() => goWeek(1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
 
           {/* 一週七點 */}
-          <div className="flex justify-between gap-0.5 sm:gap-1 px-2 sm:px-4 pt-2 pb-4 border-b border-natural-100 bg-natural-50/60">
+          <div className="flex justify-between gap-0.5 sm:gap-1 px-2 sm:px-4 pt-2 pb-3.5 border-b border-natural-100 bg-white">
             {week.map(({ day, ops }) => {
               const isPicked = day === pickedDay;
               return (
@@ -225,27 +225,37 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                       <Head p={p} />
                       <ChevronRight className="w-3.5 h-3.5 text-natural-200 group-hover:text-sage-400 shrink-0 ml-auto" />
                     </button>
-                    <ul className="mt-1.5 space-y-1">
+                    <ul className="mt-1.5 divide-y divide-natural-100/60">
                       {items.map(n => {
                         const checked = n.completed || justDone.has(doneKey(p.id, n.text));
                         return (
-                          <li key={n.text} className="flex items-start gap-2">
+                          <li key={n.text} className="flex items-center gap-2 py-1.5">
                             <button
+                              type="button"
                               onClick={() => toggleTodo(p, n.text, !checked)}
                               title={checked ? '取消完成' : '標為完成'}
-                              className={`w-4 h-4 mt-0.5 rounded border flex items-center justify-center shrink-0 transition-colors ${
-                                checked ? 'bg-sage-400 border-sage-500' : 'bg-white border-natural-300 hover:border-sage-400'
-                              }`}
+                              className="w-6 h-6 -ml-0.5 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform duration-100"
                             >
-                              {checked && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                              <span
+                                className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
+                                  checked ? 'bg-sage-500 border-sage-500' : 'bg-white border-natural-300 hover:border-sage-400'
+                                }`}
+                              >
+                                <Check
+                                  className={`w-3 h-3 text-white transition-opacity duration-150 ${
+                                    checked ? 'opacity-100' : 'opacity-0'
+                                  }`}
+                                  strokeWidth={3}
+                                />
+                              </span>
                             </button>
-                            <span className={`text-xs ${checked ? 'text-natural-300 line-through' : 'text-natural-600'}`}>
+                            <span className={`text-xs transition-colors duration-200 ${checked ? 'text-natural-300 line-through' : 'text-natural-700'}`}>
                               {n.text}
                             </span>
                             {/* 逾期＝紅褐、今天＝綠、之後才要做的＝藍灰，與查房頁同一套 */}
                             <span
-                              className={`ml-auto shrink-0 mt-0.5 text-[9px] font-bold uppercase tracking-widest empty:hidden ${
-                                n.day < today ? 'text-terracotta-500' : n.day === today ? 'text-sage-600' : 'text-clinical-500'
+                              className={`ml-auto shrink-0 text-[10px] font-bold tabular-nums empty:hidden ${
+                                checked ? 'text-natural-300' : n.day < today ? 'text-terracotta-500' : n.day === today ? 'text-sage-600' : 'text-clinical-500'
                               }`}
                               title={n.day < today ? `${n.day} 留下來還沒做的` : n.day === today ? '今天的待辦' : `排在 ${n.day} 要做的`}
                             >

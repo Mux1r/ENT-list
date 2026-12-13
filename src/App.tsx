@@ -14,7 +14,6 @@ import {
   Loader2,
   Trash2,
   ClipboardPaste,
-  MoreVertical,
   Hash,
   Clock,
   ArrowUp,
@@ -76,6 +75,8 @@ const byBed = (a: Patient, b: Patient) =>
 
 const STATUS_VALUES = Object.keys(STATUS_TONE) as Patient['status'][];
 
+const DEV_TEST_UID = '__dev_test_user__';
+
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
@@ -120,6 +121,44 @@ export default function App() {
   }, [selectedPatientId]);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const devMockRef = useRef<typeof import('./dev/mockData') | null>(null);
+  const isDevUser = import.meta.env.DEV && user?.uid === DEV_TEST_UID;
+
+  const updateDevPatients = (updater: (prev: Patient[]) => Patient[]) => {
+    setPatients(prev => {
+      const next = updater(prev);
+      devMockRef.current?.saveDevPatients(next);
+      return next;
+    });
+  };
+
+  const handleDevLogin = async () => {
+    if (!import.meta.env.DEV) return;
+    const mod = devMockRef.current || (await import('./dev/mockData'));
+    devMockRef.current = mod;
+    setPatients(mod.loadDevPatients());
+    setUser(mod.DEV_MOCK_USER);
+    setAuthLoading(false);
+  };
+
+  const handleDevReset = () => {
+    if (!isDevUser || !devMockRef.current) return;
+    setPatients(devMockRef.current.resetDevPatients());
+    setSelectedPatientId(null);
+    setShowSidebar(false);
+  };
+
+  const handleLogout = () => {
+    if (isDevUser) {
+      setUser(null);
+      setPatients([]);
+      setSelectedPatientId(null);
+      setShowSidebar(false);
+      return;
+    }
+    logout();
+  };
+
   const [lastImportIds, setLastImportIds] = useState<string[] | null>(null);
   const [lastDischarged, setLastDischarged] = useState<{ id: string; status: Patient['status'] }[]>([]);
   const [lastMoved, setLastMoved] = useState<{ id: string; bedNumber: string }[]>([]);
@@ -129,8 +168,12 @@ export default function App() {
   const [justDischarged, setJustDischarged] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
-      setUser(user);
+    if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1') {
+      handleDevLogin();
+      return;
+    }
+    const unsubscribe = onAuthStateChanged(auth, (u) => {
+      setUser(cur => (import.meta.env.DEV && cur?.uid === DEV_TEST_UID ? cur : u));
       setAuthLoading(false);
     });
     return () => unsubscribe();
@@ -139,6 +182,9 @@ export default function App() {
   useEffect(() => {
     if (!user) {
       setPatients([]);
+      return;
+    }
+    if (import.meta.env.DEV && user.uid === DEV_TEST_UID) {
       return;
     }
 
@@ -236,6 +282,10 @@ export default function App() {
 
   const handleUpdatePatient = async (updatedPatient: Patient) => {
     if (!user) return;
+    if (isDevUser) {
+      updateDevPatients(prev => prev.map(p => (p.id === updatedPatient.id ? updatedPatient : p)));
+      return;
+    }
     try {
       const patientRef = doc(db, 'patients', updatedPatient.id);
 
@@ -284,6 +334,12 @@ export default function App() {
     }
     // 不再準備出院了，原本排的出院日就沒意義，一起清掉
     const clearDate = patient.dischargeDate && status !== 'Discharge Pending' && status !== 'Discharged';
+    if (isDevUser) {
+      updateDevPatients(prev =>
+        prev.map(p => (p.id === patient.id ? { ...p, status, ...(clearDate ? { dischargeDate: '' } : {}) } : p))
+      );
+      return;
+    }
     try {
       await updateDoc(doc(db, 'patients', patient.id), {
         status,
@@ -301,6 +357,10 @@ export default function App() {
     if (!dischargePlan) return;
     const { id } = dischargePlan;
     setDischargePlan(null);   // 同上，不要等寫入回來才關窗
+    if (isDevUser) {
+      updateDevPatients(prev => prev.map(p => (p.id === id ? { ...p, dischargeDate: date } : p)));
+      return;
+    }
     try {
       await updateDoc(doc(db, 'patients', id), { dischargeDate: date, updatedAt: serverTimestamp() });
     } catch (error) {
@@ -311,6 +371,12 @@ export default function App() {
 
   const handleUndoStatus = async () => {
     if (!undoStatus) return;
+    if (isDevUser) {
+      const target = undoStatus;
+      updateDevPatients(prev => prev.map(p => (p.id === target.id ? { ...p, status: target.prev } : p)));
+      setUndoStatus(null);
+      return;
+    }
     try {
       await updateDoc(doc(db, 'patients', undoStatus.id), { status: undoStatus.prev, updatedAt: serverTimestamp() });
       setUndoStatus(null);
@@ -345,7 +411,7 @@ export default function App() {
 
   // 前景自動同步：開啟 App 或切回分頁（間隔 >= 15 分鐘）時自動更新床號與新入院病患
   useEffect(() => {
-    if (!user || patients.length === 0) return;
+    if (!user || isDevUser || patients.length === 0) return;
     const runAutoListSync = async () => {
       const cfg = loadHisConfig();
       if (!cfg.autoSync) return;
@@ -354,8 +420,8 @@ export default function App() {
       try {
         const list = await fetchHisPatients(cfg.baseUrl, cfg.division, cfg.doctorCode);
         if (list.length === 0) return;
-        const activeByChart = new Map(
-          patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => [p.chartNumber, p])
+        const activeByChart = new Map<string, Patient>(
+          patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => [p.chartNumber, p] as const)
         );
         const batch = writeBatch(db);
         const patientsRef = collection(db, 'patients');
@@ -393,7 +459,7 @@ export default function App() {
 
   // 進入病患內頁時，若開啟自動同步且超過 10 分鐘未同步，自動背景拉取該病患最新診斷/用藥/檢驗/檢查
   useEffect(() => {
-    if (!user || !selectedPatientId) return;
+    if (!user || isDevUser || !selectedPatientId) return;
     const cfg = loadHisConfig();
     if (!cfg.autoSync) return;
     const pt = patients.find(p => p.id === selectedPatientId);
@@ -406,6 +472,11 @@ export default function App() {
   const handleDeletePatient = async (id: string) => {
     if (!user) return;
     if (confirm('確定要刪除這位病患嗎？這是不能復原的。')) {
+      if (isDevUser) {
+        updateDevPatients(prev => prev.filter(p => p.id !== id));
+        setSelectedPatientId(null);
+        return;
+      }
       try {
         await deleteDoc(doc(db, 'patients', id));
         setSelectedPatientId(null);
@@ -431,6 +502,13 @@ export default function App() {
   const handleBatchDelete = async () => {
     if (!user || selectedIds.size === 0) return;
     if (!confirm(`確定要刪除選取的 ${selectedIds.size} 位病患？此操作無法復原。`)) return;
+    if (isDevUser) {
+      const ids = new Set(selectedIds);
+      updateDevPatients(prev => prev.filter(p => !ids.has(p.id)));
+      setSelectedIds(new Set());
+      setIsEditMode(false);
+      return;
+    }
     try {
       const batch = writeBatch(db);
       selectedIds.forEach(id => batch.delete(doc(db, 'patients', id)));
@@ -444,6 +522,15 @@ export default function App() {
 
   const handleAddPatient = async (newPatientData: Omit<Patient, 'id'>) => {
     if (!user) return;
+    if (isDevUser) {
+      const created: Patient = {
+        ...newPatientData,
+        id: `demo-${Date.now().toString(36)}`,
+      };
+      updateDevPatients(prev => [created, ...prev]);
+      setShowAddForm(false);
+      return;
+    }
     try {
       const patientsRef = collection(db, 'patients');
       const newDocRef = doc(patientsRef);
@@ -494,6 +581,31 @@ export default function App() {
         return;
       }
 
+      if (isDevUser) {
+        const importedIds: string[] = [];
+        const newItems = toImport.map((patient, idx) => {
+          const id = `demo-imp-${Date.now().toString(36)}-${idx}`;
+          importedIds.push(id);
+          return { ...patient, id };
+        });
+        const dischargeIds = new Set(toDischarge.map(p => p.id));
+        const moveMap = new Map<string, string>(toMove.map(m => [m.patient.id, m.bedNumber] as const));
+        updateDevPatients(prev => [
+          ...newItems,
+          ...prev.map(p => ({
+            ...p,
+            ...(dischargeIds.has(p.id) ? { status: 'Discharged' as const } : {}),
+            ...(moveMap.has(p.id) ? { bedNumber: moveMap.get(p.id)! } : {}),
+          })),
+        ]);
+        setLastImportIds(importedIds);
+        setLastDischarged(toDischarge.map(p => ({ id: p.id, status: p.status })));
+        setLastMoved(toMove.map(m => ({ id: m.patient.id, bedNumber: m.patient.bedNumber })));
+        setShowImportModal(false);
+        alert(`成功匯入 ${toImport.length} 位病患（本機假資料）${skipped > 0 ? `，略過 ${skipped} 位已存在病患` : ''}。`);
+        return;
+      }
+
       const batch = writeBatch(db);
       const patientsRef = collection(db, 'patients');
       const importedIds: string[] = [];
@@ -527,6 +639,24 @@ export default function App() {
 
   const handleUndoImport = async () => {
     if (!lastImportIds) return;
+    if (isDevUser) {
+      const rmIds = new Set(lastImportIds);
+      const restoreStatus = new Map<string, Patient['status']>(lastDischarged.map(d => [d.id, d.status] as const));
+      const restoreBed = new Map<string, string>(lastMoved.map(m => [m.id, m.bedNumber] as const));
+      updateDevPatients(prev =>
+        prev
+          .filter(p => !rmIds.has(p.id))
+          .map(p => ({
+            ...p,
+            ...(restoreStatus.has(p.id) ? { status: restoreStatus.get(p.id)! } : {}),
+            ...(restoreBed.has(p.id) ? { bedNumber: restoreBed.get(p.id)! } : {}),
+          }))
+      );
+      setLastImportIds(null);
+      setLastDischarged([]);
+      setLastMoved([]);
+      return;
+    }
     try {
       const batch = writeBatch(db);
       lastImportIds.forEach(id => batch.delete(doc(db, 'patients', id)));
@@ -572,6 +702,14 @@ export default function App() {
             <LogIn className="w-5 h-5 text-natural-400 group-hover:text-sage-500 transition-colors" />
             使用 Google 帳號登入
           </button>
+          {import.meta.env.DEV && (
+            <button
+              onClick={handleDevLogin}
+              className="mt-3 w-full flex items-center justify-center gap-2 bg-sage-50 border border-sage-300 text-sage-700 py-3 rounded-xl text-xs font-bold hover:bg-sage-100 transition-all"
+            >
+              使用本機測試帳號登入（假資料・不上線）
+            </button>
+          )}
           <p className="mt-8 text-[10px] uppercase font-bold tracking-widest text-natural-300">
             Secure Medical Professional Access Only
           </p>
@@ -581,7 +719,7 @@ export default function App() {
   }
 
   return (
-    <div className="h-screen bg-natural-50 overflow-hidden font-sans text-natural-600">
+    <div className="h-dvh bg-natural-50 overflow-hidden font-sans text-natural-600">
       {/* Main Content */}
       <main className="h-full flex flex-col overflow-hidden relative">
         <header className="h-14 sm:h-16 bg-white border-b border-natural-200 px-2 sm:px-6 flex items-center gap-2 sm:gap-4 justify-between shrink-0 shadow-sm z-10">
@@ -629,23 +767,33 @@ export default function App() {
                   >
                     <ClipboardPaste className="w-4 h-4" />
                   </button>
-                  {editHeader && (
-                    <button
-                      onClick={() => handleDeletePatient(selectedPatientId)}
-                      title="刪除病患"
-                      className="p-2 rounded-lg text-natural-400 hover:text-terracotta-500 hover:bg-natural-100 transition-colors"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
-                  )}
+                  <button
+                    onClick={() => handleDeletePatient(selectedPatientId)}
+                    title="刪除病患"
+                    tabIndex={editHeader ? 0 : -1}
+                    className={`rounded-lg text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50 overflow-hidden transition-all duration-200 ease-out ${
+                      editHeader ? 'w-8 h-8 flex items-center justify-center opacity-100 scale-100' : 'w-0 h-8 opacity-0 scale-90 pointer-events-none'
+                    }`}
+                  >
+                    <Trash2 className="w-4 h-4 shrink-0" />
+                  </button>
                   <button
                     onClick={() => setEditHeader(e => !e)}
                     title={editHeader ? '完成編輯' : '編輯基本資料'}
-                    className={`p-2 rounded-lg transition-colors ${
-                      editHeader ? 'bg-sage-100 text-sage-700' : 'text-natural-400 hover:text-sage-600 hover:bg-natural-100'
+                    className={`flex items-center justify-center gap-1 rounded-lg transition-all duration-200 ease-out whitespace-nowrap ${
+                      editHeader
+                        ? 'bg-sage-500 hover:bg-sage-600 text-white px-2.5 h-8 text-xs font-bold shadow-xs ml-1'
+                        : 'w-8 h-8 text-natural-400 hover:text-sage-600 hover:bg-natural-100'
                     }`}
                   >
-                    {editHeader ? <Check className="w-4 h-4" /> : <MoreVertical className="w-4 h-4" />}
+                    {editHeader ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 shrink-0" />
+                        完成
+                      </>
+                    ) : (
+                      <Pencil className="w-4 h-4 shrink-0" />
+                    )}
                   </button>
                 </div>
               </>
@@ -725,6 +873,53 @@ export default function App() {
             </button>
           </div>
         </header>
+
+        <AnimatePresence>
+          {isEditMode && !selectedPatientId && !showSchedule && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="shrink-0 overflow-hidden bg-natural-100 text-natural-700 border-b border-natural-200"
+            >
+              <div className="px-3 sm:px-6 py-2 flex items-center justify-between gap-2 text-xs">
+                <div className="flex items-center gap-3 whitespace-nowrap">
+                  <button
+                    onClick={() => {
+                      const allIds = new Set(filteredPatients.map(p => p.id));
+                      const allSelected = filteredPatients.length > 0 && filteredPatients.every(p => selectedIds.has(p.id));
+                      setSelectedIds(allSelected ? new Set() : allIds);
+                    }}
+                    className="font-bold text-natural-700 hover:text-sage-700 transition-colors"
+                  >
+                    {filteredPatients.length > 0 && filteredPatients.every(p => selectedIds.has(p.id)) ? '取消全選' : '全選'}
+                  </button>
+                  <span className="text-natural-300">|</span>
+                  <span className="text-natural-500">
+                    已選 <span className="text-natural-900 font-bold tabular-nums">{selectedIds.size}</span> 位
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 whitespace-nowrap">
+                  <button
+                    onClick={handleBatchDelete}
+                    disabled={selectedIds.size === 0}
+                    className="flex items-center gap-1.5 bg-terracotta-500 hover:bg-terracotta-600 disabled:bg-natural-200 disabled:text-natural-400 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                  >
+                    <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                    刪除
+                  </button>
+                  <button
+                    onClick={exitEditMode}
+                    className="px-2.5 py-1.5 rounded-lg text-sage-700 hover:bg-sage-100 font-bold transition-colors"
+                  >
+                    完成
+                  </button>
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {showAddForm && (
           <PatientForm 
@@ -884,7 +1079,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="flex-1 overflow-auto p-2.5 sm:p-6 lg:p-8">
+        <div className="flex-1 overflow-y-auto overscroll-y-contain bg-white sm:bg-natural-50 p-0 sm:p-6 lg:p-8">
           <AnimatePresence mode="wait">
             {!selectedPatientId && showSchedule ? (
               <motion.div
@@ -907,10 +1102,11 @@ export default function App() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
+                className="max-w-4xl mx-auto"
               >
-                {/* 排序列：獨立在清單卡片之外，由 topbar 的按鈕展開 */}
+                {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開 */}
                 {showSort && (
-                  <div className="flex items-center gap-1 px-1 pb-2">
+                  <div className="flex items-center gap-1 px-3 sm:px-1 py-2 border-b border-natural-100 sm:border-b-0">
                     {([['bed', '床號排序', <Hash key="i" className="w-4 h-4" />],
                        ['status', '狀態排序', <Activity key="i" className="w-4 h-4" />],
                        ['admission', '住院日排序', <Clock key="i" className="w-4 h-4" />]] as const).map(([key, label, icon]) => (
@@ -935,122 +1131,119 @@ export default function App() {
                   </div>
                 )}
 
-                <div className="space-y-2">
                 {sortedPatients.length === 0 ? (
-                  <div className="bg-white rounded-2xl border border-natural-200 shadow-sm py-20 text-center">
+                  <div className="bg-white sm:rounded-2xl sm:border sm:border-natural-200 py-20 text-center">
                     <Users className="w-10 h-10 text-natural-200 mx-auto mb-3" />
                     <p className="text-natural-400 font-bold uppercase tracking-widest text-xs">尚無病患資料</p>
                   </div>
                 ) : (
-                  sortedPatients.map((patient, i) => {
-                    const isSelected = selectedIds.has(patient.id);
-                    // 病房換了就插一條分隔線（任何排序方式都成立，只是可能重複出現）
-                    const ward = wardOf(patient.bedNumber);
-                    const newWard = i === 0 || ward !== wardOf(sortedPatients[i - 1].bedNumber);
-                    const status = STATUS_TONE[patient.status] ?? STATUS_TONE.Discharged;
-                    // 手術當天 = POD 0。T00:00 解析成當地午夜，跨時區不會差一天
-                    const opDay = patient.opDate ? new Date(patient.opDate + 'T00:00') : null;
-                    const pod = opDay && !isNaN(opDay.getTime())
-                      ? differenceInCalendarDays(new Date(), opDay)
-                      : null;
-                    // 還沒開的刀講 POD -3 很怪，改寫日期（今／明／後）＋剪刀
-                    const opLabel = pod === null ? null
-                      : pod <= 0 ? relDay(patient.opDate!)
-                      : `POD ${pod}`;
-                    return (
-                      <React.Fragment key={patient.id}>
-                      {newWard && (
-                        <div className="flex items-center gap-3 pt-1">
-                          <span className="h-px flex-1 bg-natural-200" />
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400">{ward}</span>
-                          <span className="h-px flex-1 bg-natural-200" />
-                        </div>
-                      )}
-                      <div className="bg-white rounded-lg border border-natural-200 shadow-xs overflow-hidden">
-                        <div
-                          onClick={isEditMode ? () => toggleSelect(patient.id) : undefined}
-                          className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-6 py-3.5 sm:py-4 transition-colors ${
-                            isEditMode ? `cursor-pointer ${isSelected ? 'bg-terracotta-50' : 'hover:bg-natural-50'}` : ''
-                          }`}
-                        >
-                          {isEditMode && (
-                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
-                              isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
-                            }`}>
-                              {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                  <div className="bg-white sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden">
+                    {sortedPatients.map((patient, i) => {
+                      const isSelected = selectedIds.has(patient.id);
+                      const ward = wardOf(patient.bedNumber);
+                      const newWard = i === 0 || ward !== wardOf(sortedPatients[i - 1].bedNumber);
+                      const nextNewWard = i === sortedPatients.length - 1 || ward !== wardOf(sortedPatients[i + 1].bedNumber);
+                      const status = STATUS_TONE[patient.status] ?? STATUS_TONE.Discharged;
+                      const opDay = patient.opDate ? new Date(patient.opDate + 'T00:00') : null;
+                      const pod = opDay && !isNaN(opDay.getTime())
+                        ? differenceInCalendarDays(new Date(), opDay)
+                        : null;
+                      const opLabel = pod === null ? null
+                        : pod <= 0 ? relDay(patient.opDate!)
+                        : `POD ${pod}`;
+                      return (
+                        <React.Fragment key={patient.id}>
+                          {newWard && (
+                            <div className="flex items-center gap-3 px-4 sm:px-6 pt-3 pb-1">
+                              <span className="h-px flex-1 bg-natural-200" />
+                              <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400">{ward}</span>
+                              <span className="h-px flex-1 bg-natural-200" />
                             </div>
                           )}
-                          {/* 兩行拆開：POD/狀態只佔第一行，診斷那行才能用滿整列寬度 */}
-                          <div className="flex-1 min-w-0 -mx-1 px-1 rounded-lg hover:bg-sage-50/50 transition-colors">
-                            <div className="flex items-center gap-2 sm:gap-3">
-                              {/* 床號 = 狀態：顏色顯示狀態，點一下開狀態彈窗 */}
-                              <button
-                                disabled={isEditMode}
-                                onClick={() => setStatusPick({ patient, sel: patient.status })}
-                                title={`${status.label}（點擊變更）`}
-                                className={`relative px-2 py-0.5 rounded border-2 text-xs font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap transition-colors disabled:pointer-events-none ${status.chip}`}
-                              >
-                                {patient.bedNumber}
-                                {hasTodo(patient) && (
-                                  <span
-                                    title="有未完成的待辦"
-                                    className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-terracotta-500 ring-2 ring-white"
-                                  />
-                                )}
-                              </button>
+                          <div
+                            onClick={isEditMode ? () => toggleSelect(patient.id) : undefined}
+                            className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3 sm:py-3.5 transition-colors ${
+                              nextNewWard ? '' : 'border-b border-natural-100'
+                            } ${
+                              isEditMode ? `cursor-pointer ${isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50'}` : 'hover:bg-natural-50/60'
+                            }`}
+                          >
+                            {isEditMode && (
+                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
+                              }`}>
+                                {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2.5">
+                                {/* 床號 = 唯一色塊錨點（承載狀態色） */}
+                                <button
+                                  disabled={isEditMode}
+                                  onClick={() => setStatusPick({ patient, sel: patient.status })}
+                                  title={`${status.label}（點擊變更）`}
+                                  className={`relative px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap transition-colors disabled:pointer-events-none ${status.chip}`}
+                                >
+                                  {patient.bedNumber}
+                                  {hasTodo(patient) && (
+                                    <span
+                                      title="有未完成的待辦"
+                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-terracotta-500 ring-2 ring-white"
+                                    />
+                                  )}
+                                </button>
+                                <button
+                                  disabled={isEditMode}
+                                  onClick={() => setSelectedPatientId(patient.id)}
+                                  className="flex-1 min-w-0 text-left disabled:pointer-events-none"
+                                >
+                                  <div className="flex items-baseline gap-2">
+                                    <span className={`text-[15px] font-bold truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
+                                      {patient.name}
+                                    </span>
+                                    <span className="text-xs text-natural-400 tabular-nums shrink-0">{patient.age}</span>
+                                  </div>
+                                </button>
+                                {/* 去膠囊化：純語意色文字呈現出院日與 POD */}
+                                <div className="shrink-0 flex items-center gap-2.5">
+                                  {patient.dischargeDate && (
+                                    <button
+                                      disabled={isEditMode}
+                                      onClick={() => setDischargePlan({ id: patient.id, name: patient.name, date: patient.dischargeDate! })}
+                                      className="inline-flex items-center gap-0.5 text-clinical-600 text-[11px] font-bold tabular-nums whitespace-nowrap hover:text-clinical-800 disabled:pointer-events-none"
+                                      title={`預計出院日 ${patient.dischargeDate}（點擊修改）`}
+                                    >
+                                      <DoorOpen className="w-3 h-3 shrink-0" />
+                                      {relDay(patient.dischargeDate)}
+                                    </button>
+                                  )}
+                                  {opLabel && (
+                                    <span
+                                      className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold tabular-nums whitespace-nowrap ${
+                                        pod! <= 0 ? 'text-clay-700' : 'text-clay-500'
+                                      }`}
+                                      title={`手術日 ${patient.opDate}${patient.opProcedure ? `：${patient.opProcedure}` : ''}`}
+                                    >
+                                      {pod! <= 0 && <Scissors className="w-3 h-3 shrink-0" />}
+                                      {opLabel}
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
                               <button
                                 disabled={isEditMode}
                                 onClick={() => setSelectedPatientId(patient.id)}
-                                className="flex-1 min-w-0 text-left disabled:pointer-events-none"
+                                className="block w-full text-left disabled:pointer-events-none"
                               >
-                                <div className="flex items-baseline gap-3 sm:gap-4 flex-wrap">
-                                  {/* 姓名的顏色就是性別，M/F 那個字省掉 */}
-                                  <span className={`truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
-                                    {patient.name}
-                                  </span>
-                                  <span className="text-xs text-natural-400 shrink-0">{patient.age}</span>
-                                </div>
+                                <p className="text-xs text-natural-500 truncate mt-1">{patient.diagnosis || '—'}</p>
                               </button>
-                              {/* 出院日在左、POD 固定壓在最右邊 */}
-                              {patient.dischargeDate && (
-                                <button
-                                  disabled={isEditMode}
-                                  onClick={() => setDischargePlan({ id: patient.id, name: patient.name, date: patient.dischargeDate! })}
-                                  className="shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-clinical-100 bg-clinical-50 text-clinical-700 text-[10px] font-bold uppercase tracking-wider whitespace-nowrap disabled:pointer-events-none"
-                                  title={`預計出院日 ${patient.dischargeDate}（點擊修改）`}
-                                >
-                                  {relDay(patient.dischargeDate)}
-                                  <DoorOpen className="w-2.5 h-2.5" />
-                                </button>
-                              )}
-                              {opLabel && (
-                                <span
-                                  className={`shrink-0 inline-flex items-center gap-1 px-2 py-0.5 rounded-full border text-[10px] font-bold uppercase tracking-wider whitespace-nowrap ${
-                                    // 今天開或還沒開 → 深色提醒；術後同色系但淡一階
-                                    pod! <= 0 ? 'bg-clay-100 border-clay-300 text-clay-700' : 'bg-clay-50 border-clay-200 text-clay-500'
-                                  }`}
-                                  title={`手術日 ${patient.opDate}${patient.opProcedure ? `：${patient.opProcedure}` : ''}`}
-                                >
-                                  {opLabel}
-                                  {pod! <= 0 && <Scissors className="w-2.5 h-2.5" />}
-                                </span>
-                              )}
                             </div>
-                            <button
-                              disabled={isEditMode}
-                              onClick={() => setSelectedPatientId(patient.id)}
-                              className="block w-full text-left disabled:pointer-events-none"
-                            >
-                              <p className="text-xs text-natural-500 truncate mt-1">{patient.diagnosis || '—'}</p>
-                            </button>
                           </div>
-                        </div>
-                      </div>
-                      </React.Fragment>
-                    );
-                  })
+                        </React.Fragment>
+                      );
+                    })}
+                  </div>
                 )}
-                </div>
               </motion.div>
             ) : selectedPatient ? (
               <motion.div
@@ -1130,11 +1323,22 @@ export default function App() {
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-natural-900 truncate">{user.displayName || 'Doctor'}</p>
-                      <p className="text-[10px] text-natural-400 uppercase truncate">ENT Specialist</p>
+                      <p className="text-[10px] text-natural-400 uppercase truncate">
+                        {isDevUser ? '本機測試（不會同步）' : 'ENT Specialist'}
+                      </p>
                     </div>
                   </div>
+                  {isDevUser && (
+                    <button
+                      onClick={handleDevReset}
+                      className="w-full mb-2 flex items-center justify-center gap-2 text-sage-700 bg-sage-50 hover:bg-sage-100 border border-sage-200 rounded-lg text-xs font-bold transition-colors py-2"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                      重設假資料
+                    </button>
+                  )}
                   <button
-                    onClick={logout}
+                    onClick={handleLogout}
                     className="w-full flex items-center justify-center gap-2 text-natural-400 hover:text-terracotta-500 text-xs font-bold transition-colors py-2"
                   >
                     <LogOut className="w-4 h-4 shrink-0" />
@@ -1184,43 +1388,42 @@ export default function App() {
                     )}
                     <button
                       onClick={() => { setSelectedPatientId(patient.id); setShowPatientSwitcher(false); }}
-                      className={`w-full flex items-center gap-3 px-5 py-3 text-left transition-colors ${
-                        patient.id === selectedPatientId ? 'bg-sage-50' : 'hover:bg-natural-50'
+                      className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-left transition-colors ${
+                        patient.id === selectedPatientId ? 'bg-sage-50/80' : 'hover:bg-natural-50'
                       }`}
                     >
                       <span
                         title={status.label}
-                        className={`px-2 py-0.5 rounded border-2 text-xs font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap ${status.chip}`}
+                        className={`px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap ${status.chip}`}
                       >
                         {patient.bedNumber}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline gap-2">
-                          {/* 姓名顏色 = 性別，與主頁同一套 */}
-                          <span className={`text-sm truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
-                          <span className="text-xs text-natural-400 shrink-0">{patient.age}</span>
+                        <div className="flex items-baseline gap-1.5">
+                          <span className={`text-sm font-bold truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
+                          <span className="text-xs text-natural-400 tabular-nums shrink-0">{patient.age}</span>
                         </div>
                         <p className="text-xs text-natural-500 truncate mt-0.5">{patient.diagnosis || '—'}</p>
                       </div>
-                      <div className="flex flex-col items-end gap-1 shrink-0">
+                      <div className="flex flex-col items-end gap-0.5 shrink-0">
                         {patient.dischargeDate && (
                           <span
                             title={`預計出院日 ${patient.dischargeDate}`}
-                            className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border border-clinical-100 bg-clinical-50 text-clinical-700 text-[10px] font-bold tracking-wider whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 text-clinical-600 text-[10px] font-bold tabular-nums whitespace-nowrap"
                           >
-                            {relDay(patient.dischargeDate)}
                             <DoorOpen className="w-2.5 h-2.5" />
+                            {relDay(patient.dischargeDate)}
                           </span>
                         )}
                         {pod !== null && (
                           <span
                             title={pod <= 0 ? `手術日 ${patient.opDate}` : `POD ${pod}`}
-                            className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full border text-[10px] font-bold tracking-wider whitespace-nowrap ${
-                              pod <= 0 ? 'bg-clay-100 border-clay-300 text-clay-700' : 'bg-clay-50 border-clay-200 text-clay-500'
+                            className={`inline-flex items-center gap-0.5 text-[10px] font-mono font-bold tabular-nums whitespace-nowrap ${
+                              pod <= 0 ? 'text-clay-700' : 'text-clay-500'
                             }`}
                           >
-                            {pod <= 0 ? relDay(patient.opDate!) : `POD ${pod}`}
                             {pod <= 0 && <Scissors className="w-2.5 h-2.5" />}
+                            {pod <= 0 ? relDay(patient.opDate!) : `POD ${pod}`}
                           </span>
                         )}
                       </div>
@@ -1234,38 +1437,6 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        <AnimatePresence>
-          {isEditMode && (
-            <motion.div
-              initial={{ y: 80, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              exit={{ y: 80, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-              className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-natural-900 text-white px-6 py-3 rounded-2xl shadow-xl flex items-center gap-4 z-50"
-            >
-              <button
-                onClick={() => {
-                  const allIds = new Set(filteredPatients.map(p => p.id));
-                  const allSelected = filteredPatients.every(p => selectedIds.has(p.id));
-                  setSelectedIds(allSelected ? new Set() : allIds);
-                }}
-                className="text-sm font-bold text-natural-300 hover:text-white transition-colors"
-              >
-                {filteredPatients.every(p => selectedIds.has(p.id)) ? '取消全選' : '全選'}
-              </button>
-              <span className="text-natural-500">|</span>
-              <span className="text-sm text-natural-300">已選 <span className="text-white font-bold">{selectedIds.size}</span> 位</span>
-              <button
-                onClick={handleBatchDelete}
-                disabled={selectedIds.size === 0}
-                className="flex items-center gap-2 bg-terracotta-500 hover:bg-terracotta-600 disabled:opacity-40 disabled:cursor-not-allowed text-white px-4 py-1.5 rounded-lg text-sm font-bold transition-all"
-              >
-                <Trash2 className="w-4 h-4" />
-                刪除
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
       </main>
     </div>
   );

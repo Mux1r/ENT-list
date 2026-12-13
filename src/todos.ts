@@ -16,7 +16,7 @@ export const dayOf = (iso: string) => {
   return isNaN(d.getTime()) ? '' : format(d, 'yyyy-MM-dd');
 };
 
-export const normalizeNotes = (notes: ENTChecklist['notes'] | string | undefined): { text: string; completed: boolean }[] => {
+export const normalizeNotes = (notes: ENTChecklist['notes'] | string | undefined): { text: string; completed: boolean; order?: number }[] => {
   // 舊資料的 notes 可能是字串，或字串陣列
   if (Array.isArray(notes)) return notes.map(n => (typeof n === 'string' ? { text: n, completed: false } : n));
   if (typeof notes === 'string') return [{ text: notes, completed: false }];
@@ -34,4 +34,8 @@ export const isBlankCheck = (c: ENTChecklist) =>
 export const allTodos = (checks: ENTChecklist[]) =>
   checks
     .flatMap(c => normalizeNotes(c.notes).map((note, idx) => ({ checkId: c.id, day: dayOf(c.date), idx, note })))
-    .sort((a, b) => Number(a.note.completed) - Number(b.note.completed) || a.day.localeCompare(b.day));
+    .sort((a, b) =>
+      Number(a.note.completed) - Number(b.note.completed) ||
+      ((a.note.order ?? Infinity) - (b.note.order ?? Infinity)) ||
+      a.day.localeCompare(b.day)
+    );

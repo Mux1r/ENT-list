@@ -51,7 +51,7 @@ export interface ENTChecklist {
   tracheostomy?: 'In situ' | 'Capped' | 'Decannulated';
   calcium?: number;
   // ponytail: 單一總量。雙側/多條 drain 分別記錄的話改成 drains[]，目前先寫進 notes
-  notes: { text: string; completed: boolean }[];
+  notes: { text: string; completed: boolean; order?: number }[];
 }
 
 export interface Medication {

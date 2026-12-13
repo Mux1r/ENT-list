@@ -1,15 +1,16 @@
 import React, { useState } from 'react';
 import { Patient, Gender } from '../types';
-import { X, Save, UserPlus, FileEdit } from 'lucide-react';
+import { X, Save, UserPlus, FileEdit, Trash2 } from 'lucide-react';
 import { motion } from 'motion/react';
 
 interface PatientFormProps {
   patient?: Patient;
   onSubmit: (patient: Patient) => void;
   onCancel: () => void;
+  onDelete?: () => void;
 }
 
-export default function PatientForm({ patient, onSubmit, onCancel }: PatientFormProps) {
+export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: PatientFormProps) {
   const [formData, setFormData] = useState<Partial<Patient>>(
     patient || {
       name: '',
@@ -19,6 +20,9 @@ export default function PatientForm({ patient, onSubmit, onCancel }: PatientForm
       chartNumber: '',
       admissionDate: new Date().toISOString().split('T')[0],
       diagnosis: '',
+      opDate: '',
+      opProcedure: '',
+      dischargeDate: '',
       status: 'Stable',
       medications: [],
       labTests: [],
@@ -41,85 +45,174 @@ export default function PatientForm({ patient, onSubmit, onCancel }: PatientForm
   };
 
   return (
-    <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.95, y: 20 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-natural-200"
+        className="bg-white w-full max-w-xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden border border-natural-200"
       >
-        <div className="bg-sage-600 p-4 sm:p-6 text-white flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            {patient ? <FileEdit className="w-6 h-6" /> : <UserPlus className="w-6 h-6" />}
-            <div>
-              <h3 className="text-xl font-serif font-bold">{patient ? '修改病患資料' : '新增病患登記'}</h3>
-              <p className="text-[10px] text-sage-100 font-bold uppercase tracking-widest mt-1">Patient Registration</p>
-            </div>
+        <div className="shrink-0 bg-sage-600 px-4 py-3.5 sm:px-6 sm:py-4 text-white flex justify-between items-center">
+          <div className="flex items-center gap-2.5">
+            {patient ? <FileEdit className="w-5 h-5 shrink-0" /> : <UserPlus className="w-5 h-5 shrink-0" />}
+            <h3 className="text-lg font-serif font-bold">{patient ? '編輯病患' : '新增病患'}</h3>
           </div>
-          <button onClick={onCancel} className="text-white opacity-60 hover:opacity-100 transition-opacity">
-            <X className="w-6 h-6" />
+          <button
+            type="button"
+            onClick={onCancel}
+            aria-label="關閉"
+            className="p-1.5 -mr-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+          >
+            <X className="w-5 h-5" />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="p-4 sm:p-8 space-y-5 sm:space-y-6 max-h-[80vh] overflow-y-auto">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="col-span-2">
-              <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">姓名 Name</label>
-              <input type="text" value={formData.name} onChange={(e) => updateField('name', e.target.value)}
-                className="w-full px-4 py-2.5 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
-                placeholder="輸入姓名" />
+        <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+          <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+            {/* 6 個基本欄位：手機 2×3、電腦 3×2，不留半行空白 */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">姓名 *</label>
+                <input
+                  type="text"
+                  value={formData.name}
+                  onChange={(e) => updateField('name', e.target.value)}
+                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">床號 *</label>
+                <input
+                  type="text"
+                  value={formData.bedNumber}
+                  onChange={(e) => updateField('bedNumber', e.target.value)}
+                  placeholder="1405-1"
+                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">性別</label>
+                <select
+                  value={formData.gender}
+                  onChange={(e) => updateField('gender', e.target.value as Gender)}
+                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all cursor-pointer"
+                >
+                  <option value="Male">男</option>
+                  <option value="Female">女</option>
+                </select>
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">年齡</label>
+                <input
+                  type="number"
+                  inputMode="numeric"
+                  value={formData.age || ''}
+                  onChange={(e) => updateField('age', parseInt(e.target.value) || 0)}
+                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">病歷號</label>
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  value={formData.chartNumber}
+                  onChange={(e) => updateField('chartNumber', e.target.value)}
+                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">入院日</label>
+                <input
+                  type="date"
+                  value={formData.admissionDate}
+                  onChange={(e) => updateField('admissionDate', e.target.value)}
+                  className="w-full min-w-0 px-2.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                />
+              </div>
             </div>
+
             <div>
-              <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">床號 Bed</label>
-              <input type="text" value={formData.bedNumber} onChange={(e) => updateField('bedNumber', e.target.value)}
-                className="w-full px-4 py-2.5 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all text-center"
-                placeholder="7A-01" />
+              <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">診斷</label>
+              <textarea
+                rows={3}
+                value={formData.diagnosis}
+                onChange={(e) => updateField('diagnosis', e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden transition-all resize-none font-medium text-natural-800"
+              />
             </div>
-            <div>
-              <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">年齡 Age</label>
-              <input type="number" value={formData.age} onChange={(e) => updateField('age', parseInt(e.target.value))}
-                className="w-full px-4 py-2.5 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all text-center" />
-            </div>
+
+            {patient && (
+              <>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">手術日</label>
+                    <input
+                      type="date"
+                      value={formData.opDate || ''}
+                      onChange={(e) => updateField('opDate', e.target.value)}
+                      className="w-full min-w-0 px-2.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">預計出院日</label>
+                    <input
+                      type="date"
+                      value={formData.dischargeDate || ''}
+                      onChange={(e) => updateField('dischargeDate', e.target.value)}
+                      className="w-full min-w-0 px-2.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-natural-400 mb-1 px-0.5">術式</label>
+                  <input
+                    type="text"
+                    value={formData.opProcedure || ''}
+                    onChange={(e) => updateField('opProcedure', e.target.value)}
+                    className="w-full px-3.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-medium text-natural-800 transition-all"
+                  />
+                </div>
+              </>
+            )}
           </div>
 
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <div>
-              <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">性別 Gender</label>
-              <select value={formData.gender} onChange={(e) => updateField('gender', e.target.value as Gender)}
-                className="w-full px-4 py-2.5 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all appearance-none cursor-pointer">
-                <option value="Male">男 Male</option>
-                <option value="Female">女 Female</option>
-              </select>
+          <div className="shrink-0 border-t border-natural-100 bg-natural-50/70 px-4 py-3 sm:px-6 flex items-center justify-between gap-2">
+            {onDelete ? (
+              <button
+                type="button"
+                onClick={onDelete}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-terracotta-500 hover:text-terracotta-700 hover:bg-terracotta-50 font-bold text-xs transition-colors whitespace-nowrap"
+              >
+                <Trash2 className="w-3.5 h-3.5 shrink-0" />
+                刪除
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onCancel}
+                className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100 transition-colors whitespace-nowrap"
+              >
+                取消
+              </button>
+            )}
+            <div className="flex items-center gap-2">
+              {onDelete && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100 transition-colors whitespace-nowrap"
+                >
+                  取消
+                </button>
+              )}
+              <button
+                type="submit"
+                className="flex items-center gap-1.5 bg-sage-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs tracking-wider shadow-xs hover:bg-sage-600 transition-all whitespace-nowrap"
+              >
+                <Save className="w-4 h-4 shrink-0" />
+                儲存
+              </button>
             </div>
-            <div>
-              <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">病歷號 Chart No.</label>
-              <input type="text" value={formData.chartNumber} onChange={(e) => updateField('chartNumber', e.target.value)}
-                className="w-full px-4 py-2.5 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
-                placeholder="1234567" />
-            </div>
-            <div>
-              <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">入住日 Adm. Date</label>
-              <input type="date" value={formData.admissionDate} onChange={(e) => updateField('admissionDate', e.target.value)}
-                className="w-full px-4 py-2.5 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all" />
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-[10px] font-bold text-natural-400 uppercase tracking-widest mb-2 px-1">診斷 Diagnosis</label>
-            <textarea rows={3} value={formData.diagnosis} onChange={(e) => updateField('diagnosis', e.target.value)}
-              className="w-full px-4 py-3 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden transition-all resize-none font-medium text-natural-800 placeholder-natural-300"
-              placeholder="例: Laryngeal cancer, cT3N1M0, S/P Total Laryngectomy..." />
-          </div>
-
-          <div className="flex justify-end gap-3 pt-6 border-t border-natural-100">
-            <button type="button" onClick={onCancel}
-              className="px-6 py-2.5 rounded-lg text-natural-400 font-bold text-xs uppercase tracking-widest hover:text-natural-600 transition-all">
-              取消 Cancel
-            </button>
-            <button type="submit"
-              className="flex items-center gap-2 bg-sage-500 text-white px-10 py-3 rounded-lg font-bold text-xs uppercase tracking-widest shadow-md shadow-sage-100 hover:bg-sage-600 transition-all border border-sage-600">
-              <Save className="w-4 h-4" />
-              儲存病患資料
-            </button>
           </div>
         </form>
       </motion.div>

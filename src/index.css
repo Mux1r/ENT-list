@@ -61,7 +61,14 @@
 }
 
 body {
-  @apply bg-natural-50 text-natural-600 font-sans antialiased;
+  @apply bg-natural-50 text-natural-600 font-sans antialiased select-none;
+}
+
+input:not([readonly]):not(:disabled),
+textarea:not([readonly]):not(:disabled),
+[contenteditable="true"] {
+  user-select: text;
+  -webkit-user-select: text;
 }
 
 
