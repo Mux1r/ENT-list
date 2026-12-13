@@ -25,7 +25,9 @@ import {
   Pencil,
   Scissors,
   X,
-  RefreshCw
+  RefreshCw,
+  Moon,
+  Sun
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
@@ -84,6 +86,20 @@ export default function App() {
   const [showAddForm, setShowAddForm] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
+  const [darkMode, setDarkMode] = useState(() => {
+    try {
+      const saved = localStorage.getItem('ent_list_theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+      return window.matchMedia('(prefers-color-scheme: dark)').matches;
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    try { localStorage.setItem('ent_list_theme', darkMode ? 'dark' : 'light'); } catch {}
+  }, [darkMode]);
   const [navOpen, setNavOpen] = useState(false);   // topbar 上直接切畫面的下拉
   const [showSchedule, setShowSchedule] = useState(false);
   // 提到 App：從排程點進病患再返回時，分頁狀態要留著
@@ -686,33 +702,30 @@ export default function App() {
 
   if (!user) {
     return (
-      <div className="h-screen flex flex-col items-center justify-center bg-natural-50 p-6">
-        <div className="max-w-md w-full bg-white p-12 rounded-3xl shadow-xl border border-natural-200 text-center">
-          <div className="w-20 h-20 bg-sage-500 rounded-2xl shadow-lg flex items-center justify-center mx-auto mb-8">
-            <Ear className="w-12 h-12 text-white" />
+      <div className="h-dvh flex flex-col items-center justify-center bg-natural-50 p-6">
+        <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
+          <div className="w-14 h-14 bg-sage-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
+            <Ear className="w-7 h-7 text-sage-700" />
           </div>
-          <h1 className="text-4xl font-serif font-bold text-natural-900 mb-4 tracking-tight">ENT 住院端</h1>
-          <p className="text-natural-500 mb-10 leading-relaxed font-serif italic text-lg">
-            "Precision in every round, clarity in every chart."
+          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight">ENT 住院</h1>
+          <p className="text-natural-400 mb-8 text-xs">
+            病房查房與病患追蹤
           </p>
           <button 
             onClick={loginWithGoogle}
-            className="w-full flex items-center justify-center gap-4 bg-white border-2 border-natural-200 text-natural-700 py-4 rounded-xl font-bold hover:bg-natural-50 transition-all hover:border-sage-500 group"
+            className="w-full flex items-center justify-center gap-3 bg-white border border-natural-200 text-natural-700 py-3 rounded-xl text-sm font-bold hover:bg-natural-50 transition-colors hover:border-sage-400 group"
           >
-            <LogIn className="w-5 h-5 text-natural-400 group-hover:text-sage-500 transition-colors" />
+            <LogIn className="w-4 h-4 text-natural-400 group-hover:text-sage-600 transition-colors" />
             使用 Google 帳號登入
           </button>
           {import.meta.env.DEV && (
             <button
               onClick={handleDevLogin}
-              className="mt-3 w-full flex items-center justify-center gap-2 bg-sage-50 border border-sage-300 text-sage-700 py-3 rounded-xl text-xs font-bold hover:bg-sage-100 transition-all"
+              className="mt-2.5 w-full flex items-center justify-center gap-2 bg-sage-50 border border-sage-200 text-sage-700 py-2.5 rounded-xl text-xs font-bold hover:bg-sage-100 transition-colors"
             >
-              使用本機測試帳號登入（假資料・不上線）
+              本機測試帳號（假資料）
             </button>
           )}
-          <p className="mt-8 text-[10px] uppercase font-bold tracking-widest text-natural-300">
-            Secure Medical Professional Access Only
-          </p>
         </div>
       </div>
     );
@@ -722,7 +735,7 @@ export default function App() {
     <div className="h-dvh bg-natural-50 overflow-hidden font-sans text-natural-600">
       {/* Main Content */}
       <main className="h-full flex flex-col overflow-hidden relative">
-        <header className="h-14 sm:h-16 bg-white border-b border-natural-200 px-2 sm:px-6 flex items-center gap-2 sm:gap-4 justify-between shrink-0 shadow-sm z-10">
+        <header className="h-14 sm:h-15 bg-chrome border-b border-natural-200/70 px-2.5 sm:px-6 flex items-center gap-2 sm:gap-4 justify-between shrink-0 z-10">
           {/* Left: menu + nav context（病患內頁時右側動作靠右） */}
           <div className={`flex items-center gap-1 sm:gap-3 ${selectedPatientId ? 'flex-1 min-w-0' : 'shrink-0'}`}>
             <button
@@ -816,7 +829,7 @@ export default function App() {
                     <motion.div
                       initial={{ opacity: 0, y: -6 }}
                       animate={{ opacity: 1, y: 0 }}
-                      className="absolute top-full left-0 mt-2 bg-white rounded-xl border border-natural-200 shadow-xl overflow-hidden z-50 min-w-40"
+                      className="absolute top-full left-0 mt-2 glass-surface rounded-xl border border-natural-200/80 overflow-hidden z-50 min-w-40"
                     >
                       {NAV.map(n => (
                         <button
@@ -863,13 +876,13 @@ export default function App() {
                 <Pencil className="w-4 h-4" />
               </button>
             )}
-            {/* 手動新增收進匯入彈窗裡，日常都是截圖匯入 */}
+            {/* 手動新增收進匯入彈窗裡，日常都是醫院系統／截圖匯入 */}
             <button
               onClick={() => setShowImportModal(true)}
               title="匯入"
-              className="flex items-center gap-1.5 px-2.5 sm:px-4 py-2 rounded-lg text-xs font-bold bg-sage-500 text-white hover:bg-sage-600 shadow-sm transition-all shrink-0"
+              className="flex items-center gap-1.5 px-2.5 sm:px-3.5 py-2 rounded-lg text-xs font-bold bg-sage-100 text-sage-800 hover:bg-sage-200/80 transition-colors shrink-0"
             >
-              <FileUp className="w-3.5 h-3.5" /><span className="hidden sm:inline">匯入</span>
+              <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
             </button>
           </div>
         </header>
@@ -992,39 +1005,49 @@ export default function App() {
         </AnimatePresence>
 
         {statusPick && (
-          <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setStatusPick(null)}>
+          <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStatusPick(null)}>
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-natural-200 p-4 space-y-1"
+              className="modal-surface w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-natural-200/80 overflow-hidden"
             >
-              {STATUS_VALUES.map(s => (
-                <button
-                  key={s}
-                  onClick={() => setStatusPick({ ...statusPick, sel: s })}
-                  className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-colors ${
-                    s === statusPick.sel ? 'bg-sage-50 text-sage-700' : 'text-natural-600 hover:bg-natural-50'
-                  }`}
-                >
-                  <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_TONE[s].dot}`} />
-                  {STATUS_TONE[s].label}
-                  {s === statusPick.sel && <Check className="w-4 h-4 ml-auto text-sage-500" />}
-                </button>
-              ))}
-              <div className="flex items-center gap-2 pt-1">
-                <span className="flex-1 min-w-0 truncate px-4 text-[10px] font-bold uppercase tracking-widest text-natural-300">
-                  {statusPick.patient.name}
-                </span>
+              <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+                <span className="w-9 h-1 rounded-full bg-natural-200" />
+              </div>
+              <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Activity className="w-4 h-4 text-sage-600 shrink-0" />
+                  <h3 className="text-sm font-bold text-natural-900">變更狀態</h3>
+                </div>
+                <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{statusPick.patient.name}</span>
+              </div>
+              <div className="p-2.5 space-y-1">
+                {STATUS_VALUES.map(s => (
+                  <button
+                    key={s}
+                    onClick={() => setStatusPick({ ...statusPick, sel: s })}
+                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                      s === statusPick.sel ? 'bg-sage-50 text-sage-800' : 'text-natural-600 hover:bg-natural-50'
+                    }`}
+                  >
+                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_TONE[s].dot}`} />
+                    {STATUS_TONE[s].label}
+                    {s === statusPick.sel && <Check className="w-4 h-4 ml-auto text-sage-600" />}
+                  </button>
+                ))}
+              </div>
+              <div className="px-4 py-3 border-t border-natural-100 flex items-center justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button
                   onClick={() => setStatusPick(null)}
-                  className="px-4 py-2.5 rounded-lg text-natural-400 font-bold text-xs uppercase tracking-widest hover:text-natural-600 transition-all"
+                  className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
                 >
                   取消
                 </button>
                 <button
                   onClick={() => handleStatusChange(statusPick.patient, statusPick.sel)}
-                  className="bg-sage-500 text-white px-5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest shadow-sm hover:bg-sage-600 transition-all"
+                  className="bg-sage-500 text-white px-5 py-2 rounded-xl font-bold text-xs hover:bg-sage-600 transition-colors"
                 >
                   確定
                 </button>
@@ -1034,42 +1057,53 @@ export default function App() {
         )}
 
         {dischargePlan && (
-          <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-4" onClick={() => setDischargePlan(null)}>
+          <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setDischargePlan(null)}>
             <motion.div
-              initial={{ opacity: 0, scale: 0.95, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white w-full max-w-sm rounded-2xl shadow-2xl border border-natural-200 p-6 space-y-5"
+              className="modal-surface w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-natural-200/80 overflow-hidden"
             >
-              <div>
-                <h3 className="text-lg font-serif font-bold text-natural-900">預計出院日</h3>
-                <p className="text-[10px] text-natural-400 font-bold uppercase tracking-widest mt-1">{dischargePlan.name}</p>
+              <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+                <span className="w-9 h-1 rounded-full bg-natural-200" />
               </div>
-              <input
-                type="date"
-                autoFocus
-                value={dischargePlan.date}
-                onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
-                className="w-full px-4 py-3 rounded-xl border border-natural-200 bg-natural-50 text-sm text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
-              />
-              <div className="flex justify-between items-center gap-2">
+              <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <DoorOpen className="w-4 h-4 text-clinical-600 shrink-0" />
+                  <h3 className="text-sm font-bold text-natural-900">預計出院日</h3>
+                </div>
+                <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{dischargePlan.name}</span>
+              </div>
+              <div className="p-4">
+                <input
+                  type="date"
+                  autoFocus
+                  value={dischargePlan.date}
+                  onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-natural-200 bg-natural-50 text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+                />
+              </div>
+              <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button
                   onClick={() => handleDischargeDate('')}
-                  className="px-4 py-2.5 rounded-lg text-terracotta-500 font-bold text-xs uppercase tracking-widest hover:text-terracotta-700 transition-all"
+                  title="清除預計出院日"
+                  aria-label="清除"
+                  className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
                 >
-                  刪除
+                  <Trash2 className="w-4 h-4" />
                 </button>
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => setDischargePlan(null)}
-                    className="px-4 py-2.5 rounded-lg text-natural-400 font-bold text-xs uppercase tracking-widest hover:text-natural-600 transition-all"
+                    className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
                   >
                     取消
                   </button>
                   <button
                     onClick={() => handleDischargeDate(dischargePlan.date)}
                     disabled={!dischargePlan.date}
-                    className="bg-sage-500 text-white px-5 py-2.5 rounded-lg font-bold text-xs uppercase tracking-widest shadow-sm hover:bg-sage-600 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="bg-sage-500 text-white px-5 py-2 rounded-xl font-bold text-xs hover:bg-sage-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     儲存
                   </button>
@@ -1079,7 +1113,7 @@ export default function App() {
           </div>
         )}
 
-        <div className="flex-1 overflow-y-auto overscroll-y-contain bg-white sm:bg-natural-50 p-0 sm:p-6 lg:p-8">
+        <div className="flex-1 overflow-y-auto overscroll-y-contain bg-chrome p-0 sm:p-6 lg:p-8">
           <AnimatePresence mode="wait">
             {!selectedPatientId && showSchedule ? (
               <motion.div
@@ -1087,6 +1121,7 @@ export default function App() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
+                className="min-h-full flex flex-col"
               >
                 <TodaySchedule
                   patients={patients}
@@ -1102,7 +1137,7 @@ export default function App() {
                 initial={{ opacity: 0, y: 10 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -10 }}
-                className="max-w-4xl mx-auto"
+                className="max-w-4xl mx-auto min-h-full sm:min-h-0 flex flex-col"
               >
                 {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開 */}
                 {showSort && (
@@ -1132,12 +1167,12 @@ export default function App() {
                 )}
 
                 {sortedPatients.length === 0 ? (
-                  <div className="bg-white sm:rounded-2xl sm:border sm:border-natural-200 py-20 text-center">
+                  <div className="bg-white flex-1 sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 py-20 text-center">
                     <Users className="w-10 h-10 text-natural-200 mx-auto mb-3" />
                     <p className="text-natural-400 font-bold uppercase tracking-widest text-xs">尚無病患資料</p>
                   </div>
                 ) : (
-                  <div className="bg-white sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden">
+                  <div className="bg-white flex-1 sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden">
                     {sortedPatients.map((patient, i) => {
                       const isSelected = selectedIds.has(patient.id);
                       const ward = wardOf(patient.bedNumber);
@@ -1188,7 +1223,7 @@ export default function App() {
                                   {hasTodo(patient) && (
                                     <span
                                       title="有未完成的待辦"
-                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-terracotta-500 ring-2 ring-white"
+                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-terracotta-500 ring-2 ring-[var(--surface)]"
                                     />
                                   )}
                                 </button>
@@ -1197,11 +1232,11 @@ export default function App() {
                                   onClick={() => setSelectedPatientId(patient.id)}
                                   className="flex-1 min-w-0 text-left disabled:pointer-events-none"
                                 >
-                                  <div className="flex items-baseline gap-2">
-                                    <span className={`text-[15px] font-bold truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
+                                  <div className="flex items-center gap-2">
+                                    <span className={`text-[15px] font-bold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
                                       {patient.name}
                                     </span>
-                                    <span className="text-xs text-natural-400 tabular-nums shrink-0">{patient.age}</span>
+                                    <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
                                   </div>
                                 </button>
                                 {/* 去膠囊化：純語意色文字呈現出院日與 POD */}
@@ -1210,22 +1245,22 @@ export default function App() {
                                     <button
                                       disabled={isEditMode}
                                       onClick={() => setDischargePlan({ id: patient.id, name: patient.name, date: patient.dischargeDate! })}
-                                      className="inline-flex items-center gap-0.5 text-clinical-600 text-[11px] font-bold tabular-nums whitespace-nowrap hover:text-clinical-800 disabled:pointer-events-none"
+                                      className="inline-flex items-center gap-0.5 text-clinical-600 text-[11px] font-bold leading-none tabular-nums whitespace-nowrap hover:text-clinical-800 disabled:pointer-events-none"
                                       title={`預計出院日 ${patient.dischargeDate}（點擊修改）`}
                                     >
                                       <DoorOpen className="w-3 h-3 shrink-0" />
-                                      {relDay(patient.dischargeDate)}
+                                      <span>{relDay(patient.dischargeDate)}</span>
                                     </button>
                                   )}
                                   {opLabel && (
                                     <span
-                                      className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold tabular-nums whitespace-nowrap ${
+                                      className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold leading-none tabular-nums whitespace-nowrap ${
                                         pod! <= 0 ? 'text-clay-700' : 'text-clay-500'
                                       }`}
                                       title={`手術日 ${patient.opDate}${patient.opProcedure ? `：${patient.opProcedure}` : ''}`}
                                     >
                                       {pod! <= 0 && <Scissors className="w-3 h-3 shrink-0" />}
-                                      {opLabel}
+                                      <span>{opLabel}</span>
                                     </span>
                                   )}
                                 </div>
@@ -1251,7 +1286,7 @@ export default function App() {
                 initial={{ opacity: 0, x: 20 }}
                 animate={{ opacity: 1, x: 0 }}
                 exit={{ opacity: 0, x: -20 }}
-                className="max-w-6xl mx-auto"
+                className="max-w-6xl mx-auto min-h-full sm:min-h-0 flex flex-col"
               >
                 <PatientDetails
                   patient={selectedPatient}
@@ -1269,53 +1304,71 @@ export default function App() {
           </AnimatePresence>
         </div>
 
-        {/* Sidebar overlay */}
+        {/* Sidebar overlay：白底平鋪＋細分隔線，與主畫面一致 */}
         <AnimatePresence>
           {showSidebar && (
             <>
-              <div className="fixed inset-0 bg-natural-900/20 z-40" onClick={() => setShowSidebar(false)} />
+              <div className="fixed inset-0 bg-natural-900/25 backdrop-blur-[1px] z-40" onClick={() => setShowSidebar(false)} />
               <motion.nav
-                initial={{ x: -280 }}
+                initial={{ x: -264 }}
                 animate={{ x: 0 }}
-                exit={{ x: -280 }}
-                transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                className="fixed top-0 left-0 bottom-0 w-64 bg-natural-100 border-r border-natural-200 flex flex-col z-50 shadow-2xl"
+                exit={{ x: -264 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                className="fixed top-0 left-0 bottom-0 w-64 glass-chrome border-r border-natural-200/80 flex flex-col z-50"
               >
-                <div className="p-6 flex items-center gap-3 border-b border-natural-200">
-                  <div className="p-2 bg-sage-500 rounded-lg shadow-sm shrink-0">
-                    <Ear className="w-5 h-5 text-white" />
+                <div className="h-14 sm:h-15 px-4 flex items-center gap-2.5 border-b border-natural-200/70">
+                  <div className="w-8 h-8 bg-sage-100 rounded-lg flex items-center justify-center shrink-0">
+                    <Ear className="w-4 h-4 text-sage-700" />
                   </div>
-                  <div>
-                    <h1 className="text-base font-bold text-natural-900 leading-none">ENT 住院</h1>
-                    <p className="text-[10px] uppercase tracking-widest text-natural-400 font-bold mt-0.5">Rounding System</p>
-                  </div>
-                  <button onClick={() => setShowSidebar(false)} className="ml-auto text-natural-300 hover:text-natural-600 transition-colors">
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="flex-1 px-3 py-4 space-y-1">
-                  {NAV.map(n => (
+                  <h1 className="text-sm font-bold text-natural-900 tracking-tight">ENT 住院</h1>
+                  <div className="ml-auto flex items-center gap-0.5">
                     <button
-                      key={n.key}
-                      onClick={() => goNav(n.key)}
-                      className={`w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-bold transition-all ${
-                        !selectedPatientId && !n.todo && n.key === currentView
-                          ? 'bg-sage-100 text-sage-700'
-                          : 'text-natural-400 hover:bg-white hover:text-natural-600'
-                      }`}
+                      onClick={() => setDarkMode(d => !d)}
+                      title={darkMode ? '切換淺色模式' : '切換深色模式'}
+                      aria-label={darkMode ? '切換淺色模式' : '切換深色模式'}
+                      className="p-1.5 rounded-lg text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors"
                     >
-                      {n.icon}
-                      {n.label}
-                      {n.count !== undefined && <span className="ml-auto text-[10px] text-natural-300">{n.count}</span>}
+                      {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
                     </button>
-                  ))}
+                    <button
+                      onClick={() => setShowSidebar(false)}
+                      aria-label="關閉選單"
+                      className="p-1.5 -mr-1 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="p-4 border-t border-natural-200">
-                  <div className="flex items-center gap-3 p-3 bg-white rounded-xl border border-natural-200 mb-3">
+                <div className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto">
+                  {NAV.map(n => {
+                    const active = !selectedPatientId && !n.todo && n.key === currentView;
+                    return (
+                      <button
+                        key={n.key}
+                        onClick={() => goNav(n.key)}
+                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                          active
+                            ? 'bg-white text-sage-800 shadow-2xs'
+                            : 'text-natural-500 hover:bg-white/60 hover:text-natural-800'
+                        }`}
+                      >
+                        <span className={active ? 'text-sage-600' : 'text-natural-400'}>{n.icon}</span>
+                        {n.label}
+                        {n.count !== undefined && (
+                          <span className={`ml-auto text-xs font-mono tabular-nums ${active ? 'text-sage-600' : 'text-natural-400'}`}>
+                            {n.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="px-4 py-3.5 border-t border-natural-200/70 space-y-2.5">
+                  <div className="flex items-center gap-2.5">
                     {user.photoURL ? (
-                      <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-natural-100 shrink-0 object-cover" />
+                      <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-natural-200 shrink-0 object-cover" />
                     ) : (
                       <div className="w-8 h-8 rounded-full bg-sage-100 flex items-center justify-center font-bold text-sage-700 text-xs shrink-0">
                         {user.displayName?.charAt(0) || 'D'}
@@ -1323,27 +1376,29 @@ export default function App() {
                     )}
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-bold text-natural-900 truncate">{user.displayName || 'Doctor'}</p>
-                      <p className="text-[10px] text-natural-400 uppercase truncate">
-                        {isDevUser ? '本機測試（不會同步）' : 'ENT Specialist'}
+                      <p className="text-[11px] text-natural-400 truncate">
+                        {isDevUser ? '本機測試（不會同步）' : (user.email || '')}
                       </p>
                     </div>
                   </div>
-                  {isDevUser && (
+                  <div className="flex items-center gap-1.5 pt-1">
+                    {isDevUser && (
+                      <button
+                        onClick={handleDevReset}
+                        className="flex-1 flex items-center justify-center gap-1.5 text-sage-700 bg-sage-50 hover:bg-sage-100 rounded-lg text-xs font-bold transition-colors py-2"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                        重設假資料
+                      </button>
+                    )}
                     <button
-                      onClick={handleDevReset}
-                      className="w-full mb-2 flex items-center justify-center gap-2 text-sage-700 bg-sage-50 hover:bg-sage-100 border border-sage-200 rounded-lg text-xs font-bold transition-colors py-2"
+                      onClick={handleLogout}
+                      className={`${isDevUser ? 'px-3' : 'flex-1'} flex items-center justify-center gap-1.5 text-natural-500 hover:text-terracotta-600 hover:bg-terracotta-50 rounded-lg text-xs font-bold transition-colors py-2`}
                     >
-                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                      重設假資料
+                      <LogOut className="w-3.5 h-3.5 shrink-0" />
+                      登出
                     </button>
-                  )}
-                  <button
-                    onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-2 text-natural-400 hover:text-terracotta-500 text-xs font-bold transition-colors py-2"
-                  >
-                    <LogOut className="w-4 h-4 shrink-0" />
-                    登出系統
-                  </button>
+                  </div>
                   <p className="text-center text-[10px] font-mono text-natural-300">v{__APP_VERSION__}</p>
                 </div>
               </motion.nav>
@@ -1354,19 +1409,28 @@ export default function App() {
         <AnimatePresence>
           {showPatientSwitcher && (
             <>
-              <div className="fixed inset-0 z-40" onClick={() => setShowPatientSwitcher(false)} />
+              <div className="fixed inset-0 bg-natural-900/25 backdrop-blur-[1px] z-40" onClick={() => setShowPatientSwitcher(false)} />
               <motion.div
                 initial={{ x: -288 }}
                 animate={{ x: 0 }}
                 exit={{ x: -288 }}
-                transition={{ type: 'spring', stiffness: 350, damping: 30 }}
-                className="fixed top-16 left-0 bottom-0 w-72 bg-white border-r border-natural-200 shadow-2xl z-50 flex flex-col"
+                transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+                className="fixed top-0 left-0 bottom-0 w-72 glass-chrome border-r border-natural-200/80 z-50 flex flex-col"
               >
-                <div className="px-5 py-4 border-b border-natural-100 flex items-center justify-between">
-                  <p className="text-[10px] font-bold text-natural-400 uppercase tracking-widest">切換病患</p>
-                  <button onClick={() => setShowPatientSwitcher(false)} className="text-natural-300 hover:text-natural-600 transition-colors text-xs font-bold">✕</button>
+                <div className="h-14 sm:h-15 px-4 border-b border-natural-200/70 flex items-center justify-between shrink-0">
+                  <div className="flex items-center gap-2">
+                    <Users className="w-4 h-4 text-sage-600 shrink-0" />
+                    <p className="text-sm font-bold text-natural-900 tracking-tight">切換病患</p>
+                  </div>
+                  <button
+                    onClick={() => setShowPatientSwitcher(false)}
+                    aria-label="關閉"
+                    className="p-1.5 -mr-1 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
                 </div>
-                <div className="flex-1 overflow-y-auto">
+                <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
                   {/* 用主頁同一份排序結果，順序才一致；床號色票／病房分隔線也跟主頁一致 */}
                   {sortedPatients.map((patient, i) => {
                     const ward = wardOf(patient.bedNumber);
@@ -1380,7 +1444,7 @@ export default function App() {
                     return (
                     <React.Fragment key={patient.id}>
                     {newWard && (
-                      <div className="flex items-center gap-3 px-5 pt-3 pb-1">
+                      <div className="flex items-center gap-3 px-2.5 pt-2.5 pb-1">
                         <span className="h-px flex-1 bg-natural-200" />
                         <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400">{ward}</span>
                         <span className="h-px flex-1 bg-natural-200" />
@@ -1388,8 +1452,8 @@ export default function App() {
                     )}
                     <button
                       onClick={() => { setSelectedPatientId(patient.id); setShowPatientSwitcher(false); }}
-                      className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-left transition-colors ${
-                        patient.id === selectedPatientId ? 'bg-sage-50/80' : 'hover:bg-natural-50'
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-left transition-colors ${
+                        patient.id === selectedPatientId ? 'bg-white shadow-2xs' : 'hover:bg-white/60'
                       }`}
                     >
                       <span
@@ -1399,9 +1463,9 @@ export default function App() {
                         {patient.bedNumber}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex items-baseline gap-1.5">
-                          <span className={`text-sm font-bold truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
-                          <span className="text-xs text-natural-400 tabular-nums shrink-0">{patient.age}</span>
+                        <div className="flex items-center gap-1.5">
+                          <span className={`text-sm font-bold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
+                          <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
                         </div>
                         <p className="text-xs text-natural-500 truncate mt-0.5">{patient.diagnosis || '—'}</p>
                       </div>
@@ -1409,21 +1473,21 @@ export default function App() {
                         {patient.dischargeDate && (
                           <span
                             title={`預計出院日 ${patient.dischargeDate}`}
-                            className="inline-flex items-center gap-0.5 text-clinical-600 text-[10px] font-bold tabular-nums whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 text-clinical-600 text-[10px] font-bold leading-none tabular-nums whitespace-nowrap"
                           >
-                            <DoorOpen className="w-2.5 h-2.5" />
-                            {relDay(patient.dischargeDate)}
+                            <DoorOpen className="w-2.5 h-2.5 shrink-0" />
+                            <span>{relDay(patient.dischargeDate)}</span>
                           </span>
                         )}
                         {pod !== null && (
                           <span
                             title={pod <= 0 ? `手術日 ${patient.opDate}` : `POD ${pod}`}
-                            className={`inline-flex items-center gap-0.5 text-[10px] font-mono font-bold tabular-nums whitespace-nowrap ${
+                            className={`inline-flex items-center gap-0.5 text-[10px] font-mono font-bold leading-none tabular-nums whitespace-nowrap ${
                               pod <= 0 ? 'text-clay-700' : 'text-clay-500'
                             }`}
                           >
-                            {pod <= 0 && <Scissors className="w-2.5 h-2.5" />}
-                            {pod <= 0 ? relDay(patient.opDate!) : `POD ${pod}`}
+                            {pod <= 0 && <Scissors className="w-2.5 h-2.5 shrink-0" />}
+                            <span>{pod <= 0 ? relDay(patient.opDate!) : `POD ${pod}`}</span>
                           </span>
                         )}
                       </div>

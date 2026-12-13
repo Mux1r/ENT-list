@@ -125,15 +125,15 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
   ];
 
   return (
-        <div className="bg-white sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden max-w-4xl mx-auto">
-          {/* 分頁採用與病患內頁一致的柔和色帶＋白底頁籤 */}
-          <div className="flex bg-natural-100/80 px-2 pt-1.5 gap-1">
+        <div className="bg-white flex-1 sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden max-w-4xl w-full mx-auto">
+          {/* 分頁採用與病患內頁一致的柔和色帶＋凹圓角白底頁籤 */}
+          <div className="flex folder-tab-tray px-2.5 pt-1.5 gap-1 overflow-hidden">
             {TABS.map(t => (
               <button
                 key={t.key}
                 onClick={() => onTabChange(t.key)}
-                className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider rounded-t-xl transition-colors ${
-                  tab === t.key ? 'bg-white text-sage-700' : 'text-natural-400 hover:text-natural-700'
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider transition-[color] duration-150 ${
+                  tab === t.key ? 'folder-tab-active text-sage-700' : 'rounded-t-xl text-natural-400 hover:text-natural-700'
                 }`}
               >
                 {t.icon}
@@ -197,7 +197,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                   <button
                     key={p.id}
                     onClick={() => onSelect(p.id)}
-                    className="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 text-left border-b border-natural-50 last:border-b-0 hover:bg-sage-50/50 transition-colors group"
+                    className="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 text-left border-b border-natural-100 last:border-b-0 hover:bg-sage-50/50 transition-colors group"
                   >
                     <Head p={p} />
                     <span className="text-xs text-natural-500 truncate">{p.opProcedure || '術式未填'}</span>
@@ -217,7 +217,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
             return rows.length === 0
               ? empty('沒有待辦')
               : rows.map(({ p, items }) => (
-                  <div key={p.id} className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-natural-50 last:border-b-0">
+                  <div key={p.id} className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-natural-100 last:border-b-0">
                     <button
                       onClick={() => onSelect(p.id)}
                       className="w-full flex items-center gap-2 sm:gap-3 text-left hover:bg-sage-50/50 -mx-1 px-1 rounded-lg transition-colors group"

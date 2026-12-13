@@ -652,11 +652,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   };
 
   return (
-    <div className="text-natural-600 bg-white sm:rounded-2xl sm:border sm:border-natural-200 sm:overflow-hidden">
-      {/* Patient Header Section：平鋪畫布，下方直接銜接分頁色帶（不重複畫橫線） */}
+    <div className="text-natural-600 bg-white flex-1 sm:flex-none flex flex-col sm:rounded-2xl sm:border sm:border-natural-200 sm:overflow-hidden">
+      {/* Patient Header Section：與 Topbar 及頁籤底槽同屬底層框架（bg-chrome），讓下方選中分頁與內容區自然浮起 */}
       <div
-        className={`px-4 sm:px-6 pt-3.5 pb-4 transition-colors duration-200 ease-out ${
-          editHeader ? 'bg-sage-50/45' : 'bg-white'
+        className={`px-4 sm:px-6 pt-3.5 pb-3.5 transition-colors duration-200 ease-out ${
+          editHeader ? 'bg-sage-50/45' : 'bg-chrome'
         }`}
       >
         {/* Row 1: 床號 · 姓名 · 年齡 ｜ 右側（檢視：去膠囊語意文字；編輯：男/女） */}
@@ -736,21 +736,21 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   <button
                     onClick={() => setShowStays(v => !v)}
                     title="過去住院紀錄"
-                    className={`inline-flex items-center gap-1 text-xs font-bold whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap transition-colors ${
                       showStays ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
                     }`}
                   >
-                    <History className="w-3.5 h-3.5" />
-                    {otherStays.length}
+                    <History className="w-3.5 h-3.5 shrink-0" />
+                    <span>{otherStays.length}</span>
                   </button>
                 )}
                 {patient.dischargeDate && (
                   <span
-                    className="relative inline-flex items-center gap-1 text-clinical-600 text-xs font-bold tabular-nums whitespace-nowrap"
+                    className="relative inline-flex items-center gap-1 text-clinical-600 text-xs font-bold leading-none tabular-nums whitespace-nowrap"
                     title={`預計出院日 ${patient.dischargeDate}`}
                   >
                     <DoorOpen className="w-3.5 h-3.5 shrink-0" />
-                    {relDay(patient.dischargeDate)}
+                    <span>{relDay(patient.dischargeDate)}</span>
                     <input
                       type="date"
                       value={patient.dischargeDate}
@@ -773,7 +773,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
                   transition={{ duration: 0.15, ease: 'easeOut' }}
-                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[320px] bg-white border border-natural-200 rounded-xl shadow-lg overflow-hidden"
+                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[320px] glass-surface border border-natural-200/80 rounded-xl overflow-hidden"
                 >
                   <p className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
                     住院紀錄
@@ -832,10 +832,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             }`}
           >
             <div className="overflow-hidden min-h-0">
-              <p className="pt-2 border-t border-natural-100 text-xs leading-relaxed break-words">
+              <p className="pt-2 border-t border-natural-200/70 text-xs leading-relaxed break-words">
                 <span
                   title={patient.opDate ? `手術日 ${patient.opDate}` : '手術'}
-                  className="inline-flex items-center gap-1 text-clay-700 font-mono font-bold text-[11px] tabular-nums align-baseline mr-1.5"
+                  className="inline-flex items-center gap-1 text-clay-700 font-mono font-bold text-[11px] leading-none tabular-nums align-middle -mt-[1px] mr-1.5"
                 >
                   <Scissors className="w-3 h-3 shrink-0" />
                   {patient.opDate && (
@@ -846,10 +846,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   )}
                 </span>
                 {patient.opDate && patient.opProcedure && (
-                  <span className="text-natural-200 select-none mr-1.5">|</span>
+                  <span className="inline-block align-middle leading-none text-natural-300 select-none mr-1.5">|</span>
                 )}
                 {patient.opProcedure && (
-                  <span className="font-medium text-natural-600">{patient.opProcedure}</span>
+                  <span className="align-middle font-medium text-natural-600">{patient.opProcedure}</span>
                 )}
               </p>
             </div>
@@ -930,9 +930,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         </div>
       </div>
 
-      {/* ═══ Tabs：改以柔和色帶＋白底頁籤自然區隔上下，免去雙橫線夾心 ═══ */}
-      <div>
-        <div className="flex bg-natural-100/80 px-2 pt-1.5 gap-1">
+      {/* ═══ Tabs：頁籤底槽與上方病患摘要同色無縫銜接，選中頁籤＋內容區連成抬升表面 ═══ */}
+      <div className="flex-1 flex flex-col bg-white">
+        <div className="flex folder-tab-tray px-2.5 pt-1 gap-1 overflow-hidden">
           {TABS.map(t => {
             const badge = t.badge?.(patient) || '';
             const active = activeTab === t.key;
@@ -942,10 +942,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 onClick={() => setActiveTab(t.key)}
                 title={t.label}
                 aria-label={t.label}
-                className={`relative flex-1 flex items-center justify-center py-2.5 rounded-t-xl transition-colors ${
+                className={`relative flex-1 flex items-center justify-center py-2.5 transition-[color] duration-150 ${
                   active
-                    ? 'bg-white text-sage-700'
-                    : 'text-natural-400 hover:text-natural-700'
+                    ? 'folder-tab-active text-sage-700'
+                    : 'rounded-t-xl text-natural-400 hover:text-natural-700'
                 }`}
               >
                 {t.icon}
@@ -1080,9 +1080,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => setShowPendingOnly(p => !p)}
-                              className={`flex items-center gap-1 text-xs font-bold transition-colors ${showPendingOnly ? 'text-clay-700 underline underline-offset-4' : 'text-clay-500 hover:text-clay-700'}`}
+                              className={`inline-flex items-center gap-1 text-xs font-bold leading-none transition-colors ${showPendingOnly ? 'text-clay-700 underline underline-offset-4' : 'text-clay-500 hover:text-clay-700'}`}
                             >
-                              <Clock className="w-3.5 h-3.5" /> 待報告 {pending.length}
+                              <Clock className="w-3.5 h-3.5 shrink-0" />
+                              <span>待報告 {pending.length}</span>
                             </button>
                           </div>
                         )}
@@ -1130,7 +1131,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                                     </thead>
                                     <tbody>
                                       {dates.map((date, di) => (
-                                        <tr key={date} className={di < dates.length - 1 ? 'border-b border-natural-50' : ''}>
+                                        <tr key={date} className={di < dates.length - 1 ? 'border-b border-natural-100' : ''}>
                                           <td className="py-1.5 pr-6 font-mono text-natural-400 whitespace-nowrap tabular-nums">
                                             {date.length >= 10 ? date.slice(5).replace('-', '/') : date}
                                           </td>
@@ -1379,11 +1380,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* JSON Import Modal */}
       {jsonOpen && (
-        <div className="fixed inset-0 bg-natural-900/50 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4">
           <motion.div
-            initial={{ opacity: 0, scale: 0.95, y: 16 }}
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            className="bg-white w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl shadow-2xl border border-natural-200 overflow-hidden"
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            className="bg-white w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl shadow-xl border border-natural-200 overflow-hidden"
           >
             <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-natural-100">
               <div className="flex items-center gap-2 min-w-0">
@@ -1511,19 +1513,39 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Stop Medication Confirm ── */}
       {stoppingMedId && (
-        <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-2xl shadow-2xl w-full max-w-sm p-4 sm:p-6 border border-natural-200">
-            <h3 className="text-base font-bold text-natural-900 mb-1">停用藥物</h3>
-            <p className="text-xs text-natural-400 mb-4">{(patient.medications || []).find(m => m.id === stoppingMedId)?.name}</p>
-            <label className="block text-[11px] font-bold text-natural-400 mb-1.5">停藥原因</label>
-            <input
-              value={stopReason}
-              onChange={e => setStopReason(e.target.value)}
-              className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
-            />
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600">取消</button>
-              <button onClick={stopMed} className="px-4 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-lg text-xs font-bold">停用</button>
+        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStoppingMedId(null)}>
+          <motion.div
+            initial={{ opacity: 0, y: 20, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.16, ease: 'easeOut' }}
+            onClick={(e) => e.stopPropagation()}
+            className="modal-surface w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-natural-200/80 overflow-hidden"
+          >
+            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+              <span className="w-9 h-1 rounded-full bg-natural-200" />
+            </div>
+            <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Ban className="w-4 h-4 text-terracotta-500 shrink-0" />
+                <h3 className="text-sm font-bold text-natural-900">停用藥物</h3>
+              </div>
+              <span className="text-xs font-bold text-natural-400 truncate max-w-[170px]">
+                {(patient.medications || []).find(m => m.id === stoppingMedId)?.name}
+              </span>
+            </div>
+            <div className="p-4">
+              <label className="block text-[11px] font-bold text-natural-400 mb-1.5">停藥原因</label>
+              <input
+                autoFocus
+                value={stopReason}
+                onChange={e => setStopReason(e.target.value)}
+                placeholder="選填…"
+                className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
+              />
+            </div>
+            <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+              <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+              <button onClick={stopMed} className="px-5 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-xs font-bold transition-colors">停用</button>
             </div>
           </motion.div>
         </div>
@@ -1531,41 +1553,52 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Medication Add/Edit Modal ── */}
       {showMedModal && (
-        <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-4 sm:p-6 border border-natural-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-base font-bold text-natural-900">{editingMedId ? '編輯用藥' : '新增用藥'}</h3>
-              <button onClick={() => setShowMedModal(false)} className="text-natural-300 hover:text-natural-600"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowMedModal(false)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            onClick={(e) => e.stopPropagation()}
+            className="modal-surface rounded-2xl w-full max-w-md border border-natural-200/80 overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Pill className="w-4 h-4 text-sage-600 shrink-0" />
+                <h3 className="text-sm font-bold text-natural-900">{editingMedId ? '編輯用藥' : '新增用藥'}</h3>
+              </div>
+              <button onClick={() => setShowMedModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="space-y-3">
+            <div className="p-4 space-y-3">
               <div>
                 <label className="block text-[11px] font-bold text-natural-400 mb-1">藥物名稱 *</label>
-                <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">劑量</label>
-                  <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">頻率</label>
-                  <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">途徑</label>
-                  <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">開始日期</label>
-                  <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
             </div>
-            <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setShowMedModal(false)} className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600">取消</button>
-              <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-lg text-xs font-bold">儲存</button>
+            <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
+              <button onClick={() => setShowMedModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+              <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors">儲存</button>
             </div>
           </motion.div>
         </div>
@@ -1573,51 +1606,62 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Lab Add/Edit Modal ── */}
       {showLabModal && (
-        <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-4 sm:p-6 border border-natural-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-base font-bold text-natural-900">{editingLabId ? '編輯檢驗' : '新增檢驗'}</h3>
-              <button onClick={() => setShowLabModal(false)} className="text-natural-300 hover:text-natural-600"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowLabModal(false)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            onClick={(e) => e.stopPropagation()}
+            className="modal-surface rounded-2xl w-full max-w-md border border-natural-200/80 overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <FlaskConical className="w-4 h-4 text-sage-600 shrink-0" />
+                <h3 className="text-sm font-bold text-natural-900">{editingLabId ? '編輯檢驗' : '新增檢驗'}</h3>
+              </div>
+              <button onClick={() => setShowLabModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="space-y-3">
+            <div className="p-4 space-y-3">
               <div>
                 <label className="block text-[11px] font-bold text-natural-400 mb-1">項目名稱 *</label>
-                <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                  <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                  <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
                     {LAB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">採檢日期</label>
-                  <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">數值</label>
-                  <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">單位</label>
-                  <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">參考範圍</label>
-                  <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">回報日期</label>
-                  <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
-                  <div className="flex rounded-lg overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
+                  <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
                     <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 transition-all ${!labForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
                     <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 transition-all border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
                     <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 transition-all ${labForm.abnormalDir === 'L' ? 'bg-clinical-100 text-clinical-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
@@ -1625,20 +1669,22 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 </div>
               </div>
             </div>
-            <div className="flex justify-between items-center gap-2 mt-5">
+            <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2">
               <div>
                 {editingLabId && (
                   <button
                     onClick={() => { deleteLab(editingLabId, labForm.name); setShowLabModal(false); }}
-                    className="px-3 py-2 text-xs font-bold text-terracotta-500 hover:text-terracotta-700"
+                    title="刪除檢驗"
+                    aria-label="刪除檢驗"
+                    className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
                   >
-                    刪除
+                    <Trash2 className="w-4 h-4" />
                   </button>
                 )}
               </div>
               <div className="flex gap-2">
-                <button onClick={() => setShowLabModal(false)} className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600">取消</button>
-                <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-lg text-xs font-bold">儲存</button>
+                <button onClick={() => setShowLabModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+                <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors">儲存</button>
               </div>
             </div>
           </motion.div>
@@ -1647,42 +1693,53 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Examination Add/Edit Modal ── */}
       {showExamModal && (
-        <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
-          <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="bg-white rounded-2xl shadow-2xl w-full max-w-md p-4 sm:p-6 border border-natural-200">
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-base font-bold text-natural-900">{editingExamId ? '編輯檢查' : '新增檢查'}</h3>
-              <button onClick={() => setShowExamModal(false)} className="text-natural-300 hover:text-natural-600"><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowExamModal(false)}>
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.15, ease: 'easeOut' }}
+            onClick={(e) => e.stopPropagation()}
+            className="modal-surface rounded-2xl w-full max-w-md border border-natural-200/80 overflow-hidden"
+          >
+            <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
+              <div className="flex items-center gap-2">
+                <Scan className="w-4 h-4 text-sage-600 shrink-0" />
+                <h3 className="text-sm font-bold text-natural-900">{editingExamId ? '編輯檢查' : '新增檢查'}</h3>
+              </div>
+              <button onClick={() => setShowExamModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                <X className="w-4 h-4" />
+              </button>
             </div>
-            <div className="space-y-3">
+            <div className="p-4 space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">檢查名稱 *</label>
-                  <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">開立日期</label>
-                  <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                  <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                  <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
                     <option value="">自動</option>
                     {EXAM_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">狀態</label>
-                  <select value={examForm.status} onChange={e => setExamForm(p => ({ ...p, status: e.target.value as Examination['status'] }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-lg text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
-                    <option value="pending">待報告</option>
-                    <option value="resulted">已回報</option>
-                  </select>
+                  <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 transition-all ${examForm.status === 'pending' ? 'bg-clay-100 text-clay-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
+                  </div>
                 </div>
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
-                <div className="flex rounded-lg overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
+                <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
                   <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 transition-all ${!examForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
                   <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.isAbnormal ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
                 </div>
@@ -1692,9 +1749,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none" />
               </div>
             </div>
-            <div className="flex justify-end gap-2 mt-5">
-              <button onClick={() => setShowExamModal(false)} className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600">取消</button>
-              <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-lg text-xs font-bold">儲存</button>
+            <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
+              <button onClick={() => setShowExamModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+              <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors">儲存</button>
             </div>
           </motion.div>
         </div>
@@ -1854,7 +1911,7 @@ function DropdownSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.12 }}
-            className="absolute top-full mt-1.5 left-0 bg-white rounded-xl border border-natural-200 shadow-xl overflow-hidden z-50 min-w-max"
+            className="absolute top-full mt-1.5 left-0 glass-surface rounded-xl border border-natural-200/80 overflow-hidden z-50 min-w-max"
           >
             {options.map(o => (
               <button

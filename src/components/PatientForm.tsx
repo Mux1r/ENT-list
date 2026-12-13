@@ -45,22 +45,23 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
   };
 
   return (
-    <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+    <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white w-full max-w-xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden border border-natural-200"
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+        className="modal-surface w-full max-w-xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden border border-natural-200/80"
       >
-        <div className="shrink-0 bg-sage-600 px-4 py-3.5 sm:px-6 sm:py-4 text-white flex justify-between items-center">
-          <div className="flex items-center gap-2.5">
-            {patient ? <FileEdit className="w-5 h-5 shrink-0" /> : <UserPlus className="w-5 h-5 shrink-0" />}
-            <h3 className="text-lg font-serif font-bold">{patient ? '編輯病患' : '新增病患'}</h3>
+        <div className="shrink-0 bg-white px-4 py-3.5 sm:px-5 border-b border-natural-100 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            {patient ? <FileEdit className="w-4 h-4 text-sage-600 shrink-0" /> : <UserPlus className="w-4 h-4 text-sage-600 shrink-0" />}
+            <h3 className="text-base font-bold text-natural-900">{patient ? '編輯病患' : '新增病患'}</h3>
           </div>
           <button
             type="button"
             onClick={onCancel}
             aria-label="關閉"
-            className="p-1.5 -mr-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors"
+            className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors"
           >
             <X className="w-5 h-5" />
           </button>
@@ -176,7 +177,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
             )}
           </div>
 
-          <div className="shrink-0 border-t border-natural-100 bg-natural-50/70 px-4 py-3 sm:px-6 flex items-center justify-between gap-2">
+          <div className="shrink-0 border-t border-natural-100 bg-white px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
             {onDelete ? (
               <button
                 type="button"

@@ -6,58 +6,163 @@
   --font-serif: "JetBrains Mono", ui-monospace, monospace;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
   
-  --color-natural-50: #fdfbf7;
-  --color-natural-100: #f8f5f0;
-  --color-natural-200: #e0d8cc;
-  --color-natural-300: #d1ccbf;
-  --color-natural-400: #a69d91;
-  --color-natural-500: #8b857a;
-  --color-natural-600: #4a453e;
-  --color-natural-700: #3e3a34;
-  --color-natural-800: #35312c;
-  --color-natural-900: #2d2a26;
+  /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
+  --color-natural-50: #faf7f2;
+  --color-natural-100: #ece6dc;
+  --color-natural-200: #d5cbbd;
+  --color-natural-300: #a3998a;
+  --color-natural-400: #847a6d;
+  --color-natural-500: #665f55;
+  --color-natural-600: #433e38;
+  --color-natural-700: #332f2a;
+  --color-natural-800: #272420;
+  --color-natural-900: #1e1c19;
 
-  --color-sage-50: #f4f6f3;
-  --color-sage-100: #e9ede7;
-  --color-sage-200: #d5dcd1;
-  --color-sage-300: #bbc7b5;
-  --color-sage-400: #a1b09a;
-  --color-sage-500: #8b9d83;
-  --color-sage-600: #7a8c72;
-  --color-sage-700: #5a6b54;
-  --color-sage-800: #46543f;
+  --color-sage-50: #f1f5ef;
+  --color-sage-100: #e2eae0;
+  --color-sage-200: #c8d5c4;
+  --color-sage-300: #aebfa8;
+  --color-sage-400: #93a78c;
+  --color-sage-500: #758c6d;
+  --color-sage-600: #61775a;
+  --color-sage-700: #495d43;
+  --color-sage-800: #384933;
 
-  --color-terracotta-50: #fcf3f0;
-  --color-terracotta-100: #f6e2db;
-  --color-terracotta-200: #efc7ba;
-  --color-terracotta-400: #e0967f;
-  --color-terracotta-500: #d67d61;
-  --color-terracotta-600: #c56d51;
-  --color-terracotta-700: #a85941;
-  --color-terracotta-800: #8a4834;
+  --color-terracotta-50: #fcf2ee;
+  --color-terracotta-100: #f5ded6;
+  --color-terracotta-200: #ecc0b1;
+  --color-terracotta-400: #db8970;
+  --color-terracotta-500: #cc6d50;
+  --color-terracotta-600: #b75b3f;
+  --color-terracotta-700: #984932;
+  --color-terracotta-800: #7c3a27;
   
   /* 莫蘭迪橘（赭）：POD、待報告這類「進行中」的提醒 */
-  --color-clay-50: #fbf4ed;
-  --color-clay-100: #f2e3d3;
-  --color-clay-200: #e6cdb3;
-  --color-clay-300: #ddc4b0;
-  --color-clay-400: #d4b9a6;
-  --color-clay-500: #c5a18a;
-  --color-clay-600: #a8846d;
-  --color-clay-700: #8a6a52;
-  --color-clay-800: #6f5540;
+  --color-clay-50: #faf2e9;
+  --color-clay-100: #f0decb;
+  --color-clay-200: #e2c5a6;
+  --color-clay-300: #d5b494;
+  --color-clay-400: #c7a07e;
+  --color-clay-500: #b28765;
+  --color-clay-600: #966d4e;
+  --color-clay-700: #7a563b;
+  --color-clay-800: #5f422d;
 
   /* 莫蘭迪藍（男）＋ 莫蘭迪紅（女） */
-  --color-clinical-50: #eff3f6;
-  --color-clinical-100: #d9e2e9;
-  --color-clinical-500: #8299ac;
-  --color-clinical-600: #6b8296;
-  --color-clinical-700: #566a7c;
+  --color-clinical-50: #edf2f6;
+  --color-clinical-100: #d4dfe8;
+  --color-clinical-500: #6f8ba1;
+  --color-clinical-600: #577389;
+  --color-clinical-700: #435c70;
 
-  --color-blush-50: #faf1f1;
-  --color-blush-100: #eeddde;
-  --color-blush-500: #c08a8a;
-  --color-blush-600: #a97374;
+  --color-blush-50: #faf0f0;
+  --color-blush-100: #ebd8d9;
+  --color-blush-500: #b67b7b;
+  --color-blush-600: #995f60;
+}
+
+:root {
+  --chrome: #f7f4ef;
+  --surface: #ffffff;
+  --tab-tray: var(--chrome);
+  color-scheme: light;
+}
+
+/* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（#1c1c19）＋ 暖灰石抬升主表面（#272723） */
+html.dark {
+  --chrome: #1c1c19;
+  --surface: #272723;
+  --tab-tray: var(--chrome);
+  color-scheme: dark;
+
+  --color-natural-50: #20201d;
+  /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 #272723 略亮，才不會變成黑線 */
+  --color-natural-100: #34342e;
+  --color-natural-200: #42423b;
+  --color-natural-300: #6e6e64;
+  --color-natural-400: #939388;
+  --color-natural-500: #a8a89c;
+  --color-natural-600: #bdbdb0;
+  --color-natural-700: #cecec0;
+  --color-natural-800: #dbdbcd;
+  --color-natural-900: #e6e6da;
+
+  --color-sage-50: #252e27;
+  --color-sage-100: #2e3a31;
+  --color-sage-200: #3d4d40;
+  --color-sage-300: #526856;
+  --color-sage-400: #72917b;
+  --color-sage-500: #84a48e;
+  --color-sage-600: #93b39d;
+  --color-sage-700: #aac6b2;
+  --color-sage-800: #bed6c5;
+
+  --color-terracotta-50: #332724;
+  --color-terracotta-100: #42312d;
+  --color-terracotta-200: #57403b;
+  --color-terracotta-400: #be867a;
+  --color-terracotta-500: #c88d80;
+  --color-terracotta-600: #d39b8e;
+  --color-terracotta-700: #deb0a5;
+  --color-terracotta-800: #e8c4bb;
+
+  --color-clay-50: #312c24;
+  --color-clay-100: #3d362c;
+  --color-clay-200: #524739;
+  --color-clay-300: #695b49;
+  --color-clay-400: #9c886c;
+  --color-clay-500: #b39a78;
+  --color-clay-600: #c2a987;
+  --color-clay-700: #d0b999;
+  --color-clay-800: #decbb0;
+
+  --color-clinical-50: #282f34;
+  --color-clinical-100: #313a42;
+  --color-clinical-500: #86a7c2;
+  --color-clinical-600: #96b4cc;
+  --color-clinical-700: #acc5da;
+
+  --color-blush-50: #332a29;
+  --color-blush-100: #403231;
+  --color-blush-500: #c48d93;
+  --color-blush-600: #d19ea4;
+}
+
+/* 深色模式下將白底表面統一映射為暖炭 surface，遮罩維持深黑半透明 */
+html.dark .bg-white {
+  background-color: var(--surface) !important;
+}
+html.dark .hover\:bg-white:hover {
+  background-color: var(--color-natural-100) !important;
+}
+html.dark .bg-natural-900\/30,
+html.dark .bg-natural-900\/25,
+html.dark .bg-natural-900\/20 {
+  background-color: rgba(0, 0, 0, 0.62) !important;
+}
+
+/* 深色模式實心徽章與主按鈕：保留文字用粉彩，實心填充改為沉穩深莫蘭迪色，確保白字對比 >= 4.5:1 */
+html.dark .bg-sage-500 {
+  background-color: #5a7862 !important;
+}
+html.dark .hover\:bg-sage-600:hover {
+  background-color: #4d6954 !important;
+}
+html.dark .bg-terracotta-500 {
+  background-color: #a35947 !important;
+}
+html.dark .hover\:bg-terracotta-600:hover {
+  background-color: #8f4c3c !important;
+}
+html.dark .bg-clay-500,
+html.dark .bg-clay-600 {
+  background-color: #8c704c !important;
+}
+html.dark .bg-clinical-600 {
+  background-color: #4e6d85 !important;
+}
+html.dark .bg-blush-500 {
+  background-color: #945b61 !important;
 }
 
 body {
@@ -78,4 +183,96 @@ textarea:not([readonly]):not(:disabled),
   }
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+/* 框架底層（Topbar、病患摘要頭、頁籤底槽、側邊欄）統一色，與抬升主表面形成明確兩層層次 */
+@utility bg-chrome {
+  background-color: var(--chrome);
+}
+
+/* 頁籤底槽色帶（與 bg-chrome 同色無縫銜接，讓作用中頁籤與下方內容區自然浮起） */
+@utility folder-tab-tray {
+  background-color: var(--tab-tray);
+}
+
+/* 頁籤底部左右凹圓角（類似 Safari / Arc 分頁），自動跟隨淺／深色 --surface 變數無縫銜接 */
+@utility folder-tab-active {
+  position: relative;
+  background-color: var(--surface);
+  border-top-left-radius: 0.75rem;
+  border-top-right-radius: 0.75rem;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    bottom: 0;
+    width: 10px;
+    height: 10px;
+    pointer-events: none;
+  }
+
+  &::before {
+    left: -10px;
+    background: radial-gradient(circle at 0 0, transparent 10px, var(--surface) 10.5px);
+  }
+
+  &::after {
+    right: -10px;
+    background: radial-gradient(circle at 10px 0, transparent 10px, var(--surface) 10.5px);
+  }
+}
+
+html.dark .folder-tab-active {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* 霧面玻璃浮層（下拉選單、狀態切換、過去住院紀錄）：微透背景＋1px 頂部高光邊＋柔影 */
+@utility glass-surface {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(14px) saturate(1.15);
+  -webkit-backdrop-filter: blur(14px) saturate(1.15);
+  box-shadow:
+    0 12px 32px -8px rgba(30, 28, 25, 0.14),
+    0 2px 6px -1px rgba(30, 28, 25, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+html.dark .glass-surface {
+  background-color: rgba(39, 39, 35, 0.86);
+  box-shadow:
+    0 16px 36px -8px rgba(0, 0, 0, 0.55),
+    0 2px 8px -2px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+/* 霧面玻璃側邊抽屜（Sidebar、切換病患）：微透出背後清單，拉開更有空間層次 */
+@utility glass-chrome {
+  background-color: rgba(247, 244, 239, 0.90);
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  box-shadow: 12px 0 36px -12px rgba(30, 28, 25, 0.14);
+}
+
+html.dark .glass-chrome {
+  background-color: rgba(28, 28, 25, 0.90);
+  box-shadow: 12px 0 40px -10px rgba(0, 0, 0, 0.6);
+}
+
+/* 實心高可讀彈窗表面：柔和多層陰影＋1px 頂部微高光，精緻立體且不影響輸入判讀 */
+@utility modal-surface {
+  background-color: var(--surface);
+  box-shadow:
+    0 20px 48px -12px rgba(30, 28, 25, 0.18),
+    0 4px 12px -2px rgba(30, 28, 25, 0.06),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+html.dark .modal-surface {
+  background-color: var(--surface);
+  box-shadow:
+    0 24px 56px -12px rgba(0, 0, 0, 0.65),
+    0 6px 16px -4px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }

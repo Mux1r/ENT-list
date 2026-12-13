@@ -220,49 +220,48 @@ export default function ImportModal({ onImport, onCancel, onManualAdd }: ImportM
   };
 
   const segmentClass = (active: boolean) =>
-    `flex items-center justify-center gap-1.5 py-2 px-2 rounded-lg text-xs font-bold transition-all whitespace-nowrap ${
+    `flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-bold transition-[color] duration-150 whitespace-nowrap ${
       active
-        ? 'bg-white text-sage-700 shadow-xs'
-        : 'text-natural-500 hover:text-natural-800'
+        ? 'folder-tab-active text-sage-700'
+        : 'rounded-t-xl text-natural-400 hover:text-natural-700'
     }`;
 
   return (
-    <div className="fixed inset-0 bg-natural-900/40 backdrop-blur-sm z-50 flex items-center justify-center p-3 sm:p-4">
+    <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
       <motion.div
-        initial={{ opacity: 0, scale: 0.95, y: 20 }}
+        initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="bg-white w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl shadow-2xl overflow-hidden border border-natural-200"
+        transition={{ duration: 0.16, ease: 'easeOut' }}
+        className="modal-surface w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden border border-natural-200/80"
       >
-        <div className="shrink-0 bg-sage-600 px-4 py-3.5 sm:px-6 sm:py-4 text-white flex justify-between items-center">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Clipboard className="w-5 h-5 shrink-0" />
-            <h3 className="text-lg font-serif font-bold leading-tight">匯入病患資料</h3>
+        <div className="shrink-0 bg-chrome px-4 py-3.5 sm:px-5 flex justify-between items-center">
+          <div className="flex items-center gap-2 min-w-0">
+            <Clipboard className="w-4 h-4 text-sage-600 shrink-0" />
+            <h3 className="text-base font-bold text-natural-900 leading-tight">匯入病患</h3>
           </div>
           <button
             onClick={onCancel}
             aria-label="關閉"
-            className="p-1.5 -mr-1.5 rounded-lg text-white/75 hover:text-white hover:bg-white/10 transition-colors shrink-0"
+            className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* 3 種匯入方式：手機單列等寬、免橫向捲動 */}
-        <div className="shrink-0 px-3 py-2.5 sm:px-6 bg-natural-100 border-b border-natural-200">
-          <div className="grid grid-cols-3 gap-1 p-1 bg-natural-200/60 rounded-xl">
-            <button onClick={() => setImportMode('his')} className={segmentClass(importMode === 'his')}>
-              <Building2 className="w-3.5 h-3.5 shrink-0" />
-              醫院系統
-            </button>
-            <button onClick={() => setImportMode('screenshot')} className={segmentClass(importMode === 'screenshot')}>
-              <ImageIcon className="w-3.5 h-3.5 shrink-0" />
-              截圖
-            </button>
-            <button onClick={onManualAdd} className={segmentClass(false)}>
-              <Plus className="w-3.5 h-3.5 shrink-0 text-sage-600" />
-              手動
-            </button>
-          </div>
+        {/* 3 種匯入方式：與病患內頁、今日排程一致的柔和色帶＋凹圓角白底頁籤 */}
+        <div className="shrink-0 folder-tab-tray px-2.5 pt-1.5 grid grid-cols-3 gap-1 overflow-hidden">
+          <button onClick={() => setImportMode('his')} className={segmentClass(importMode === 'his')}>
+            <Building2 className="w-3.5 h-3.5 shrink-0" />
+            醫院系統
+          </button>
+          <button onClick={() => setImportMode('screenshot')} className={segmentClass(importMode === 'screenshot')}>
+            <ImageIcon className="w-3.5 h-3.5 shrink-0" />
+            截圖
+          </button>
+          <button onClick={onManualAdd} className={segmentClass(false)}>
+            <Plus className="w-3.5 h-3.5 shrink-0 text-sage-600" />
+            手動
+          </button>
         </div>
 
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
@@ -510,7 +509,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd }: ImportM
         </div>
 
         {/* 固定底部操作列 */}
-        <div className="shrink-0 border-t border-natural-100 bg-natural-50/70 px-4 py-3 sm:px-6 flex items-center justify-between gap-2">
+        <div className="shrink-0 border-t border-natural-100 bg-white px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
           <button
             onClick={onCancel}
             className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100 transition-colors"
