@@ -22,8 +22,11 @@ import {
   Edit3,
   History,
   GripVertical,
+  Sparkles,
+  Loader2,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
+import { loadHisConfig, generateHisBriefing } from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
 import Markdown from './Markdown';
@@ -163,6 +166,34 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   const [jsonText, setJsonText] = useState('');
   const [jsonError, setJsonError] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
+  const [gmrGenerating, setGmrGenerating] = useState(false);
+
+  const handleGenerateGmrBriefing = async () => {
+    if (!patient.chartNumber && !jsonText.trim()) {
+      setJsonError('此病患沒有病歷號，請先貼上補充病歷文字。');
+      return;
+    }
+    const cfg = loadHisConfig();
+    setGmrGenerating(true);
+    setJsonError('');
+    try {
+      const res = await generateHisBriefing(cfg.baseUrl, {
+        chartNumber: patient.chartNumber || '',
+        division: cfg.division || '330',
+        promptText: BRIEFING_PROMPT,
+        extraNotes: jsonText.trim(),
+      });
+      if (!res.output?.trim()) {
+        setJsonError('GMR 回傳空白內容，請稍後再試。');
+      } else {
+        setJsonText(res.output);
+      }
+    } catch (err: any) {
+      setJsonError(err?.message || 'GMR 產生失敗');
+    } finally {
+      setGmrGenerating(false);
+    }
+  };
   const [briefingCopied, setBriefingCopied] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictItem[]>([]);
   const [pendingMerged, setPendingMerged] = useState<Patient | null>(null);
@@ -1396,17 +1427,28 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </div>
               <div className="flex items-center gap-2 shrink-0">
                 {conflicts.length === 0 && (
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(BRIEFING_PROMPT);
-                      setPromptCopied(true);
-                      setTimeout(() => setPromptCopied(false), 2000);
-                    }}
-                    className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
-                  >
-                    {promptCopied ? <CheckIcon className="w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
-                    {promptCopied ? '已複製' : '複製 Prompt'}
-                  </button>
+                  <>
+                    <button
+                      onClick={handleGenerateGmrBriefing}
+                      disabled={gmrGenerating}
+                      title="自動抓取院內診斷/用藥/檢驗/檢查並呼叫院內 GMR AI 產生交班（若下方有貼補充文字會一併送出）"
+                      className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                    >
+                      {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      {gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生'}
+                    </button>
+                    <button
+                      onClick={() => {
+                        navigator.clipboard.writeText(BRIEFING_PROMPT);
+                        setPromptCopied(true);
+                        setTimeout(() => setPromptCopied(false), 2000);
+                      }}
+                      className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                    >
+                      {promptCopied ? <CheckIcon className="w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
+                      {promptCopied ? '已複製' : '複製 Prompt'}
+                    </button>
+                  </>
                 )}
                 <button onClick={closeJsonModal} aria-label="關閉" className="p-1 text-natural-400 hover:text-natural-700 transition-colors">
                   <X className="w-5 h-5" />

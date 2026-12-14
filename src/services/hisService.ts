@@ -127,6 +127,48 @@ export async function fetchHisPatientDetail(
   return hisFetch<HisPatientDetail>(baseUrl, `/api/mo/patient-detail?${qs.toString()}`, 25000);
 }
 
+export interface GmrBriefingResponse {
+  output: string;
+  elapsedMs: number;
+  dataLength: number;
+}
+
+/**
+ * 透過院內橋接伺服器自動抓取病患 DCOM 資料（問題清單/用藥/檢驗/檢查）並直接呼叫院內 GMR AI 產生交班報告。
+ */
+export async function generateHisBriefing(
+  baseUrl: string,
+  payload: { chartNumber: string; division?: string; promptText: string; extraNotes?: string; userId?: string }
+): Promise<GmrBriefingResponse> {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, '');
+  if (!cleanBase) throw new Error('請先在「匯入 → 醫院系統 → ⚙️」設定院內伺服器網址');
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 180000);
+  try {
+    const res = await fetch(`${cleanBase}/api/gmr/briefing`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        chart: payload.chartNumber,
+        division: payload.division || '330',
+        promptText: payload.promptText,
+        extraNotes: payload.extraNotes || '',
+        userId: payload.userId || '15300',
+      }),
+      signal: controller.signal,
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+    return data as GmrBriefingResponse;
+  } catch (err: any) {
+    if (err?.name === 'AbortError') throw new Error('GMR 生成逾時，請稍後再試');
+    if (err instanceof TypeError) throw new Error('無法連線至院內伺服器（請確認 Tailscale 已開啟）');
+    throw err;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export function hisInpatientToPatient(hp: HisInpatient): Patient {
   return {
     id: '',
