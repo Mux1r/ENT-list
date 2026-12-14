@@ -116,6 +116,7 @@ interface PatientDetailsProps {
   /** 由 App topbar 切換基本資料原地編輯 */
   editHeader: boolean;
   jsonOpen: boolean;
+  onOpenJson?: () => void;
   onCloseJson: () => void;
   /** 同病歷號的其他住院紀錄（App 算好傳進來），點了切到那一筆 */
   otherStays: Patient[];
@@ -151,7 +152,7 @@ function LiveInput({ value, onChange, onEnter, autoFocus, className, placeholder
   );
 }
 
-export default function PatientDetails({ patient, onUpdate, onStatusChange, onDelete, editHeader, jsonOpen, onCloseJson, otherStays, onOpenStay }: PatientDetailsProps) {
+export default function PatientDetails({ patient, onUpdate, onStatusChange, onDelete, editHeader, jsonOpen, onOpenJson, onCloseJson, otherStays, onOpenStay }: PatientDetailsProps) {
   const [showStays, setShowStays] = useState(false);
   useEffect(() => setShowStays(false), [patient.id]);
   const [activeTab, setActiveTab] = useState('rounds');
@@ -994,13 +995,27 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>
             {tabBar(null, undefined, (
-              <button
-                onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
-                title="複製"
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50 transition-colors"
-              >
-                {briefingCopied ? <CheckIcon className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => {
+                    onOpenJson?.();
+                    handleGenerateGmrBriefing();
+                  }}
+                  disabled={gmrGenerating}
+                  title="自動抓取院內資料並呼叫院內 GMR AI 產生交班報告"
+                  className="flex items-center gap-1 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-2.5 h-8 rounded-lg text-xs font-bold transition-colors whitespace-nowrap"
+                >
+                  {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                  <span>{gmrGenerating ? '生成中…' : 'GMR 產生'}</span>
+                </button>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
+                  title="複製"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50 transition-colors"
+                >
+                  {briefingCopied ? <CheckIcon className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </button>
+              </div>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-2">
               {/* ponytail: 編輯就是直接改 markdown 原始碼，離開輸入框才寫回 Firestore。
@@ -1016,9 +1031,22 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               ) : patient.briefing ? (
                 <Markdown text={patient.briefing} />
               ) : (
-                <p className="py-8 text-center text-xs font-bold uppercase tracking-widest text-natural-300">
-                  尚未貼上交班報告
-                </p>
+                <div className="py-8 flex flex-col items-center justify-center gap-3">
+                  <p className="text-center text-xs font-bold uppercase tracking-widest text-natural-300">
+                    尚未貼上交班報告
+                  </p>
+                  <button
+                    onClick={() => {
+                      onOpenJson?.();
+                      handleGenerateGmrBriefing();
+                    }}
+                    disabled={gmrGenerating}
+                    className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
+                  >
+                    {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                    <span>{gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生交班'}</span>
+                  </button>
+                </div>
               )}
             </div>
           </div>

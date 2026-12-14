@@ -347,7 +347,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd }: ImportM
                       }}
                       className="accent-sage-600 w-4 h-4 shrink-0"
                     />
-                    <span>自動同步</span>
+                    <span>進入病患頁自動同步詳情（不自動匯入名單）</span>
                   </label>
                 </div>
               )}

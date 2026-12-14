@@ -33,9 +33,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
   loadHisConfig,
-  fetchHisPatients,
   fetchHisPatientDetail,
-  hisInpatientToPatient,
   mergeHisDetailIntoPatient,
 } from './services/hisService';
 import PatientDetails from './components/PatientDetails';
@@ -116,7 +114,6 @@ export default function App() {
   const [jsonOpen, setJsonOpen] = useState(false);
   const [syncingPatientId, setSyncingPatientId] = useState<string | null>(null);
   const lastPatientSyncAt = useRef<Map<string, number>>(new Map());
-  const lastListSyncAt = useRef<number>(0);
   useEffect(() => { setEditHeader(false); setJsonOpen(false); }, [selectedPatientId]);
 
   // 手機的返回鍵/手勢：進病患內頁時推一筆 history，返回就退回清單而不是離開 app
@@ -425,53 +422,7 @@ export default function App() {
     }
   };
 
-  // 前景自動同步：開啟 App 或切回分頁（間隔 >= 15 分鐘）時自動更新床號與新入院病患
-  useEffect(() => {
-    if (!user || isDevUser || patients.length === 0) return;
-    const runAutoListSync = async () => {
-      const cfg = loadHisConfig();
-      if (!cfg.autoSync) return;
-      if (Date.now() - lastListSyncAt.current < 15 * 60 * 1000) return;
-      lastListSyncAt.current = Date.now();
-      try {
-        const list = await fetchHisPatients(cfg.baseUrl, cfg.division, cfg.doctorCode);
-        if (list.length === 0) return;
-        const activeByChart = new Map<string, Patient>(
-          patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => [p.chartNumber, p] as const)
-        );
-        const batch = writeBatch(db);
-        const patientsRef = collection(db, 'patients');
-        let changed = 0;
-        for (const hp of list) {
-          const existing = activeByChart.get(hp.chartNumber);
-          if (!existing) {
-            const newRef = doc(patientsRef);
-            batch.set(newRef, {
-              ...hisInpatientToPatient(hp),
-              id: newRef.id,
-              ownerId: user.uid,
-              createdAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
-            changed++;
-          } else if (hp.bedNumber && hp.bedNumber !== existing.bedNumber) {
-            batch.update(doc(db, 'patients', existing.id), {
-              bedNumber: hp.bedNumber,
-              updatedAt: serverTimestamp(),
-            });
-            changed++;
-          }
-        }
-        if (changed > 0) await batch.commit();
-      } catch {
-        // 院外或未連 Tailscale 時靜默略過
-      }
-    };
-    runAutoListSync();
-    const onVis = () => { if (document.visibilityState === 'visible') runAutoListSync(); };
-    document.addEventListener('visibilitychange', onVis);
-    return () => document.removeEventListener('visibilitychange', onVis);
-  }, [user, patients.length]);
+  // 名單一律由使用者透過「匯入」手動更新，不背景自動匯入病患。
 
   // 進入病患內頁時，若開啟自動同步且超過 10 分鐘未同步，自動背景拉取該病患最新診斷/用藥/檢驗/檢查
   useEffect(() => {
@@ -1295,6 +1246,7 @@ export default function App() {
                   onDelete={handleDeletePatient}
                   editHeader={editHeader}
                   jsonOpen={jsonOpen}
+                  onOpenJson={() => setJsonOpen(true)}
                   onCloseJson={() => setJsonOpen(false)}
                   otherStays={otherStays}
                   onOpenStay={setSelectedPatientId}
