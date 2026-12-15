@@ -333,7 +333,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                         setHisCfg(next);
                         saveHisConfig(next);
                       }}
-                      placeholder="https://wpb128.tail54a813.ts.net"
+                      placeholder="https://wpb005.tail54a813.ts.net"
                       className="w-full px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
                   </div>
