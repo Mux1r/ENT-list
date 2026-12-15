@@ -33,9 +33,17 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
   loadHisConfig,
+  fetchHisPatients,
   fetchHisPatientDetail,
+  generateHisBriefing,
   mergeHisDetailIntoPatient,
+  splitDiagnosisProblems,
+  extractBriefingMarkdown,
 } from './services/hisService';
+import BRIEFING_PROMPT_BODY from '../ENT_ward_round_briefing_prompt.md?raw';
+import ABBREVIATIONS from '../ENT_abbreviations.md?raw';
+const DAILY_BRIEFING_PROMPT = `${BRIEFING_PROMPT_BODY.trimEnd()}\n\n${ABBREVIATIONS.trim()}\n`;
+const DAILY_SYNC_DATE_KEY = 'ent_his_last_daily_sync_date';
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
 import PatientForm from './components/PatientForm';
@@ -114,6 +122,11 @@ export default function App() {
   const [jsonOpen, setJsonOpen] = useState(false);
   const [syncingPatientId, setSyncingPatientId] = useState<string | null>(null);
   const lastPatientSyncAt = useRef<Map<string, number>>(new Map());
+  const [dailySyncState, setDailySyncState] = useState<{ running: boolean; current: number; total: number; label: string } | null>(null);
+  const dailySyncRunningRef = useRef(false);
+  const dailySyncAbortRef = useRef(false);
+  const patientsRef = useRef<Patient[]>(patients);
+  patientsRef.current = patients;
   useEffect(() => { setEditHeader(false); setJsonOpen(false); }, [selectedPatientId]);
 
   // 手機的返回鍵/手勢：進病患內頁時推一筆 history，返回就退回清單而不是離開 app
@@ -304,8 +317,9 @@ export default function App() {
 
       const {
         name, bedNumber, age, gender, chartNumber,
-        admissionDate, diagnosis, status, dailyChecks,
+        admissionDate, diagnosis, problems, status, dailyChecks,
         medications, labTests, examinations, briefing,
+        briefingUpdatedAt, hisSyncedAt,
         opDate, opProcedure,
       } = updatedPatient;
 
@@ -316,7 +330,10 @@ export default function App() {
       await updateDoc(patientRef, {
         name, bedNumber, age, gender, chartNumber,
         admissionDate, diagnosis, status,
+        problems: clean(problems || []),
         briefing: briefing ?? '',
+        briefingUpdatedAt: briefingUpdatedAt ?? '',
+        hisSyncedAt: hisSyncedAt ?? '',
         opDate: opDate ?? '',
         opProcedure: opProcedure ?? '',
         dailyChecks: clean(dailyChecks || []),
@@ -422,7 +439,128 @@ export default function App() {
     }
   };
 
-  // 名單一律由使用者透過「匯入」手動更新，不背景自動匯入病患。
+  // 名單一律由使用者透過「匯入」手動更新，不背景自動匯入新病患。
+  // 每日早上 07:00 自動更新「已在清單內的在院病患」之院內資料（問題清單/OR手術/用藥/檢驗/檢查）與 GMR 交班報告。
+  const runDailyAutoSync = async (force = false) => {
+    if (!user || isDevUser || dailySyncRunningRef.current) return;
+    const cfg = loadHisConfig();
+    if (!force && !cfg.dailyAutoSync) return;
+
+    const now = new Date();
+    const todayStr = format(now, 'yyyy-MM-dd');
+    const sevenAm = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 7, 0, 0, 0);
+    if (!force) {
+      if (now.getTime() < sevenAm.getTime()) return;
+      try {
+        if (localStorage.getItem(DAILY_SYNC_DATE_KEY) === todayStr) return;
+      } catch {}
+    }
+
+    const active = patientsRef.current.filter(p => p.status !== 'Discharged' && p.chartNumber);
+    if (active.length === 0) return;
+
+    const needsDetail = (p: Patient) =>
+      force || !p.hisSyncedAt || isNaN(Date.parse(p.hisSyncedAt)) || new Date(p.hisSyncedAt).getTime() < sevenAm.getTime();
+    const needsBriefing = (p: Patient) =>
+      force || !p.briefingUpdatedAt || isNaN(Date.parse(p.briefingUpdatedAt)) || new Date(p.briefingUpdatedAt).getTime() < sevenAm.getTime();
+
+    const targets = active.filter(p => needsDetail(p) || needsBriefing(p));
+    if (targets.length === 0) {
+      try { localStorage.setItem(DAILY_SYNC_DATE_KEY, todayStr); } catch {}
+      return;
+    }
+
+    dailySyncRunningRef.current = true;
+    dailySyncAbortRef.current = false;
+    setDailySyncState({ running: true, current: 0, total: targets.length, label: '連線院內伺服器…' });
+
+    try {
+      // 先查一次在院名單確認院內伺服器可連線，並順便同步床號異動（不新增或刪除病患）
+      const bedMap = new Map<string, string>();
+      try {
+        const hisList = await fetchHisPatients(cfg.baseUrl, cfg.division);
+        for (const hp of hisList) {
+          if (hp.chartNumber && hp.bedNumber) bedMap.set(hp.chartNumber, hp.bedNumber);
+        }
+      } catch (err: any) {
+        if (force) alert(`無法連線院內伺服器：${err?.message || '請確認 Tailscale 已開啟'}`);
+        return; // 不寫入 DAILY_SYNC_DATE_KEY，待連線後自動重試
+      }
+
+      let updatedCount = 0;
+      for (let i = 0; i < targets.length; i++) {
+        if (dailySyncAbortRef.current) break;
+        const latest = patientsRef.current.find(p => p.id === targets[i].id) || targets[i];
+        let nextPt: Patient = { ...latest };
+        const movedBed = bedMap.get(latest.chartNumber);
+        if (movedBed && movedBed !== latest.bedNumber) {
+          nextPt.bedNumber = movedBed;
+        }
+
+        if (needsDetail(latest)) {
+          setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（同步資料與手術）` });
+          try {
+            const det = await fetchHisPatientDetail(cfg.baseUrl, latest.chartNumber, { division: cfg.division });
+            nextPt = mergeHisDetailIntoPatient(nextPt, det);
+            if (movedBed && movedBed !== nextPt.bedNumber) nextPt.bedNumber = movedBed;
+            lastPatientSyncAt.current.set(latest.id, Date.now());
+          } catch {
+            // 單筆詳情失敗仍繼續下一位
+          }
+        }
+
+        if (dailySyncAbortRef.current) break;
+
+        if (needsBriefing(latest)) {
+          setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（更新交班）` });
+          try {
+            const res = await generateHisBriefing(cfg.baseUrl, {
+              chartNumber: latest.chartNumber,
+              division: cfg.division || '330',
+              promptText: DAILY_BRIEFING_PROMPT,
+            });
+            const md = extractBriefingMarkdown(res.output || '');
+            if (md) {
+              nextPt.briefing = md;
+              nextPt.briefingUpdatedAt = new Date().toISOString();
+            }
+          } catch {
+            // 單筆交班失敗仍儲存已同步的病患資料
+          }
+        }
+
+        await handleUpdatePatient(nextPt);
+        updatedCount++;
+      }
+
+      if (!dailySyncAbortRef.current) {
+        try { localStorage.setItem(DAILY_SYNC_DATE_KEY, todayStr); } catch {}
+        setDailySyncState({ running: false, current: updatedCount, total: targets.length, label: `每日更新完成（${updatedCount} 位）` });
+        setTimeout(() => setDailySyncState(cur => (cur && !cur.running ? null : cur)), 3000);
+      } else {
+        setDailySyncState(null);
+      }
+    } finally {
+      dailySyncRunningRef.current = false;
+      if (dailySyncAbortRef.current) setDailySyncState(null);
+    }
+  };
+
+  // 每日早上 07:00 排程檢查（開啟 App、切回前景、或每分鐘檢查）
+  useEffect(() => {
+    if (!user || isDevUser) return;
+    const initTimer = setTimeout(() => { runDailyAutoSync(false); }, 2500);
+    const interval = setInterval(() => { runDailyAutoSync(false); }, 60 * 1000);
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') runDailyAutoSync(false);
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [user, isDevUser]);
 
   // 進入病患內頁時，若開啟自動同步且超過 10 分鐘未同步，自動背景拉取該病患最新診斷/用藥/檢驗/檢查
   useEffect(() => {
@@ -897,8 +1035,37 @@ export default function App() {
             onImport={handleBatchImport}
             onCancel={() => setShowImportModal(false)}
             onManualAdd={() => { setShowImportModal(false); setShowAddForm(true); }}
+            onRunDailySync={() => { setShowImportModal(false); runDailyAutoSync(true); }}
           />
         )}
+
+        <AnimatePresence>
+          {dailySyncState && (
+            <motion.div
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              className="mx-3 sm:mx-8 mt-3 flex items-center justify-between gap-3 bg-sage-50 border border-sage-200 rounded-xl px-4 py-2.5 text-xs"
+            >
+              <div className="flex items-center gap-2 min-w-0 text-sage-800 font-bold">
+                {dailySyncState.running && <Loader2 className="w-3.5 h-3.5 animate-spin text-sage-600 shrink-0" />}
+                <span className="truncate">
+                  {dailySyncState.running
+                    ? `每日更新 (${dailySyncState.current}/${dailySyncState.total})：${dailySyncState.label}`
+                    : dailySyncState.label}
+                </span>
+              </div>
+              {dailySyncState.running && (
+                <button
+                  onClick={() => { dailySyncAbortRef.current = true; }}
+                  className="text-[11px] font-bold text-natural-500 hover:text-terracotta-600 shrink-0 transition-colors"
+                >
+                  中止
+                </button>
+              )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {lastImportIds && (
@@ -1221,7 +1388,7 @@ export default function App() {
                                 onClick={() => setSelectedPatientId(patient.id)}
                                 className="block w-full text-left disabled:pointer-events-none"
                               >
-                                <p className="text-xs text-natural-500 truncate mt-1">{patient.diagnosis || '—'}</p>
+                                <p className="text-xs text-natural-500 truncate mt-1">{splitDiagnosisProblems(patient.diagnosis, patient.problems).primary || '—'}</p>
                               </button>
                             </div>
                           </div>

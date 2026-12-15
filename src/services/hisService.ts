@@ -5,6 +5,7 @@ export interface HisConfig {
   division: string;
   doctorCode: string;
   autoSync: boolean;
+  dailyAutoSync: boolean;
 }
 
 export interface HisDivision {
@@ -32,12 +33,15 @@ export interface HisInpatient {
   doctorName: string;
   division: string;
   fallbackDiagnosis: string;
+  problems?: string[];
 }
 
 export interface HisPatientDetail {
   chartNumber: string;
   diagnosis: string;
   problems: string[];
+  opDate?: string;
+  opProcedure?: string;
   medications: Medication[];
   labTests: LabTest[];
   examinations: Examination[];
@@ -51,6 +55,7 @@ export const DEFAULT_HIS_CONFIG: HisConfig = {
   division: '330',
   doctorCode: '',
   autoSync: false,
+  dailyAutoSync: true,
 };
 
 export function loadHisConfig(): HisConfig {
@@ -63,6 +68,7 @@ export function loadHisConfig(): HisConfig {
       division: typeof parsed.division === 'string' && parsed.division.trim() ? parsed.division.trim() : DEFAULT_HIS_CONFIG.division,
       doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
       autoSync: Boolean(parsed.autoSync),
+      dailyAutoSync: parsed.dailyAutoSync === undefined ? true : Boolean(parsed.dailyAutoSync),
     };
   } catch {
     return { ...DEFAULT_HIS_CONFIG };
@@ -169,7 +175,40 @@ export async function generateHisBriefing(
   }
 }
 
+export function splitDiagnosisProblems(diagnosis?: string, problems?: string[]): { primary: string; all: string[] } {
+  const seen = new Set<string>();
+  const all: string[] = [];
+  const push = (s: string) => {
+    const t = s.trim();
+    if (!t || seen.has(t)) return;
+    seen.add(t);
+    all.push(t);
+  };
+  if (Array.isArray(problems) && problems.length > 0) {
+    for (const p of problems) {
+      if (typeof p === 'string') push(p);
+    }
+  }
+  if (all.length === 0 && diagnosis?.trim()) {
+    for (const part of diagnosis.split(/[；;\n]+/)) push(part);
+  }
+  return {
+    primary: all[0] || (diagnosis || '').trim(),
+    all,
+  };
+}
+
+export function extractBriefingMarkdown(raw: string): string {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return '';
+  const sentinelIdx = trimmed.indexOf('===IMPORT-JSON===');
+  const body = sentinelIdx >= 0 ? trimmed.slice(0, sentinelIdx).trim() : trimmed;
+  const i = body.search(/(^|\n)\s*(#+\s*交班|#*\s*病患摘要)/);
+  return i > 0 ? body.slice(i).trimStart() : body;
+}
+
 export function hisInpatientToPatient(hp: HisInpatient): Patient {
+  const { primary, all } = splitDiagnosisProblems(hp.fallbackDiagnosis, hp.problems);
   return {
     id: '',
     name: hp.name || 'Unknown',
@@ -178,7 +217,8 @@ export function hisInpatientToPatient(hp: HisInpatient): Patient {
     gender: hp.gender === 'Female' ? 'Female' : (hp.gender === 'Other' ? 'Other' : 'Male'),
     chartNumber: hp.chartNumber || '',
     admissionDate: hp.admissionDate || new Date().toISOString().split('T')[0],
-    diagnosis: hp.fallbackDiagnosis || '',
+    diagnosis: primary,
+    problems: all,
     status: 'Stable',
     medications: [],
     labTests: [],
@@ -192,8 +232,17 @@ export function hisInpatientToPatient(hp: HisInpatient): Patient {
  * 保留使用者手動新增的用藥/檢驗/檢查與所有查房待辦 (dailyChecks) / 交班報告 (briefing)。
  */
 export function mergeHisDetailIntoPatient(patient: Patient, detail: HisPatientDetail): Patient {
-  // 1. 診斷：問題清單有內容時更新，否則保留原診斷
-  const diagnosis = detail.diagnosis?.trim() ? detail.diagnosis.trim() : patient.diagnosis;
+  // 1. 診斷：問題清單有內容時抓第 1 項當主診斷，其餘收進 problems[]
+  const hasIncomingDx = (Array.isArray(detail.problems) && detail.problems.length > 0) || Boolean(detail.diagnosis?.trim());
+  const split = hasIncomingDx
+    ? splitDiagnosisProblems(detail.diagnosis, detail.problems)
+    : splitDiagnosisProblems(patient.diagnosis, patient.problems);
+  const diagnosis = hasIncomingDx && split.primary ? split.primary : patient.diagnosis;
+  const problems = split.all.length > 0 ? split.all : patient.problems;
+
+  // 1b. 手術紀錄（OR系統）：有抓到時更新，否則保留原本資料
+  const opDate = detail.opDate?.trim() ? detail.opDate.trim() : patient.opDate;
+  const opProcedure = detail.opProcedure?.trim() ? detail.opProcedure.trim() : patient.opProcedure;
 
   // 2. 用藥：保留非 HIS 來源的手動用藥 + 用最新 HIS 現行用藥取代舊的 his-med-*
   const manualMeds = (patient.medications || []).filter(m => !m.id.startsWith('his-med-'));
@@ -245,8 +294,12 @@ export function mergeHisDetailIntoPatient(patient: Patient, detail: HisPatientDe
   return {
     ...patient,
     diagnosis,
+    problems,
+    opDate,
+    opProcedure,
     medications,
     labTests,
     examinations,
+    hisSyncedAt: new Date().toISOString(),
   };
 }

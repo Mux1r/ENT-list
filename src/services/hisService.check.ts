@@ -31,6 +31,8 @@ const detail: HisPatientDetail = {
   chartNumber: '123456',
   diagnosis: 'Acute tonsillitis；Peritonsillar abscess',
   problems: ['Acute tonsillitis', 'Peritonsillar abscess'],
+  opDate: '2026-12-11',
+  opProcedure: 'Bilateral tonsillectomy',
   medications: [
     { id: 'his-med-100-ICOC', name: 'Cleocin', dose: '300 mg', frequency: 'Q8H', route: 'IV', startDate: '2026-12-10' },
   ],
@@ -46,7 +48,10 @@ const detail: HisPatientDetail = {
 
 const merged = mergeHisDetailIntoPatient(basePatient, detail);
 
-assert.equal(merged.diagnosis, 'Acute tonsillitis；Peritonsillar abscess');
+assert.equal(merged.diagnosis, 'Acute tonsillitis');
+assert.deepEqual(merged.problems, ['Acute tonsillitis', 'Peritonsillar abscess']);
+assert.equal(merged.opDate, '2026-12-11');
+assert.equal(merged.opProcedure, 'Bilateral tonsillectomy');
 assert.equal(merged.briefing, '# 交班\n保留手動交班');
 assert.equal(merged.dailyChecks.length, 1);
 

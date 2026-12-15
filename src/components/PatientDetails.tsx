@@ -24,9 +24,10 @@ import {
   GripVertical,
   Sparkles,
   Loader2,
+  ListChecks,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
-import { loadHisConfig, generateHisBriefing } from '../services/hisService';
+import { loadHisConfig, generateHisBriefing, splitDiagnosisProblems, extractBriefingMarkdown } from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
 import Markdown from './Markdown';
@@ -154,7 +155,10 @@ function LiveInput({ value, onChange, onEnter, autoFocus, className, placeholder
 
 export default function PatientDetails({ patient, onUpdate, onStatusChange, onDelete, editHeader, jsonOpen, onOpenJson, onCloseJson, otherStays, onOpenStay }: PatientDetailsProps) {
   const [showStays, setShowStays] = useState(false);
-  useEffect(() => setShowStays(false), [patient.id]);
+  const [showProblems, setShowProblems] = useState(false);
+  const [copiedProbIdx, setCopiedProbIdx] = useState<number | null>(null);
+  useEffect(() => { setShowStays(false); setShowProblems(false); setCopiedProbIdx(null); }, [patient.id]);
+  const { primary: primaryDiagnosis, all: allProblems } = splitDiagnosisProblems(patient.diagnosis, patient.problems);
   const [activeTab, setActiveTab] = useState('rounds');
   // 查房卡片內部：待辦／評估項目
   // 各分頁預設唯讀，按下鉛筆才露出編輯/刪除
@@ -168,6 +172,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   const [jsonError, setJsonError] = useState('');
   const [promptCopied, setPromptCopied] = useState(false);
   const [gmrGenerating, setGmrGenerating] = useState(false);
+  const [briefingInlineError, setBriefingInlineError] = useState('');
 
   const handleGenerateGmrBriefing = async () => {
     if (!patient.chartNumber && !jsonText.trim()) {
@@ -191,6 +196,37 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       }
     } catch (err: any) {
       setJsonError(err?.message || 'GMR 產生失敗');
+    } finally {
+      setGmrGenerating(false);
+    }
+  };
+
+  const handleDirectGmrBriefing = async () => {
+    if (!patient.chartNumber) {
+      setBriefingInlineError('此病患沒有病歷號，請使用「貼上交班」手動匯入。');
+      return;
+    }
+    const cfg = loadHisConfig();
+    setGmrGenerating(true);
+    setBriefingInlineError('');
+    try {
+      const res = await generateHisBriefing(cfg.baseUrl, {
+        chartNumber: patient.chartNumber,
+        division: cfg.division || '330',
+        promptText: BRIEFING_PROMPT,
+      });
+      const md = extractBriefingMarkdown(res.output || '');
+      if (!md) {
+        setBriefingInlineError('GMR 回傳空白內容，請稍後再試。');
+      } else {
+        onUpdate({
+          ...patient,
+          briefing: md,
+          briefingUpdatedAt: new Date().toISOString(),
+        });
+      }
+    } catch (err: any) {
+      setBriefingInlineError(err?.message || 'GMR 更新失敗，請確認 Tailscale 與院內伺服器狀態');
     } finally {
       setGmrGenerating(false);
     }
@@ -406,7 +442,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     }
 
     // 每次查房本就該覆蓋昨天的報告，故不納入 CONFLICT_FIELDS
-    if (briefing) merged.briefing = briefing;
+    if (briefing) {
+      merged.briefing = briefing;
+      merged.briefingUpdatedAt = new Date().toISOString();
+    }
 
     // 用字漂移（標點、空白、大小寫）不算變化。診斷已錨定 progress note 的 problem list，
     // 正規化後仍不同 = problem list 真的改了，才值得攔下來問。
@@ -764,9 +803,21 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </div>
             ) : (
               <>
+                {allProblems.length > 1 && (
+                  <button
+                    onClick={() => { setShowProblems(v => !v); setShowStays(false); }}
+                    title="問題清單（其他診斷）"
+                    className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap transition-colors ${
+                      showProblems ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
+                    }`}
+                  >
+                    <ListChecks className="w-3.5 h-3.5 shrink-0" />
+                    <span>{allProblems.length}</span>
+                  </button>
+                )}
                 {otherStays.length > 0 && (
                   <button
-                    onClick={() => setShowStays(v => !v)}
+                    onClick={() => { setShowStays(v => !v); setShowProblems(false); }}
                     title="過去住院紀錄"
                     className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap transition-colors ${
                       showStays ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
@@ -794,6 +845,47 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </>
             )}
           </div>
+
+          {/* 問題清單彈窗：與過去住院紀錄相同位置，點項目可直接複製 */}
+          <AnimatePresence>
+            {showProblems && allProblems.length > 1 && (
+              <>
+                <div className="fixed inset-0 z-30" onClick={() => setShowProblems(false)} />
+                <motion.div
+                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[340px] glass-surface border border-natural-200/80 rounded-xl overflow-hidden"
+                >
+                  <p className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
+                    問題清單（{allProblems.length}）
+                  </p>
+                  <ul className="max-h-72 overflow-y-auto divide-y divide-natural-100">
+                    {allProblems.map((prob, idx) => (
+                      <li key={idx}>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            navigator.clipboard?.writeText(prob).catch(() => {});
+                            setCopiedProbIdx(idx);
+                            setTimeout(() => setCopiedProbIdx(cur => (cur === idx ? null : cur)), 1200);
+                          }}
+                          className="w-full text-left px-3.5 py-2 hover:bg-natural-50 transition-colors flex items-start gap-2"
+                        >
+                          <span className="text-[11px] font-mono font-bold text-natural-400 shrink-0 pt-0.5">{idx + 1}.</span>
+                          <span className="flex-1 text-xs font-medium text-natural-700 leading-relaxed break-words">{prob}</span>
+                          {copiedProbIdx === idx && (
+                            <span className="text-[10px] font-bold text-sage-600 shrink-0 pt-0.5">已複製</span>
+                          )}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </motion.div>
+              </>
+            )}
+          </AnimatePresence>
 
           {/* 過去住院紀錄彈窗：錨定整列右側且寬度限於容器內，手機絕不超出左側視窗 */}
           <AnimatePresence>
@@ -840,9 +932,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           </AnimatePresence>
         </div>
 
-        {/* Row 2: 診斷（同一顆 textarea 原地切換樣式，自動撐高防長診斷出捲軸） */}
+        {/* Row 2: 診斷（檢視模式只顯示問題清單第 1 項，編輯模式可改主診斷） */}
         <textarea
-          value={localFields.diagnosis}
+          value={editHeader ? localFields.diagnosis : primaryDiagnosis}
           readOnly={!editHeader}
           tabIndex={editHeader ? 0 : -1}
           onChange={(e) => handleLocalChange('diagnosis', e.target.value)}
@@ -995,57 +1087,67 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>
             {tabBar(null, undefined, (
-              <div className="flex items-center gap-1.5">
-                <button
-                  onClick={() => {
-                    onOpenJson?.();
-                    handleGenerateGmrBriefing();
-                  }}
-                  disabled={gmrGenerating}
-                  title="自動抓取院內資料並呼叫院內 GMR AI 產生交班報告"
-                  className="flex items-center gap-1 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-2.5 h-8 rounded-lg text-xs font-bold transition-colors whitespace-nowrap"
-                >
-                  {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                  <span>{gmrGenerating ? '生成中…' : 'GMR 產生'}</span>
-                </button>
-                <button
-                  onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
-                  title="複製"
-                  className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50 transition-colors"
-                >
-                  {briefingCopied ? <CheckIcon className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                </button>
-              </div>
+              <button
+                onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
+                title="複製"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50 transition-colors"
+              >
+                {briefingCopied ? <CheckIcon className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              </button>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-2">
+              {patient.briefingUpdatedAt && !editData && (
+                <p className="text-[11px] text-natural-400 font-mono mb-2">
+                  更新於 {(() => {
+                    const d = new Date(patient.briefingUpdatedAt);
+                    return isNaN(d.getTime()) ? patient.briefingUpdatedAt : format(d, 'MM/dd HH:mm');
+                  })()}
+                </p>
+              )}
               {/* ponytail: 編輯就是直接改 markdown 原始碼，離開輸入框才寫回 Firestore。
                   不做所見即所得編輯器；真的需要再換 @uiw/react-md-editor 之類的。 */}
               {editData ? (
                 <textarea
                   key={patient.id}
                   defaultValue={patient.briefing || ''}
-                  onBlur={e => { if (e.target.value !== (patient.briefing || '')) onUpdate({ ...patient, briefing: e.target.value }); }}
+                  onBlur={e => { if (e.target.value !== (patient.briefing || '')) onUpdate({ ...patient, briefing: e.target.value, briefingUpdatedAt: new Date().toISOString() }); }}
                   placeholder="交班報告…"
                   className="w-full min-h-[60vh] p-3 bg-natural-50 border border-natural-200 rounded-xl font-mono text-xs leading-relaxed text-natural-800 placeholder-natural-300 resize-y focus:outline-hidden focus:border-sage-500 focus:ring-1 focus:ring-sage-500"
                 />
               ) : patient.briefing ? (
                 <Markdown text={patient.briefing} />
               ) : (
-                <div className="py-8 flex flex-col items-center justify-center gap-3">
-                  <p className="text-center text-xs font-bold uppercase tracking-widest text-natural-300">
-                    尚未貼上交班報告
-                  </p>
-                  <button
-                    onClick={() => {
-                      onOpenJson?.();
-                      handleGenerateGmrBriefing();
-                    }}
-                    disabled={gmrGenerating}
-                    className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
-                  >
-                    {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                    <span>{gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生交班'}</span>
-                  </button>
+                <p className="text-center text-xs font-bold uppercase tracking-widest text-natural-300 py-8">
+                  尚未貼上交班報告
+                </p>
+              )}
+
+              {!editData && (
+                <div className="mt-4 pt-3.5 border-t border-natural-100 space-y-2">
+                  {briefingInlineError && (
+                    <p className="text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3 py-2">
+                      {briefingInlineError}
+                    </p>
+                  )}
+                  <div className="flex flex-wrap items-center gap-2">
+                    <button
+                      onClick={handleDirectGmrBriefing}
+                      disabled={gmrGenerating}
+                      title="從醫院系統抓取最新資料並呼叫院內 GMR AI 更新交班報告"
+                      className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
+                    >
+                      {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                      <span>{gmrGenerating ? 'GMR 更新中…' : 'GMR 更新交班'}</span>
+                    </button>
+                    <button
+                      onClick={() => onOpenJson?.()}
+                      title="手動貼上交班報告或 JSON 匯入"
+                      className="flex items-center gap-1.5 bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-700 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors"
+                    >
+                      <ClipboardPaste className="w-3.5 h-3.5 text-sage-600" />
+                      <span>匯入交班 / JSON</span>
+                    </button>
+                  </div>
                 </div>
               )}
             </div>

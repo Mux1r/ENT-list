@@ -100,12 +100,15 @@ export interface Patient {
   chartNumber: string;
   admissionDate: string;
   diagnosis: string;
+  problems?: string[];       // 完整問題清單（主診斷顯示第 1 項，其餘放按鈕）
   status: 'Stable' | 'Critical' | 'Discharge Pending' | 'Discharged';
   medications: Medication[];
   labTests: LabTest[];
   examinations: Examination[];
-dailyChecks: ENTChecklist[];
-  briefing?: string;   // 交班報告原文 (markdown)
+  dailyChecks: ENTChecklist[];
+  briefing?: string;          // 交班報告原文 (markdown)
+  briefingUpdatedAt?: string; // 交班最後更新時間 (ISO)
+  hisSyncedAt?: string;       // 院內資料最後同步時間 (ISO)
   // ponytail: 單場刀。一人多場/多天要排的話再改成 operations[]
   opDate?: string;       // YYYY-MM-DD
   opProcedure?: string;  // 術式
