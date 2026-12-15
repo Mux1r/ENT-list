@@ -108,6 +108,7 @@ export interface Patient {
   dailyChecks: ENTChecklist[];
   briefing?: string;          // 交班報告原文 (markdown)
   briefingUpdatedAt?: string; // 交班最後更新時間 (ISO)
+  briefingDataHash?: string;  // 上次產生交班時的臨床資料指紋（無變動可跳過重跑 GMR）
   hisSyncedAt?: string;       // 院內資料最後同步時間 (ISO)
   // ponytail: 單場刀。一人多場/多天要排的話再改成 operations[]
   opDate?: string;       // YYYY-MM-DD

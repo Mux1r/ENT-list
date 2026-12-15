@@ -222,6 +222,41 @@ export function extractBriefingMarkdown(raw: string): string {
   return i > 0 ? body.slice(i).trimStart() : body;
 }
 
+/**
+ * 計算病患臨床資料（診斷/問題清單/手術/用藥/檢驗/檢查）的穩定指紋，
+ * 用於每日 07:00 自動更新時判斷是否有新資料；無變動則跳過重跑 GMR 交班。
+ */
+export function computeClinicalDataHash(
+  p: Pick<Patient, 'diagnosis' | 'problems' | 'opDate' | 'opProcedure' | 'medications' | 'labTests' | 'examinations'>
+): string {
+  const payload = JSON.stringify({
+    dx: (p.diagnosis || '').trim(),
+    probs: (p.problems || []).map(s => s.trim()).filter(Boolean),
+    opD: (p.opDate || '').trim(),
+    opP: (p.opProcedure || '').trim(),
+    meds: (p.medications || [])
+      .map(m => `${(m.name || '').trim()}|${(m.dose || '').trim()}|${(m.frequency || '').trim()}|${(m.route || '').trim()}|${(m.startDate || '').trim()}|${(m.endDate || '').trim()}`)
+      .sort(),
+    labs: (p.labTests || [])
+      .map(l => `${(l.orderedDate || '').trim()}|${(l.name || '').trim()}|${(l.value || '').trim()}|${(l.unit || '').trim()}|${l.status || ''}|${l.abnormalDir || ''}`)
+      .sort(),
+    exams: (p.examinations || [])
+      .map(e => `${(e.orderedDate || '').trim()}|${(e.name || '').trim()}|${e.status || ''}|${(e.finding || '').trim()}|${e.isAbnormal ? '1' : '0'}`)
+      .sort(),
+  });
+  // Dual FNV-1a 32-bit hash -> 16-char hex string
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < payload.length; i++) {
+    const c = payload.charCodeAt(i);
+    h1 ^= c;
+    h1 = Math.imul(h1, 0x01000193);
+    h2 ^= c;
+    h2 = Math.imul(h2, 0x85ebca6b);
+  }
+  return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+}
+
 export function hisInpatientToPatient(hp: HisInpatient): Patient {
   const { primary, all } = splitDiagnosisProblems(hp.fallbackDiagnosis, hp.problems);
   return {

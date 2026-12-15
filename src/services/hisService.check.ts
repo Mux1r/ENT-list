@@ -1,6 +1,6 @@
 // 執行：npx tsx src/services/hisService.check.ts
 import assert from 'node:assert/strict';
-import { mergeHisDetailIntoPatient, HisPatientDetail } from './hisService';
+import { mergeHisDetailIntoPatient, computeClinicalDataHash, HisPatientDetail } from './hisService';
 import { Patient } from '../types';
 
 const basePatient: Patient = {
@@ -71,5 +71,15 @@ const cxr = merged.examinations.find(e => e.name === 'CXR');
 assert.equal(cxr?.finding, '手動備註');
 assert.equal(cxr?.category, 'X光');
 assert.ok(merged.examinations.some(e => e.name === 'Neck CT' && e.finding === 'Left peritonsillar abscess'));
+
+// 臨床資料指紋：相同資料一致（且不受陣列順序影響），新增檢驗則改變
+const h1 = computeClinicalDataHash(merged);
+const h2 = computeClinicalDataHash({ ...merged, labTests: [...merged.labTests].reverse() });
+assert.equal(h1, h2);
+const h3 = computeClinicalDataHash({
+  ...merged,
+  labTests: [...merged.labTests, { id: 'l-new', name: 'CRP', orderedDate: '2026-12-11', value: '5.2', status: 'resulted' }],
+});
+assert.notEqual(h1, h3);
 
 console.log('hisService ok');

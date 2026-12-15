@@ -27,7 +27,7 @@ import {
   ListChecks,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
-import { loadHisConfig, generateHisBriefing, splitDiagnosisProblems, extractBriefingMarkdown } from '../services/hisService';
+import { loadHisConfig, generateHisBriefing, splitDiagnosisProblems, extractBriefingMarkdown, computeClinicalDataHash } from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
 import Markdown from './Markdown';
@@ -223,6 +223,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           ...patient,
           briefing: md,
           briefingUpdatedAt: new Date().toISOString(),
+          briefingDataHash: computeClinicalDataHash(patient),
         });
       }
     } catch (err: any) {
@@ -445,6 +446,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     if (briefing) {
       merged.briefing = briefing;
       merged.briefingUpdatedAt = new Date().toISOString();
+      merged.briefingDataHash = computeClinicalDataHash(merged);
     }
 
     // 用字漂移（標點、空白、大小寫）不算變化。診斷已錨定 progress note 的 problem list，

@@ -38,6 +38,7 @@ import {
   mergeHisDetailIntoPatient,
   splitDiagnosisProblems,
   extractBriefingMarkdown,
+  computeClinicalDataHash,
 } from './services/hisService';
 import BRIEFING_PROMPT_BODY from '../ENT_ward_round_briefing_prompt.md?raw';
 import ABBREVIATIONS from '../ENT_abbreviations.md?raw';
@@ -318,7 +319,7 @@ export default function App() {
         name, bedNumber, age, gender, chartNumber,
         admissionDate, diagnosis, problems, status, dailyChecks,
         medications, labTests, examinations, briefing,
-        briefingUpdatedAt, hisSyncedAt,
+        briefingUpdatedAt, briefingDataHash, hisSyncedAt,
         opDate, opProcedure,
       } = updatedPatient;
 
@@ -332,6 +333,7 @@ export default function App() {
         problems: clean(problems || []),
         briefing: briefing ?? '',
         briefingUpdatedAt: briefingUpdatedAt ?? '',
+        briefingDataHash: briefingDataHash ?? '',
         hisSyncedAt: hisSyncedAt ?? '',
         opDate: opDate ?? '',
         opProcedure: opProcedure ?? '',
@@ -487,6 +489,7 @@ export default function App() {
       }
 
       let updatedCount = 0;
+      let skippedGmrCount = 0;
       for (let i = 0; i < targets.length; i++) {
         if (dailySyncAbortRef.current) break;
         const latest = patientsRef.current.find(p => p.id === targets[i].id) || targets[i];
@@ -511,20 +514,30 @@ export default function App() {
         if (dailySyncAbortRef.current) break;
 
         if (needsBriefing(latest)) {
-          setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（更新交班）` });
-          try {
-            const res = await generateHisBriefing(cfg.baseUrl, {
-              chartNumber: latest.chartNumber,
-              division: cfg.division || '330',
-              promptText: DAILY_BRIEFING_PROMPT,
-            });
-            const md = extractBriefingMarkdown(res.output || '');
-            if (md) {
-              nextPt.briefing = md;
-              nextPt.briefingUpdatedAt = new Date().toISOString();
+          const dataHash = computeClinicalDataHash(nextPt);
+          const hasBriefing = Boolean(nextPt.briefing?.trim());
+          const unchanged = !force && hasBriefing && Boolean(nextPt.briefingDataHash) && nextPt.briefingDataHash === dataHash;
+
+          if (unchanged) {
+            nextPt.briefingUpdatedAt = new Date().toISOString();
+            skippedGmrCount++;
+          } else {
+            setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（更新交班）` });
+            try {
+              const res = await generateHisBriefing(cfg.baseUrl, {
+                chartNumber: latest.chartNumber,
+                division: cfg.division || '330',
+                promptText: DAILY_BRIEFING_PROMPT,
+              });
+              const md = extractBriefingMarkdown(res.output || '');
+              if (md) {
+                nextPt.briefing = md;
+                nextPt.briefingUpdatedAt = new Date().toISOString();
+                nextPt.briefingDataHash = dataHash;
+              }
+            } catch {
+              // 單筆交班失敗仍儲存已同步的病患資料
             }
-          } catch {
-            // 單筆交班失敗仍儲存已同步的病患資料
           }
         }
 
@@ -534,8 +547,9 @@ export default function App() {
 
       if (!dailySyncAbortRef.current) {
         try { localStorage.setItem(DAILY_SYNC_DATE_KEY, todayStr); } catch {}
-        setDailySyncState({ running: false, current: updatedCount, total: targets.length, label: `每日更新完成（${updatedCount} 位）` });
-        setTimeout(() => setDailySyncState(cur => (cur && !cur.running ? null : cur)), 3000);
+        const skipNote = skippedGmrCount > 0 ? `，${skippedGmrCount} 位無新資料略過 GMR` : '';
+        setDailySyncState({ running: false, current: updatedCount, total: targets.length, label: `每日更新完成（${updatedCount} 位${skipNote}）` });
+        setTimeout(() => setDailySyncState(cur => (cur && !cur.running ? null : cur)), 3500);
       } else {
         setDailySyncState(null);
       }
