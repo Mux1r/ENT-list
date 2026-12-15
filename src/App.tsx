@@ -13,7 +13,6 @@ import {
   LogIn,
   Loader2,
   Trash2,
-  ClipboardPaste,
   Hash,
   Clock,
   ArrowUp,
@@ -856,19 +855,12 @@ export default function App() {
                     <button
                       onClick={() => handleSyncPatientFromHis(selectedPatient, false)}
                       disabled={syncingPatientId === selectedPatient.id}
-                      title="從醫院系統同步診斷、用藥、檢驗與檢查"
+                      title="從醫院系統同步診斷、手術、用藥、檢驗與檢查"
                       className="p-2 rounded-lg text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors disabled:opacity-50"
                     >
                       <RefreshCw className={`w-4 h-4 ${syncingPatientId === selectedPatient.id ? 'animate-spin text-sage-600' : ''}`} />
                     </button>
                   )}
-                  <button
-                    onClick={() => setJsonOpen(true)}
-                    title="貼上 JSON 更新病患資料"
-                    className="p-2 rounded-lg text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors"
-                  >
-                    <ClipboardPaste className="w-4 h-4" />
-                  </button>
                   <button
                     onClick={() => handleDeletePatient(selectedPatientId)}
                     title="刪除病患"
@@ -1511,8 +1503,16 @@ export default function App() {
                       </button>
                     )}
                     <button
+                      onClick={() => window.location.reload()}
+                      title="重新整理頁面"
+                      className="flex-1 flex items-center justify-center gap-1.5 text-natural-500 hover:text-sage-700 hover:bg-sage-50 rounded-lg text-xs font-bold transition-colors py-2"
+                    >
+                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
+                      重新整理
+                    </button>
+                    <button
                       onClick={handleLogout}
-                      className={`${isDevUser ? 'px-3' : 'flex-1'} flex items-center justify-center gap-1.5 text-natural-500 hover:text-terracotta-600 hover:bg-terracotta-50 rounded-lg text-xs font-bold transition-colors py-2`}
+                      className="flex-1 flex items-center justify-center gap-1.5 text-natural-500 hover:text-terracotta-600 hover:bg-terracotta-50 rounded-lg text-xs font-bold transition-colors py-2"
                     >
                       <LogOut className="w-3.5 h-3.5 shrink-0" />
                       登出
@@ -1586,7 +1586,7 @@ export default function App() {
                           <span className={`text-sm font-bold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
                           <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
                         </div>
-                        <p className="text-xs text-natural-500 truncate mt-0.5">{patient.diagnosis || '—'}</p>
+                        <p className="text-xs text-natural-500 truncate mt-0.5">{splitDiagnosisProblems(patient.diagnosis, patient.problems).primary || '—'}</p>
                       </div>
                       <div className="flex flex-col items-end gap-0.5 shrink-0">
                         {patient.dischargeDate && (

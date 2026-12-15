@@ -1123,29 +1123,29 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               )}
 
               {!editData && (
-                <div className="mt-4 pt-3.5 border-t border-natural-100 space-y-2">
+                <div className="mt-4 pt-3 border-t border-natural-100 space-y-2">
                   {briefingInlineError && (
                     <p className="text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3 py-2">
                       {briefingInlineError}
                     </p>
                   )}
-                  <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex items-center gap-2">
                     <button
                       onClick={handleDirectGmrBriefing}
                       disabled={gmrGenerating}
-                      title="從醫院系統抓取最新資料並呼叫院內 GMR AI 更新交班報告"
-                      className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs"
+                      title={gmrGenerating ? 'GMR 更新中…' : 'GMR AI 更新交班'}
+                      aria-label="GMR AI 更新交班"
+                      className="w-9 h-9 flex items-center justify-center bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white rounded-xl transition-all shadow-xs"
                     >
-                      {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                      <span>{gmrGenerating ? 'GMR 更新中…' : 'GMR 更新交班'}</span>
+                      {gmrGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                     </button>
                     <button
                       onClick={() => onOpenJson?.()}
-                      title="手動貼上交班報告或 JSON 匯入"
-                      className="flex items-center gap-1.5 bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-700 px-3.5 py-2 rounded-xl text-xs font-bold transition-colors"
+                      title="匯入交班 / 貼上 JSON"
+                      aria-label="匯入交班 / 貼上 JSON"
+                      className="w-9 h-9 flex items-center justify-center bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-600 hover:text-sage-700 rounded-xl transition-colors"
                     >
-                      <ClipboardPaste className="w-3.5 h-3.5 text-sage-600" />
-                      <span>匯入交班 / JSON</span>
+                      <ClipboardPaste className="w-4 h-4" />
                     </button>
                   </div>
                 </div>
