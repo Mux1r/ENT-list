@@ -1,6 +1,6 @@
 // 執行：npx tsx src/services/hisService.check.ts
 import assert from 'node:assert/strict';
-import { mergeHisDetailIntoPatient, computeClinicalDataHash, HisPatientDetail } from './hisService';
+import { mergeHisDetailIntoPatient, computeClinicalDataHash, splitDiagnosisProblems, HisPatientDetail } from './hisService';
 import { Patient } from '../types';
 
 const basePatient: Patient = {
@@ -48,8 +48,10 @@ const detail: HisPatientDetail = {
 
 const merged = mergeHisDetailIntoPatient(basePatient, detail);
 
-assert.equal(merged.diagnosis, 'Acute tonsillitis');
-assert.deepEqual(merged.problems, ['Acute tonsillitis', 'Peritonsillar abscess']);
+assert.equal(merged.diagnosis, 'Acute tonsillitis；Peritonsillar abscess');
+const split = splitDiagnosisProblems(merged.diagnosis, merged.problems);
+assert.equal(split.primary, 'Acute tonsillitis');
+assert.deepEqual(split.all, ['Acute tonsillitis', 'Peritonsillar abscess']);
 assert.equal(merged.opDate, '2026-12-11');
 assert.equal(merged.opProcedure, 'Bilateral tonsillectomy');
 assert.equal(merged.briefing, '# 交班\n保留手動交班');

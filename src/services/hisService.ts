@@ -257,6 +257,37 @@ export function computeClinicalDataHash(
   return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
 }
 
+export interface PatientSyncMeta {
+  hisSyncedAt?: string;
+  briefingUpdatedAt?: string;
+  briefingDataHash?: string;
+}
+
+const SYNC_META_KEY = 'ent_his_sync_meta';
+
+export function loadPatientSyncMeta(patientId: string): PatientSyncMeta {
+  try {
+    const raw = localStorage.getItem(SYNC_META_KEY);
+    if (!raw) return {};
+    const all = JSON.parse(raw);
+    return (all && typeof all[patientId] === 'object' && all[patientId]) ? all[patientId] : {};
+  } catch {
+    return {};
+  }
+}
+
+export function savePatientSyncMeta(patientId: string, patch: Partial<PatientSyncMeta>): void {
+  if (!patientId) return;
+  try {
+    const raw = localStorage.getItem(SYNC_META_KEY);
+    const all = raw ? JSON.parse(raw) : {};
+    all[patientId] = { ...(all[patientId] || {}), ...patch };
+    localStorage.setItem(SYNC_META_KEY, JSON.stringify(all));
+  } catch {
+    // ignore storage errors
+  }
+}
+
 export function hisInpatientToPatient(hp: HisInpatient): Patient {
   const { primary, all } = splitDiagnosisProblems(hp.fallbackDiagnosis, hp.problems);
   return {
@@ -267,8 +298,8 @@ export function hisInpatientToPatient(hp: HisInpatient): Patient {
     gender: hp.gender === 'Female' ? 'Female' : (hp.gender === 'Other' ? 'Other' : 'Male'),
     chartNumber: hp.chartNumber || '',
     admissionDate: hp.admissionDate || new Date().toISOString().split('T')[0],
-    diagnosis: primary,
-    problems: all,
+    // Firestore 安全規則只允許既有欄位，多筆問題以「；」存於 diagnosis，UI 端由 splitDiagnosisProblems 拆出主診斷與問題按鈕
+    diagnosis: all.length > 0 ? all.join('；') : primary,
     status: 'Stable',
     medications: [],
     labTests: [],
@@ -282,13 +313,14 @@ export function hisInpatientToPatient(hp: HisInpatient): Patient {
  * 保留使用者手動新增的用藥/檢驗/檢查與所有查房待辦 (dailyChecks) / 交班報告 (briefing)。
  */
 export function mergeHisDetailIntoPatient(patient: Patient, detail: HisPatientDetail): Patient {
-  // 1. 診斷：問題清單有內容時抓第 1 項當主診斷，其餘收進 problems[]
+  // 1. 診斷：問題清單有內容時以「；」存入 diagnosis（UI 主診斷只顯示第 1 項，其餘放問題按鈕）
   const hasIncomingDx = (Array.isArray(detail.problems) && detail.problems.length > 0) || Boolean(detail.diagnosis?.trim());
   const split = hasIncomingDx
     ? splitDiagnosisProblems(detail.diagnosis, detail.problems)
     : splitDiagnosisProblems(patient.diagnosis, patient.problems);
-  const diagnosis = hasIncomingDx && split.primary ? split.primary : patient.diagnosis;
-  const problems = split.all.length > 0 ? split.all : patient.problems;
+  const diagnosis = hasIncomingDx
+    ? (split.all.length > 0 ? split.all.join('；') : (split.primary || patient.diagnosis))
+    : patient.diagnosis;
 
   // 1b. 手術紀錄（OR系統）：有抓到時更新，否則保留原本資料
   const opDate = detail.opDate?.trim() ? detail.opDate.trim() : patient.opDate;
@@ -344,12 +376,10 @@ export function mergeHisDetailIntoPatient(patient: Patient, detail: HisPatientDe
   return {
     ...patient,
     diagnosis,
-    problems,
     opDate,
     opProcedure,
     medications,
     labTests,
     examinations,
-    hisSyncedAt: new Date().toISOString(),
   };
 }

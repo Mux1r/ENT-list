@@ -27,7 +27,7 @@ import {
   ListChecks,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
-import { loadHisConfig, generateHisBriefing, splitDiagnosisProblems, extractBriefingMarkdown, computeClinicalDataHash } from '../services/hisService';
+import { loadHisConfig, generateHisBriefing, splitDiagnosisProblems, extractBriefingMarkdown, computeClinicalDataHash, loadPatientSyncMeta, savePatientSyncMeta } from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
 import Markdown from './Markdown';
@@ -219,11 +219,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       if (!md) {
         setBriefingInlineError('GMR 回傳空白內容，請稍後再試。');
       } else {
+        savePatientSyncMeta(patient.id, {
+          briefingUpdatedAt: new Date().toISOString(),
+          briefingDataHash: computeClinicalDataHash(patient),
+        });
         onUpdate({
           ...patient,
           briefing: md,
-          briefingUpdatedAt: new Date().toISOString(),
-          briefingDataHash: computeClinicalDataHash(patient),
         });
       }
     } catch (err: any) {
@@ -445,8 +447,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     // 每次查房本就該覆蓋昨天的報告，故不納入 CONFLICT_FIELDS
     if (briefing) {
       merged.briefing = briefing;
-      merged.briefingUpdatedAt = new Date().toISOString();
-      merged.briefingDataHash = computeClinicalDataHash(merged);
+      savePatientSyncMeta(patient.id, {
+        briefingUpdatedAt: new Date().toISOString(),
+        briefingDataHash: computeClinicalDataHash(merged),
+      });
     }
 
     // 用字漂移（標點、空白、大小寫）不算變化。診斷已錨定 progress note 的 problem list，
@@ -1098,21 +1102,28 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </button>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-2">
-              {patient.briefingUpdatedAt && !editData && (
-                <p className="text-[11px] text-natural-400 font-mono mb-2">
-                  更新於 {(() => {
-                    const d = new Date(patient.briefingUpdatedAt);
-                    return isNaN(d.getTime()) ? patient.briefingUpdatedAt : format(d, 'MM/dd HH:mm');
-                  })()}
-                </p>
-              )}
+              {(() => {
+                const updatedAt = loadPatientSyncMeta(patient.id).briefingUpdatedAt || patient.briefingUpdatedAt;
+                if (!updatedAt || editData) return null;
+                const d = new Date(updatedAt);
+                return (
+                  <p className="text-[11px] text-natural-400 font-mono mb-2">
+                    更新於 {isNaN(d.getTime()) ? updatedAt : format(d, 'MM/dd HH:mm')}
+                  </p>
+                );
+              })()}
               {/* ponytail: 編輯就是直接改 markdown 原始碼，離開輸入框才寫回 Firestore。
                   不做所見即所得編輯器；真的需要再換 @uiw/react-md-editor 之類的。 */}
               {editData ? (
                 <textarea
                   key={patient.id}
                   defaultValue={patient.briefing || ''}
-                  onBlur={e => { if (e.target.value !== (patient.briefing || '')) onUpdate({ ...patient, briefing: e.target.value, briefingUpdatedAt: new Date().toISOString() }); }}
+                  onBlur={e => {
+                    if (e.target.value !== (patient.briefing || '')) {
+                      savePatientSyncMeta(patient.id, { briefingUpdatedAt: new Date().toISOString() });
+                      onUpdate({ ...patient, briefing: e.target.value });
+                    }
+                  }}
                   placeholder="交班報告…"
                   className="w-full min-h-[60vh] p-3 bg-natural-50 border border-natural-200 rounded-xl font-mono text-xs leading-relaxed text-natural-800 placeholder-natural-300 resize-y focus:outline-hidden focus:border-sage-500 focus:ring-1 focus:ring-sage-500"
                 />

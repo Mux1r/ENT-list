@@ -39,6 +39,8 @@ import {
   splitDiagnosisProblems,
   extractBriefingMarkdown,
   computeClinicalDataHash,
+  loadPatientSyncMeta,
+  savePatientSyncMeta,
 } from './services/hisService';
 import BRIEFING_PROMPT_BODY from '../ENT_ward_round_briefing_prompt.md?raw';
 import ABBREVIATIONS from '../ENT_abbreviations.md?raw';
@@ -317,9 +319,8 @@ export default function App() {
 
       const {
         name, bedNumber, age, gender, chartNumber,
-        admissionDate, diagnosis, problems, status, dailyChecks,
+        admissionDate, diagnosis, status, dailyChecks,
         medications, labTests, examinations, briefing,
-        briefingUpdatedAt, briefingDataHash, hisSyncedAt,
         opDate, opProcedure,
       } = updatedPatient;
 
@@ -327,14 +328,11 @@ export default function App() {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const clean = (v: any) => JSON.parse(JSON.stringify(v));
 
+      // 只寫入 firestore.rules 允許的欄位，避免 Missing or insufficient permissions
       await updateDoc(patientRef, {
         name, bedNumber, age, gender, chartNumber,
         admissionDate, diagnosis, status,
-        problems: clean(problems || []),
         briefing: briefing ?? '',
-        briefingUpdatedAt: briefingUpdatedAt ?? '',
-        briefingDataHash: briefingDataHash ?? '',
-        hisSyncedAt: hisSyncedAt ?? '',
         opDate: opDate ?? '',
         opProcedure: opProcedure ?? '',
         dailyChecks: clean(dailyChecks || []),
@@ -429,6 +427,7 @@ export default function App() {
       const detail = await fetchHisPatientDetail(cfg.baseUrl, patient.chartNumber, { division: cfg.division });
       const merged = mergeHisDetailIntoPatient(patient, detail);
       await handleUpdatePatient(merged);
+      savePatientSyncMeta(patient.id, { hisSyncedAt: new Date().toISOString() });
       lastPatientSyncAt.current.set(patient.id, Date.now());
       if (!silent) {
         alert(`已同步 ${patient.name}：診斷 ${detail.problems.length} 項、用藥 ${detail.medications.length} 項、檢驗 ${detail.labTests.length} 項、檢查 ${detail.examinations.length} 項`);
@@ -460,10 +459,14 @@ export default function App() {
     const active = patientsRef.current.filter(p => p.status !== 'Discharged' && p.chartNumber);
     if (active.length === 0) return;
 
-    const needsDetail = (p: Patient) =>
-      force || !p.hisSyncedAt || isNaN(Date.parse(p.hisSyncedAt)) || new Date(p.hisSyncedAt).getTime() < sevenAm.getTime();
-    const needsBriefing = (p: Patient) =>
-      force || !p.briefingUpdatedAt || isNaN(Date.parse(p.briefingUpdatedAt)) || new Date(p.briefingUpdatedAt).getTime() < sevenAm.getTime();
+    const needsDetail = (p: Patient) => {
+      const m = loadPatientSyncMeta(p.id);
+      return force || !m.hisSyncedAt || isNaN(Date.parse(m.hisSyncedAt)) || new Date(m.hisSyncedAt).getTime() < sevenAm.getTime();
+    };
+    const needsBriefing = (p: Patient) => {
+      const m = loadPatientSyncMeta(p.id);
+      return force || !m.briefingUpdatedAt || isNaN(Date.parse(m.briefingUpdatedAt)) || new Date(m.briefingUpdatedAt).getTime() < sevenAm.getTime();
+    };
 
     const targets = active.filter(p => needsDetail(p) || needsBriefing(p));
     if (targets.length === 0) {
@@ -510,6 +513,7 @@ export default function App() {
             const det = await fetchHisPatientDetail(cfg.baseUrl, latest.chartNumber, { division: cfg.division });
             nextPt = mergeHisDetailIntoPatient(nextPt, det);
             if (movedBed && movedBed !== nextPt.bedNumber) nextPt.bedNumber = movedBed;
+            savePatientSyncMeta(latest.id, { hisSyncedAt: new Date().toISOString() });
             lastPatientSyncAt.current.set(latest.id, Date.now());
           } catch {
             // 單筆詳情失敗仍繼續下一位
@@ -520,11 +524,12 @@ export default function App() {
 
         if (needsBriefing(latest)) {
           const dataHash = computeClinicalDataHash(nextPt);
+          const meta = loadPatientSyncMeta(latest.id);
           const hasBriefing = Boolean(nextPt.briefing?.trim());
-          const unchanged = !force && hasBriefing && Boolean(nextPt.briefingDataHash) && nextPt.briefingDataHash === dataHash;
+          const unchanged = !force && hasBriefing && Boolean(meta.briefingDataHash) && meta.briefingDataHash === dataHash;
 
           if (unchanged) {
-            nextPt.briefingUpdatedAt = new Date().toISOString();
+            savePatientSyncMeta(latest.id, { briefingUpdatedAt: new Date().toISOString() });
             skippedGmrCount++;
           } else {
             setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（更新交班）` });
@@ -537,8 +542,10 @@ export default function App() {
               const md = extractBriefingMarkdown(res.output || '');
               if (md) {
                 nextPt.briefing = md;
-                nextPt.briefingUpdatedAt = new Date().toISOString();
-                nextPt.briefingDataHash = dataHash;
+                savePatientSyncMeta(latest.id, {
+                  briefingUpdatedAt: new Date().toISOString(),
+                  briefingDataHash: dataHash,
+                });
               }
             } catch {
               // 單筆交班失敗仍儲存已同步的病患資料
