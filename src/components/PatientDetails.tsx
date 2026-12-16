@@ -1178,8 +1178,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 1：BT/HR/RR 各 0.75fr、BP 1.15fr、SpO2+用氧 1.6fr，同行齊平 */}
-                    <div className="grid grid-cols-[0.75fr_0.75fr_0.75fr_1.15fr_1.6fr] gap-x-1">
+                    {/* Row 1：前 4 欄依內容自適應寬度 + 固定等距 gap，數字間距完全平均；SpO2+用氧佔剩餘空間 */}
+                    <div className="grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)] gap-x-3.5 sm:gap-x-5">
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-0.5 text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">
                           <span>BT</span>
@@ -1241,9 +1241,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 2：依數值寬度比例配置 4 欄（Drain / Pain / Urine / Intake or Stool） */}
+                    {/* Row 2：依內容自適應寬度 + 固定等距 gap，數值間距同樣平均 */}
                     {hasRow2 && (
-                      <div className="grid grid-cols-[1.45fr_0.65fr_1.05fr_1.05fr] gap-x-1 pt-1.5 border-t border-natural-100/80">
+                      <div className="grid grid-cols-[auto_auto_auto_minmax(0,1fr)] gap-x-4 sm:gap-x-6 pt-1.5 border-t border-natural-100/80">
                         <div className="min-w-0">
                           <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-0.5">
                             <span>Drain</span>
