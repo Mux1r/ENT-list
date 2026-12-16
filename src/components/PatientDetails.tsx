@@ -1178,9 +1178,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 1：前 4 欄依內容自適應寬度 + 固定等距 gap，數字間距完全平均；SpO2+用氧佔剩餘空間 */}
-                    <div className="grid grid-cols-[auto_auto_auto_auto_minmax(0,1fr)] gap-x-3.5 sm:gap-x-5">
-                      <div className="min-w-0">
+                    {/* Row 1：依實際內容寬度＋justify-between 均勻排滿整列寬度，數字間距完全平均 */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="shrink-0">
                         <div className="flex items-baseline gap-0.5 text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">
                           <span>BT</span>
                           {btMaxNum >= 38 && (
@@ -1194,7 +1194,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
                       </div>
 
-                      <div className="min-w-0">
+                      <div className="shrink-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">HR</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           dayData?.hr ? 'text-natural-900' : 'text-natural-200 font-normal'
@@ -1203,7 +1203,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
                       </div>
 
-                      <div className="min-w-0">
+                      <div className="shrink-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">RR</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           dayData?.rr ? 'text-natural-900' : 'text-natural-200 font-normal'
@@ -1212,7 +1212,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
                       </div>
 
-                      <div className="min-w-0">
+                      <div className="shrink-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">BP</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           dayData?.sbp ? 'text-natural-900' : 'text-natural-200 font-normal'
@@ -1241,9 +1241,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 2：依內容自適應寬度 + 固定等距 gap，數值間距同樣平均 */}
+                    {/* Row 2：同樣依內容寬度＋justify-between 均勻排滿整列寬度 */}
                     {hasRow2 && (
-                      <div className="grid grid-cols-[auto_auto_auto_minmax(0,1fr)] gap-x-4 sm:gap-x-6 pt-1.5 border-t border-natural-100/80">
+                      <div className="flex items-start justify-between gap-3 pt-1.5 border-t border-natural-100/80">
                         <div className="min-w-0">
                           <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-0.5">
                             <span>Drain</span>
