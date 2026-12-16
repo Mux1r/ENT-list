@@ -1146,6 +1146,30 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 const btNum = dayData?.bt ? parseFloat(dayData.bt) : NaN;
                 const btMaxNum = dayData?.btMax ? parseFloat(dayData.btMax) : NaN;
                 const spo2Num = dayData?.spo2 ? parseFloat(dayData.spo2) : NaN;
+                const o2Parsed = (() => {
+                  const raw = (dayData?.o2Device || '').trim();
+                  if (!raw) return { label: 'O2', value: '', isRoomAir: false };
+                  if (/^(room\s*air|ra)$/i.test(raw)) return { label: 'O2', value: 'RA', isRoomAir: true };
+                  // 擷取 L/min（例：Simple mask 6L/min(%) -> label: "Simple mask", value: "6L"）
+                  const cleaned = raw.replace(/\(\s*%?\s*\)/g, '').trim();
+                  const flowMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*(?:L\/min|LPM|L)\b/i);
+                  const pctMatch = cleaned.match(/(\d+(?:\.\d+)?)\s*%/);
+                  if (flowMatch) {
+                    const device = cleaned
+                      .replace(flowMatch[0], '')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    return { label: device || 'O2', value: `${flowMatch[1]}L`, isRoomAir: false };
+                  }
+                  if (pctMatch) {
+                    const device = cleaned
+                      .replace(pctMatch[0], '')
+                      .replace(/\s+/g, ' ')
+                      .trim();
+                    return { label: device || 'O2', value: `${pctMatch[1]}%`, isRoomAir: false };
+                  }
+                  return { label: raw, value: '', isRoomAir: false };
+                })();
                 const hasRow2 = Boolean(
                   (dayData?.drainTotalMl !== undefined && dayData.drainTotalMl > 0) ||
                   dayData?.pain ||
@@ -1221,22 +1245,27 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
                       </div>
 
-                      <div className="min-w-0">
+                      <div className="shrink-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">SpO2</div>
-                        <div className="flex items-baseline gap-1 min-w-0 leading-tight">
-                          <span className={`text-[13px] font-mono font-bold tabular-nums shrink-0 ${
-                            !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
-                          }`}>
-                            {dayData?.spo2 ? `${dayData.spo2}%` : '—'}
-                          </span>
-                          {dayData?.o2Device && (
-                            <span
-                              className="text-[10px] font-sans font-normal text-natural-400 truncate min-w-0"
-                              title={dayData.o2Device}
-                            >
-                              {dayData.o2Device}
-                            </span>
-                          )}
+                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight ${
+                          !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
+                        }`}>
+                          {dayData?.spo2 ? `${dayData.spo2}%` : '—'}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0 max-w-[96px]" title={dayData?.o2Device || undefined}>
+                        <div className="text-[10px] font-bold tracking-normal text-natural-400 leading-none mb-0.5 truncate">
+                          {o2Parsed.label}
+                        </div>
+                        <div className={`text-[13px] font-mono tabular-nums leading-tight truncate ${
+                          !o2Parsed.value
+                            ? 'text-natural-200 font-normal'
+                            : o2Parsed.isRoomAir
+                              ? 'text-natural-400 font-medium'
+                              : 'text-clinical-700 font-bold'
+                        }`}>
+                          {o2Parsed.value || '—'}
                         </div>
                       </div>
                     </div>
