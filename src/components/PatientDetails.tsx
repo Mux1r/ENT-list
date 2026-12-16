@@ -1156,21 +1156,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
                 return (
                   <div className="pb-2 mb-2 border-b border-natural-100 space-y-1.5">
-                    {/* 頂部細標列：名稱 · 用氧方式（獨立顯示不撐歪下方欄格） · 量測時間 · 手動更新鈕 */}
+                    {/* 頂部細標列：名稱 · 量測時間 · 手動更新鈕 */}
                     <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400 leading-none shrink-0">
-                          Vitals &amp; Drain
-                        </span>
-                        {dayData?.o2Device && (
-                          <span
-                            className="text-[10px] font-medium text-clinical-600 leading-none truncate"
-                            title={dayData.o2Device}
-                          >
-                            · {dayData.o2Device}
-                          </span>
-                        )}
-                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400 leading-none shrink-0">
+                        Vitals &amp; Drain
+                      </span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {dayData?.vitalTime && (
                           <span className="text-[10px] font-mono tabular-nums text-natural-300 leading-none">{dayData.vitalTime}</span>
@@ -1188,10 +1178,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 1：依各數值寬度比例配置 5 欄（BT / HR / RR / BP / SpO2），等高齊平 */}
-                    <div className="grid grid-cols-[1.05fr_0.75fr_0.75fr_1.45fr_1fr] gap-x-1">
+                    {/* Row 1：BT/HR/RR 各 0.75fr、BP 1.15fr、SpO2+用氧 1.6fr，同行齊平 */}
+                    <div className="grid grid-cols-[0.75fr_0.75fr_0.75fr_1.15fr_1.6fr] gap-x-1">
                       <div className="min-w-0">
-                        <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">
+                        <div className="flex items-baseline gap-0.5 text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">
                           <span>BT</span>
                           {btMaxNum >= 38 && (
                             <span className="text-[9px] font-mono text-terracotta-500">↑{dayData?.btMax}</span>
@@ -1233,10 +1223,20 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
                       <div className="min-w-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">SpO2</div>
-                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
-                          !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
-                        }`}>
-                          {dayData?.spo2 ? `${dayData.spo2}%` : '—'}
+                        <div className="flex items-baseline gap-1 min-w-0 leading-tight">
+                          <span className={`text-[13px] font-mono font-bold tabular-nums shrink-0 ${
+                            !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
+                          }`}>
+                            {dayData?.spo2 ? `${dayData.spo2}%` : '—'}
+                          </span>
+                          {dayData?.o2Device && (
+                            <span
+                              className="text-[10px] font-sans font-normal text-natural-400 truncate min-w-0"
+                              title={dayData.o2Device}
+                            >
+                              {dayData.o2Device}
+                            </span>
+                          )}
                         </div>
                       </div>
                     </div>
