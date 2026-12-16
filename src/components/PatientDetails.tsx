@@ -1132,7 +1132,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         {/* ── 交班報告 ── */}
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>
-            {tabBar(null, undefined, (
+            {tabBar(null, day => (nursing?.byDate?.[day] ? 1 : 0), (
               <button
                 onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
                 title="複製"
@@ -1142,23 +1142,73 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </button>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-2">
-              {/* 固定顯示於交班上方：NP21 生命徵象 / Drain 引流 / 其他有資料之護理數值 */}
+              {/* 固定顯示於交班上方：依日期選擇器 (selectedDay) 顯示該日生命徵象 / Drain / 其他有資料數值 */}
               {!editData && patient.chartNumber && (() => {
-                const n = nursing;
-                const btNum = n?.bt ? parseFloat(n.bt) : NaN;
-                const spo2Num = n?.spo2 ? parseFloat(n.spo2) : NaN;
-                const hasVitals = Boolean(n?.bt || n?.hr || n?.rr || n?.sbp || n?.spo2);
-                const hasDrains = Boolean(n?.drains && n.drains.length > 0);
-                const hasOthers = Boolean(n?.pain || n?.urineMl || n?.intakeMl || n?.stool);
-                const hasAny = hasVitals || hasDrains || hasOthers;
-                const shortDay = (d?: string) => (d && d.length >= 10 ? d.slice(5).replace('-', '/') : (d || ''));
-                const shortTime = (t?: string) => (t && t.length >= 16 ? t.slice(5, 16).replace('-', '/') : (t || ''));
+                const dayData = nursing?.byDate?.[selectedDay];
+                const btNum = dayData?.bt ? parseFloat(dayData.bt) : NaN;
+                const btMaxNum = dayData?.btMax ? parseFloat(dayData.btMax) : NaN;
+                const spo2Num = dayData?.spo2 ? parseFloat(dayData.spo2) : NaN;
+
+                type MetricItem = {
+                  key: string;
+                  label: string;
+                  value: React.ReactNode;
+                  sub?: string;
+                  tone?: 'normal' | 'danger' | 'accent';
+                };
+                const metrics: MetricItem[] = [];
+                if (dayData?.bt) {
+                  metrics.push({
+                    key: 'bt',
+                    label: 'BT',
+                    value: `${dayData.bt}°`,
+                    sub: btMaxNum >= 38 ? `↑${dayData.btMax}°` : undefined,
+                    tone: btNum >= 38 || btMaxNum >= 38 ? 'danger' : 'normal',
+                  });
+                }
+                if (dayData?.hr) metrics.push({ key: 'hr', label: 'HR', value: dayData.hr });
+                if (dayData?.rr) metrics.push({ key: 'rr', label: 'RR', value: dayData.rr });
+                if (dayData?.sbp) {
+                  metrics.push({
+                    key: 'bp',
+                    label: 'BP',
+                    value: `${dayData.sbp}${dayData.dbp ? `/${dayData.dbp}` : ''}`,
+                  });
+                }
+                if (dayData?.spo2) {
+                  metrics.push({
+                    key: 'spo2',
+                    label: 'SpO2',
+                    value: `${dayData.spo2}%`,
+                    sub: dayData.o2Device || undefined,
+                    tone: spo2Num < 92 ? 'danger' : 'normal',
+                  });
+                }
+                if (dayData?.drainTotalMl !== undefined && dayData.drainTotalMl > 0) {
+                  metrics.push({
+                    key: 'drain',
+                    label: 'Drain',
+                    value: `${dayData.drainTotalMl} mL`,
+                    sub: dayData.drainEntries && dayData.drainEntries.length > 1
+                      ? dayData.drainEntries.map(e => e.ml).join('+')
+                      : undefined,
+                    tone: 'accent',
+                  });
+                }
+                if (dayData?.pain) metrics.push({ key: 'pain', label: 'Pain', value: dayData.pain });
+                if (dayData?.urineMl) metrics.push({ key: 'urine', label: 'Urine', value: `${dayData.urineMl} mL` });
+                if (dayData?.intakeMl) metrics.push({ key: 'intake', label: 'Intake', value: `${dayData.intakeMl} mL` });
+                if (dayData?.stool) metrics.push({ key: 'stool', label: 'Stool', value: dayData.stool });
 
                 return (
-                  <div className="pb-3 mb-3 border-b border-natural-100 space-y-1">
-                    {!hasAny ? (
+                  <div className="pb-3.5 mb-3.5 border-b border-natural-100">
+                    {metrics.length === 0 ? (
                       <div className="flex items-center justify-between gap-2 text-xs text-natural-300">
-                        <span className="italic">{nursingLoading ? '讀取生命徵象與引流…' : '尚無生命徵象／引流資料'}</span>
+                        <span className="italic">
+                          {nursingLoading
+                            ? '讀取生命徵象與引流…'
+                            : `${selectedDay === todayStr ? '今日' : selectedDay.slice(5).replace('-', '/')} 尚無生命徵象／引流資料`}
+                        </span>
                         <button
                           type="button"
                           onClick={() => handleRefreshNursing(false)}
@@ -1171,104 +1221,59 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </button>
                       </div>
                     ) : (
-                      <>
-                        {/* Line 1: Vital signs + timestamp & refresh on right */}
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs font-mono tabular-nums min-w-0">
-                            {n?.bt && (
-                              <span className={btNum >= 38 ? 'text-terracotta-600 font-bold' : 'text-natural-800 font-semibold'}>
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">T</span>{n.bt}°
-                                {n.btMax24h && parseFloat(n.btMax24h) >= 38 && (
-                                  <span className="ml-0.5 text-[10px] text-terracotta-600 font-bold">↑{n.btMax24h}</span>
-                                )}
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap gap-x-5 gap-y-2.5 min-w-0">
+                          {metrics.map(m => (
+                            <div key={m.key} className="flex flex-col min-w-0">
+                              <span
+                                className={`text-[10px] font-bold uppercase tracking-wider leading-none mb-1 ${
+                                  m.tone === 'accent' ? 'text-clay-600' : 'text-natural-400'
+                                }`}
+                              >
+                                {m.label}
                               </span>
-                            )}
-                            {n?.hr && (
-                              <span className="text-natural-800 font-semibold">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">HR</span>{n.hr}
-                              </span>
-                            )}
-                            {n?.rr && (
-                              <span className="text-natural-800 font-semibold">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">RR</span>{n.rr}
-                              </span>
-                            )}
-                            {n?.sbp && (
-                              <span className="text-natural-800 font-semibold">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">BP</span>{n.sbp}{n.dbp ? `/${n.dbp}` : ''}
-                              </span>
-                            )}
-                            {n?.spo2 && (
-                              <span className={spo2Num < 92 ? 'text-terracotta-600 font-bold' : 'text-natural-800 font-semibold'}>
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">SpO2</span>{n.spo2}%
-                                {n.o2Device && (
-                                  <span className="ml-1 text-[10px] font-sans font-normal text-natural-400">{n.o2Device}</span>
-                                )}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 shrink-0">
-                            {n?.vitalTime && (
-                              <span className="text-[10px] font-mono tabular-nums text-natural-300">{shortTime(n.vitalTime)}</span>
-                            )}
-                            <button
-                              type="button"
-                              onClick={() => handleRefreshNursing(false)}
-                              disabled={nursingLoading}
-                              title="更新生命徵象與引流量"
-                              aria-label="更新生命徵象與引流量"
-                              className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50"
-                            >
-                              <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Line 2: Drain & other available nursing values */}
-                        {(hasDrains || hasOthers) && (
-                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs font-mono tabular-nums">
-                            {hasDrains && (
-                              <>
-                                <span className="text-[11px] font-sans font-bold text-clay-700">Drain</span>
-                                {n!.drains!.map(d => (
-                                  <span key={d.date} className="text-natural-800 font-semibold">
-                                    <span className="text-[10px] text-natural-400 font-normal mr-1">{shortDay(d.date)}</span>
-                                    {d.totalMl}<span className="text-[10px] text-natural-400 font-sans ml-0.5">mL</span>
-                                    {d.entries && d.entries.length > 1 && (
-                                      <span className="ml-0.5 text-[10px] text-natural-400 font-normal">
-                                        ({d.entries.map(e => e.ml).join('+')})
-                                      </span>
-                                    )}
+                              <div className="flex items-baseline gap-1">
+                                <span
+                                  className={`text-[13.5px] font-mono font-bold tabular-nums leading-none ${
+                                    m.tone === 'danger'
+                                      ? 'text-terracotta-600'
+                                      : m.tone === 'accent'
+                                        ? 'text-clay-700'
+                                        : 'text-natural-900'
+                                  }`}
+                                >
+                                  {m.value}
+                                </span>
+                                {m.sub && (
+                                  <span
+                                    className={`text-[10px] leading-none truncate max-w-[110px] ${
+                                      m.tone === 'danger' ? 'text-terracotta-500 font-mono font-bold' : 'text-natural-400'
+                                    }`}
+                                    title={m.sub}
+                                  >
+                                    {m.sub}
                                   </span>
-                                ))}
-                              </>
-                            )}
-                            {hasDrains && hasOthers && (
-                              <span className="text-natural-200 select-none">|</span>
-                            )}
-                            {n?.pain && (
-                              <span className="text-natural-600">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">Pain</span>{n.pain}
-                              </span>
-                            )}
-                            {n?.urineMl && (
-                              <span className="text-natural-600">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">Urine</span>{n.urineMl}<span className="text-[10px] text-natural-400 font-sans ml-0.5">mL</span>
-                              </span>
-                            )}
-                            {n?.intakeMl && (
-                              <span className="text-natural-600">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">In</span>{n.intakeMl}<span className="text-[10px] text-natural-400 font-sans ml-0.5">mL</span>
-                              </span>
-                            )}
-                            {n?.stool && (
-                              <span className="text-natural-600">
-                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">Stool</span>{n.stool}
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </>
+                                )}
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
+                          {dayData?.vitalTime && (
+                            <span className="text-[10px] font-mono tabular-nums text-natural-300">{dayData.vitalTime}</span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRefreshNursing(false)}
+                            disabled={nursingLoading}
+                            title="更新生命徵象與引流量"
+                            aria-label="更新生命徵象與引流量"
+                            className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50"
+                          >
+                            <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
+                          </button>
+                        </div>
+                      </div>
                     )}
                   </div>
                 );

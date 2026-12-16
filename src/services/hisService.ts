@@ -47,6 +47,24 @@ export interface HisDrainDay {
   entries?: HisDrainEntry[];
 }
 
+export interface HisNursingDay {
+  vitalTime?: string;
+  bt?: string;
+  btMax?: string;
+  hr?: string;
+  rr?: string;
+  sbp?: string;
+  dbp?: string;
+  spo2?: string;
+  o2Device?: string;
+  pain?: string;
+  stool?: string;
+  drainTotalMl?: number;
+  drainEntries?: HisDrainEntry[];
+  urineMl?: number;
+  intakeMl?: number;
+}
+
 export interface HisNursingData {
   vitalTime?: string;
   bt?: string;
@@ -64,6 +82,7 @@ export interface HisNursingData {
   urineMl?: number;
   intakeDate?: string;
   intakeMl?: number;
+  byDate?: Record<string, HisNursingDay>;
   fetchedAt?: string;
 }
 
