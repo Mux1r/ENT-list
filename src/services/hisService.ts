@@ -255,7 +255,8 @@ export function splitDiagnosisProblems(diagnosis?: string, problems?: string[]):
   const seen = new Set<string>();
   const all: string[] = [];
   const push = (s: string) => {
-    const t = s.trim();
+    // 單一問題過長換行不應被拆成多個問題，將內部換行壓成空白
+    const t = s.replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
     if (!t || seen.has(t)) return;
     seen.add(t);
     all.push(t);
@@ -266,10 +267,10 @@ export function splitDiagnosisProblems(diagnosis?: string, problems?: string[]):
     }
   }
   if (all.length === 0 && diagnosis?.trim()) {
-    for (const part of diagnosis.split(/[；;\n]+/)) push(part);
+    for (const part of diagnosis.split(/[；;]+/)) push(part);
   }
   return {
-    primary: all[0] || (diagnosis || '').trim(),
+    primary: all[0] || (diagnosis || '').replace(/[\r\n]+/g, ' ').trim(),
     all,
   };
 }
