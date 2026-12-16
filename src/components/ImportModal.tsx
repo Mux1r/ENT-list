@@ -18,15 +18,16 @@ import {
 } from '../services/hisService';
 
 interface ImportModalProps {
-  onImport: (patients: Patient[], isFullList?: boolean) => void;
+  onImport: (patients: Patient[], isFullList?: boolean, updateExistingDetails?: boolean) => void;
   onCancel: () => void;
   onManualAdd: () => void;
-  onRunDailySync?: () => void;
+  autoLoadHis?: boolean;
+  existingChartNumbers?: Set<string>;
 }
 
 type ImportMode = 'his' | 'screenshot';
 
-export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDailySync }: ImportModalProps) {
+export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadHis = false, existingChartNumbers }: ImportModalProps) {
   const [importMode, setImportMode] = useState<ImportMode>('his');
 
   // HIS tab state
@@ -41,8 +42,9 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
   const [hisLoading, setHisLoading] = useState(false);
   const [hisProgress, setHisProgress] = useState('');
   const [hisError, setHisError] = useState('');
+  const didAutoLoadRef = useRef(false);
 
-  // Load HIS divisions & doctors when HIS tab opens
+  // Load HIS divisions & doctors when HIS tab opens; auto-load patients on daily 07:00 prompt
   useEffect(() => {
     if (importMode !== 'his') return;
     let cancelled = false;
@@ -54,6 +56,10 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
         const docs = await fetchHisDivDoctors(hisCfg.baseUrl, hisCfg.division);
         if (!cancelled) setHisDocs(docs);
         setHisError('');
+        if (autoLoadHis && !didAutoLoadRef.current && !cancelled) {
+          didAutoLoadRef.current = true;
+          handleHisLoadPatients();
+        }
       } catch (err: any) {
         if (!cancelled) setHisError(err?.message || '無法連線至院內伺服器');
       }
@@ -133,7 +139,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
         }
         result.push(pt);
       }
-      onImport(result, hisFullList && chosen.length === hisPatients.length);
+      onImport(result, hisFullList && chosen.length === hisPatients.length, hisIncludeDetails);
     } catch (err: any) {
       setHisError(err?.message || '匯入失敗');
     } finally {
@@ -348,7 +354,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                       }}
                       className="accent-sage-600 w-4 h-4 shrink-0"
                     />
-                    <span>每日 07:00 自動更新在院病患資訊（GMR 交班手動）</span>
+                    <span>每日 07:00 後首次開啟自動跳出匯入視窗</span>
                   </label>
                   <label className="flex items-center gap-2 font-bold text-natural-700 cursor-pointer">
                     <input
@@ -363,16 +369,6 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                     />
                     <span>進入病患頁自動同步詳情（不自動匯入名單）</span>
                   </label>
-                  {onRunDailySync && (
-                    <button
-                      type="button"
-                      onClick={onRunDailySync}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-sage-300 text-sage-700 hover:bg-sage-50 font-bold text-xs transition-colors"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5" />
-                      立即更新全部在院病患資訊
-                    </button>
-                  )}
                 </div>
               )}
 
@@ -423,7 +419,12 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                                 />
                               </td>
                               <td className="px-2 py-2 font-mono font-bold text-natural-800">{row.bedNumber}</td>
-                              <td className="px-2 py-2 font-bold text-natural-900">{row.name}</td>
+                              <td className="px-2 py-2 font-bold text-natural-900">
+                                {row.name}
+                                {existingChartNumbers?.has(row.chartNumber) && (
+                                  <span className="ml-1.5 text-[10px] font-bold text-sage-600 bg-sage-50 px-1.5 py-0.5 rounded">在院</span>
+                                )}
+                              </td>
                               <td className="px-2 py-2 font-mono text-natural-500">{row.chartNumber}</td>
                               <td className="px-2 py-2">{row.gender === 'Female' ? '女' : '男'} {row.age}</td>
                               <td className="px-2 py-2 font-mono text-natural-500">{row.admissionDate}</td>
@@ -443,7 +444,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                         onChange={(e) => setHisIncludeDetails(e.target.checked)}
                         className="accent-sage-600 shrink-0"
                       />
-                      <span>同步診斷、用藥、檢驗與檢查</span>
+                      <span>同步診斷、手術、用藥、檢驗與檢查（含既有病患更新）</span>
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer font-medium">
                       <input
