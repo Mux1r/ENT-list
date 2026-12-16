@@ -34,17 +34,11 @@ import {
   loadHisConfig,
   fetchHisPatients,
   fetchHisPatientDetail,
-  generateHisBriefing,
   mergeHisDetailIntoPatient,
   splitDiagnosisProblems,
-  extractBriefingMarkdown,
-  computeClinicalDataHash,
   loadPatientSyncMeta,
   savePatientSyncMeta,
 } from './services/hisService';
-import BRIEFING_PROMPT_BODY from '../ENT_ward_round_briefing_prompt.md?raw';
-import ABBREVIATIONS from '../ENT_abbreviations.md?raw';
-const DAILY_BRIEFING_PROMPT = `${BRIEFING_PROMPT_BODY.trimEnd()}\n\n${ABBREVIATIONS.trim()}\n`;
 const DAILY_SYNC_DATE_KEY = 'ent_his_last_daily_sync_date';
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
@@ -440,7 +434,7 @@ export default function App() {
   };
 
   // 名單一律由使用者透過「匯入」手動更新，不背景自動匯入新病患。
-  // 每日早上 07:00 自動更新「已在清單內的在院病患」之院內資料（問題清單/OR手術/用藥/檢驗/檢查）與 GMR 交班報告。
+  // 每日早上 07:00 自動更新「已在清單內的在院病患」之院內資料（問題清單/OR手術/用藥/檢驗/檢查）；GMR 交班由使用者手動觸發。
   const runDailyAutoSync = async (force = false) => {
     if (!user || isDevUser || dailySyncRunningRef.current) return;
     const cfg = loadHisConfig();
@@ -463,12 +457,8 @@ export default function App() {
       const m = loadPatientSyncMeta(p.id);
       return force || !m.hisSyncedAt || isNaN(Date.parse(m.hisSyncedAt)) || new Date(m.hisSyncedAt).getTime() < sevenAm.getTime();
     };
-    const needsBriefing = (p: Patient) => {
-      const m = loadPatientSyncMeta(p.id);
-      return force || !m.briefingUpdatedAt || isNaN(Date.parse(m.briefingUpdatedAt)) || new Date(m.briefingUpdatedAt).getTime() < sevenAm.getTime();
-    };
 
-    const targets = active.filter(p => needsDetail(p) || needsBriefing(p));
+    const targets = active.filter(needsDetail);
     if (targets.length === 0) {
       try { localStorage.setItem(DAILY_SYNC_DATE_KEY, todayStr); } catch {}
       return;
@@ -497,7 +487,6 @@ export default function App() {
       }
 
       let updatedCount = 0;
-      let skippedGmrCount = 0;
       for (let i = 0; i < targets.length; i++) {
         if (dailySyncAbortRef.current) break;
         const latest = patientsRef.current.find(p => p.id === targets[i].id) || targets[i];
@@ -507,51 +496,18 @@ export default function App() {
           nextPt.bedNumber = movedBed;
         }
 
-        if (needsDetail(latest)) {
-          setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（同步資料與手術）` });
-          try {
-            const det = await fetchHisPatientDetail(cfg.baseUrl, latest.chartNumber, { division: cfg.division });
-            nextPt = mergeHisDetailIntoPatient(nextPt, det);
-            if (movedBed && movedBed !== nextPt.bedNumber) nextPt.bedNumber = movedBed;
-            savePatientSyncMeta(latest.id, { hisSyncedAt: new Date().toISOString() });
-            lastPatientSyncAt.current.set(latest.id, Date.now());
-          } catch {
-            // 單筆詳情失敗仍繼續下一位
-          }
+        setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（同步資料與手術）` });
+        try {
+          const det = await fetchHisPatientDetail(cfg.baseUrl, latest.chartNumber, { division: cfg.division });
+          nextPt = mergeHisDetailIntoPatient(nextPt, det);
+          if (movedBed && movedBed !== nextPt.bedNumber) nextPt.bedNumber = movedBed;
+          savePatientSyncMeta(latest.id, { hisSyncedAt: new Date().toISOString() });
+          lastPatientSyncAt.current.set(latest.id, Date.now());
+        } catch {
+          // 單筆詳情失敗仍繼續下一位
         }
 
         if (dailySyncAbortRef.current) break;
-
-        if (needsBriefing(latest)) {
-          const dataHash = computeClinicalDataHash(nextPt);
-          const meta = loadPatientSyncMeta(latest.id);
-          const hasBriefing = Boolean(nextPt.briefing?.trim());
-          const unchanged = !force && hasBriefing && Boolean(meta.briefingDataHash) && meta.briefingDataHash === dataHash;
-
-          if (unchanged) {
-            savePatientSyncMeta(latest.id, { briefingUpdatedAt: new Date().toISOString() });
-            skippedGmrCount++;
-          } else {
-            setDailySyncState({ running: true, current: i + 1, total: targets.length, label: `${latest.bedNumber} ${latest.name}（更新交班）` });
-            try {
-              const res = await generateHisBriefing(cfg.baseUrl, {
-                chartNumber: latest.chartNumber,
-                division: cfg.division || '330',
-                promptText: DAILY_BRIEFING_PROMPT,
-              });
-              const md = extractBriefingMarkdown(res.output || '');
-              if (md) {
-                nextPt.briefing = md;
-                savePatientSyncMeta(latest.id, {
-                  briefingUpdatedAt: new Date().toISOString(),
-                  briefingDataHash: dataHash,
-                });
-              }
-            } catch {
-              // 單筆交班失敗仍儲存已同步的病患資料
-            }
-          }
-        }
 
         await handleUpdatePatient(nextPt);
         updatedCount++;
@@ -560,9 +516,8 @@ export default function App() {
       if (!dailySyncAbortRef.current) {
         completedNormally = true;
         try { localStorage.setItem(DAILY_SYNC_DATE_KEY, todayStr); } catch {}
-        const skipNote = skippedGmrCount > 0 ? `，${skippedGmrCount} 位無新資料略過 GMR` : '';
-        setDailySyncState({ running: false, current: updatedCount, total: targets.length, label: `每日更新完成（${updatedCount} 位${skipNote}）` });
-        setTimeout(() => setDailySyncState(cur => (cur && !cur.running ? null : cur)), 3500);
+        setDailySyncState({ running: false, current: updatedCount, total: targets.length, label: `每日更新完成（${updatedCount} 位）` });
+        setTimeout(() => setDailySyncState(cur => (cur && !cur.running ? null : cur)), 3000);
       } else {
         setDailySyncState(null);
       }

@@ -348,7 +348,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                       }}
                       className="accent-sage-600 w-4 h-4 shrink-0"
                     />
-                    <span>每日 07:00 自動更新在院病患資訊與交班</span>
+                    <span>每日 07:00 自動更新在院病患資訊（GMR 交班手動）</span>
                   </label>
                   <label className="flex items-center gap-2 font-bold text-natural-700 cursor-pointer">
                     <input
@@ -370,7 +370,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, onRunDail
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white border border-sage-300 text-sage-700 hover:bg-sage-50 font-bold text-xs transition-colors"
                     >
                       <RefreshCw className="w-3.5 h-3.5" />
-                      立即更新全部在院病患與交班
+                      立即更新全部在院病患資訊
                     </button>
                   )}
                 </div>
