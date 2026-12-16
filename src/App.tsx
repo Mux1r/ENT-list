@@ -478,13 +478,18 @@ export default function App() {
     try {
       // 先查一次在院名單確認院內伺服器可連線，並順便同步床號異動（不新增或刪除病患）
       const bedMap = new Map<string, string>();
+      let completedNormally = false;
       try {
         const hisList = await fetchHisPatients(cfg.baseUrl, cfg.division);
+        if (dailySyncAbortRef.current) return;
         for (const hp of hisList) {
           if (hp.chartNumber && hp.bedNumber) bedMap.set(hp.chartNumber, hp.bedNumber);
         }
       } catch (err: any) {
-        if (force) alert(`無法連線院內伺服器：${err?.message || '請確認 Tailscale 已開啟'}`);
+        if (!dailySyncAbortRef.current && force) {
+          alert(`無法連線院內伺服器：${err?.message || '請確認 Tailscale 已開啟'}`);
+        }
+        setDailySyncState(null);
         return; // 不寫入 DAILY_SYNC_DATE_KEY，待連線後自動重試
       }
 
@@ -546,6 +551,7 @@ export default function App() {
       }
 
       if (!dailySyncAbortRef.current) {
+        completedNormally = true;
         try { localStorage.setItem(DAILY_SYNC_DATE_KEY, todayStr); } catch {}
         const skipNote = skippedGmrCount > 0 ? `，${skippedGmrCount} 位無新資料略過 GMR` : '';
         setDailySyncState({ running: false, current: updatedCount, total: targets.length, label: `每日更新完成（${updatedCount} 位${skipNote}）` });
@@ -553,9 +559,10 @@ export default function App() {
       } else {
         setDailySyncState(null);
       }
+      if (!completedNormally) setDailySyncState(null);
     } finally {
       dailySyncRunningRef.current = false;
-      if (dailySyncAbortRef.current) setDailySyncState(null);
+      setDailySyncState(cur => (cur && cur.running ? null : cur));
     }
   };
 
@@ -1063,7 +1070,11 @@ export default function App() {
               </div>
               {dailySyncState.running && (
                 <button
-                  onClick={() => { dailySyncAbortRef.current = true; }}
+                  onClick={() => {
+                    dailySyncAbortRef.current = true;
+                    dailySyncRunningRef.current = false;
+                    setDailySyncState(null);
+                  }}
                   className="text-[11px] font-bold text-natural-500 hover:text-terracotta-600 shrink-0 transition-colors"
                 >
                   中止
