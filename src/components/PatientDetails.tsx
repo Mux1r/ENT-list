@@ -25,9 +25,20 @@ import {
   Sparkles,
   Loader2,
   ListChecks,
+  RefreshCw,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
-import { loadHisConfig, generateHisBriefing, splitDiagnosisProblems, extractBriefingMarkdown, computeClinicalDataHash, loadPatientSyncMeta, savePatientSyncMeta } from '../services/hisService';
+import {
+  loadHisConfig,
+  generateHisBriefing,
+  fetchHisNursingVitals,
+  HisNursingData,
+  splitDiagnosisProblems,
+  extractBriefingMarkdown,
+  computeClinicalDataHash,
+  loadPatientSyncMeta,
+  savePatientSyncMeta,
+} from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
 import Markdown from './Markdown';
@@ -173,6 +184,35 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   const [promptCopied, setPromptCopied] = useState(false);
   const [gmrGenerating, setGmrGenerating] = useState(false);
   const [briefingInlineError, setBriefingInlineError] = useState('');
+  const [nursing, setNursing] = useState<HisNursingData | null>(() => loadPatientSyncMeta(patient.id).nursing || null);
+  const [nursingLoading, setNursingLoading] = useState(false);
+
+  useEffect(() => {
+    setNursing(loadPatientSyncMeta(patient.id).nursing || null);
+  }, [patient.id, patient.diagnosis, patient.medications?.length, patient.labTests?.length]);
+
+  const handleRefreshNursing = async (silent = false) => {
+    if (!patient.chartNumber) return;
+    const cfg = loadHisConfig();
+    setNursingLoading(true);
+    try {
+      const data = await fetchHisNursingVitals(cfg.baseUrl, patient.chartNumber, cfg.division || '330');
+      const stamped: HisNursingData = { ...data, fetchedAt: new Date().toISOString() };
+      setNursing(stamped);
+      savePatientSyncMeta(patient.id, { nursing: stamped });
+    } catch (err: any) {
+      if (!silent) setBriefingInlineError(err?.message || '無法讀取生命徵象與引流量');
+    } finally {
+      setNursingLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (activeTab !== 'briefing' || !patient.chartNumber || patient.status === 'Discharged') return;
+    const cached = loadPatientSyncMeta(patient.id).nursing;
+    const stale = !cached?.fetchedAt || (Date.now() - Date.parse(cached.fetchedAt) > 10 * 60 * 1000);
+    if (stale) handleRefreshNursing(true);
+  }, [activeTab, patient.id]);
 
   const handleGenerateGmrBriefing = async () => {
     if (!patient.chartNumber && !jsonText.trim()) {
@@ -1102,6 +1142,120 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </button>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-2">
+              {/* 固定顯示於交班上方：NP21 生命徵象 / Drain 引流 / 其他有資料之護理數值 */}
+              {!editData && patient.chartNumber && (() => {
+                const n = nursing;
+                const btNum = n?.bt ? parseFloat(n.bt) : NaN;
+                const spo2Num = n?.spo2 ? parseFloat(n.spo2) : NaN;
+                const hasVitals = Boolean(n?.bt || n?.hr || n?.rr || n?.sbp || n?.spo2);
+                const hasDrains = Boolean(n?.drains && n.drains.length > 0);
+                const hasOthers = Boolean(n?.pain || n?.urineMl || n?.intakeMl || n?.stool);
+                const hasAny = hasVitals || hasDrains || hasOthers;
+                const shortDay = (d?: string) => (d && d.length >= 10 ? d.slice(5).replace('-', '/') : (d || ''));
+                const shortTime = (t?: string) => (t && t.length >= 16 ? t.slice(5, 16).replace('-', '/') : (t || ''));
+
+                return (
+                  <div className="mb-3.5 rounded-xl bg-natural-50/80 border border-natural-200/80 px-3.5 py-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <span className="text-[11px] font-bold tracking-wide text-natural-500">生命徵象 · Drain</span>
+                        {n?.vitalTime && (
+                          <span className="text-[10px] font-mono text-natural-400 truncate">{shortTime(n.vitalTime)}</span>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleRefreshNursing(false)}
+                        disabled={nursingLoading}
+                        title="更新生命徵象與引流量"
+                        aria-label="更新生命徵象與引流量"
+                        className="p-1 -mr-1 rounded-md text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors disabled:opacity-50 shrink-0"
+                      >
+                        <RefreshCw className={`w-3.5 h-3.5 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
+                      </button>
+                    </div>
+
+                    {!hasAny ? (
+                      <p className="text-xs text-natural-400">
+                        {nursingLoading ? '讀取生命徵象與引流量…' : '尚無護理生命徵象／引流資料'}
+                      </p>
+                    ) : (
+                      <div className="space-y-1.5 text-xs">
+                        {hasVitals && (
+                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono">
+                            {n?.bt && (
+                              <span className={btNum >= 38 ? 'text-terracotta-600 font-bold' : 'text-natural-800 font-semibold'}>
+                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">T</span>{n.bt}°C
+                                {n.btMax24h && parseFloat(n.btMax24h) >= 38 && (
+                                  <span className="ml-1 text-[10px] text-terracotta-600 font-bold">(24h {n.btMax24h})</span>
+                                )}
+                              </span>
+                            )}
+                            {n?.hr && (
+                              <span className="text-natural-800 font-semibold">
+                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">HR</span>{n.hr}
+                              </span>
+                            )}
+                            {n?.rr && (
+                              <span className="text-natural-800 font-semibold">
+                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">RR</span>{n.rr}
+                              </span>
+                            )}
+                            {n?.sbp && (
+                              <span className="text-natural-800 font-semibold">
+                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">BP</span>{n.sbp}{n.dbp ? `/${n.dbp}` : ''}
+                              </span>
+                            )}
+                            {n?.spo2 && (
+                              <span className={spo2Num < 92 ? 'text-terracotta-600 font-bold' : 'text-natural-800 font-semibold'}>
+                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">SpO2</span>{n.spo2}%
+                                {n.o2Device && (
+                                  <span className="ml-1 text-[10px] font-sans font-normal text-natural-400">{n.o2Device}</span>
+                                )}
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {hasDrains && (
+                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                            <span className="text-[10px] font-bold text-clay-700 bg-clay-50 border border-clay-200/70 px-1.5 py-0.5 rounded">Drain</span>
+                            {n!.drains!.map(d => (
+                              <span key={d.date} className="font-mono text-natural-800 font-semibold">
+                                <span className="text-[10px] text-natural-400 mr-1">{shortDay(d.date)}</span>
+                                {d.totalMl} mL
+                                {d.entries && d.entries.length > 1 && (
+                                  <span className="ml-1 text-[10px] text-natural-400 font-normal">
+                                    ({d.entries.map(e => e.ml).join('+')})
+                                  </span>
+                                )}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+
+                        {hasOthers && (
+                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[11px] text-natural-600 font-mono">
+                            {n?.pain && (
+                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Pain</span>{n.pain}</span>
+                            )}
+                            {n?.urineMl && (
+                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Urine ({shortDay(n.urineDate)})</span>{n.urineMl} mL</span>
+                            )}
+                            {n?.intakeMl && (
+                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Intake ({shortDay(n.intakeDate)})</span>{n.intakeMl} mL</span>
+                            )}
+                            {n?.stool && (
+                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Stool</span>{n.stool}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
               {(() => {
                 const updatedAt = loadPatientSyncMeta(patient.id).briefingUpdatedAt || patient.briefingUpdatedAt;
                 if (!updatedAt || editData) return null;

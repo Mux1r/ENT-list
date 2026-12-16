@@ -36,6 +36,37 @@ export interface HisInpatient {
   problems?: string[];
 }
 
+export interface HisDrainEntry {
+  time: string;
+  ml: number;
+}
+
+export interface HisDrainDay {
+  date: string;
+  totalMl: number;
+  entries?: HisDrainEntry[];
+}
+
+export interface HisNursingData {
+  vitalTime?: string;
+  bt?: string;
+  btMax24h?: string;
+  hr?: string;
+  rr?: string;
+  sbp?: string;
+  dbp?: string;
+  spo2?: string;
+  o2Device?: string;
+  pain?: string;
+  stool?: string;
+  drains?: HisDrainDay[];
+  urineDate?: string;
+  urineMl?: number;
+  intakeDate?: string;
+  intakeMl?: number;
+  fetchedAt?: string;
+}
+
 export interface HisPatientDetail {
   chartNumber: string;
   diagnosis: string;
@@ -45,6 +76,7 @@ export interface HisPatientDetail {
   medications: Medication[];
   labTests: LabTest[];
   examinations: Examination[];
+  nursing?: HisNursingData;
   elapsedMs?: number;
 }
 
@@ -146,6 +178,16 @@ export async function fetchHisPatientDetail(
   if (opts?.idNo) qs.set('id_no', opts.idNo);
   if (opts?.division) qs.set('div', opts.division);
   return hisFetch<HisPatientDetail>(baseUrl, `/api/mo/patient-detail?${qs.toString()}`, 25000);
+}
+
+export async function fetchHisNursingVitals(
+  baseUrl: string,
+  chartNumber: string,
+  division = '330'
+): Promise<HisNursingData> {
+  const qs = new URLSearchParams({ chart: chartNumber, div: division });
+  const data = await hisFetch<{ nursing?: HisNursingData }>(baseUrl, `/api/np/vitals?${qs.toString()}`, 15000);
+  return data.nursing || {};
 }
 
 export interface GmrBriefingResponse {
@@ -261,6 +303,7 @@ export interface PatientSyncMeta {
   hisSyncedAt?: string;
   briefingUpdatedAt?: string;
   briefingDataHash?: string;
+  nursing?: HisNursingData;
 }
 
 const SYNC_META_KEY = 'ent_his_sync_meta';
