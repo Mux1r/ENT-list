@@ -1139,7 +1139,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 {briefingCopied ? <CheckIcon className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </button>
             ))}
-            <div className="px-4 sm:px-6 pb-5 pt-2">
+            <div className="px-4 sm:px-6 pb-5 pt-1">
               {/* 固定顯示於交班上方：生命徵象列（Vitals & Drain），固定欄格不因內容多寡跑版 */}
               {!editData && patient.chartNumber && (() => {
                 const dayData = nursing?.byDate?.[selectedDay];
@@ -1155,15 +1155,15 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 );
 
                 return (
-                  <div className="pb-3.5 mb-3.5 border-b border-natural-100 space-y-2.5">
+                  <div className="pb-2 mb-2 border-b border-natural-100 space-y-1.5">
                     {/* 頂部細標列：名稱 · 量測時間 · 手動更新鈕 */}
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400 leading-none">
                         Vitals &amp; Drain
                       </span>
                       <div className="flex items-center gap-1.5 shrink-0">
                         {dayData?.vitalTime && (
-                          <span className="text-[10px] font-mono tabular-nums text-natural-300">{dayData.vitalTime}</span>
+                          <span className="text-[10px] font-mono tabular-nums text-natural-300 leading-none">{dayData.vitalTime}</span>
                         )}
                         <button
                           type="button"
@@ -1178,10 +1178,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 1：固定 5 欄 Vital Signs（BT / HR / RR / BP / SpO2），切換日期或病患絕不跳位 */}
-                    <div className="grid grid-cols-5 gap-2">
+                    {/* Row 1：固定 5 欄 Vital Signs（BT / HR / RR / BP / SpO2），緊密對齊不跳位 */}
+                    <div className="grid grid-cols-5 gap-1">
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">BT</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">BT</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           !dayData?.bt ? 'text-natural-200 font-normal' : (btNum >= 38 || btMaxNum >= 38) ? 'text-terracotta-600' : 'text-natural-900'
                         }`}>
@@ -1195,7 +1195,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
 
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">HR</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">HR</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           dayData?.hr ? 'text-natural-900' : 'text-natural-200 font-normal'
                         }`}>
@@ -1204,7 +1204,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
 
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">RR</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">RR</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           dayData?.rr ? 'text-natural-900' : 'text-natural-200 font-normal'
                         }`}>
@@ -1213,7 +1213,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
 
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">BP</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">BP</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           dayData?.sbp ? 'text-natural-900' : 'text-natural-200 font-normal'
                         }`}>
@@ -1222,7 +1222,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
 
                       <div className="min-w-0">
-                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">SpO2</div>
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">SpO2</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                           !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
                         }`}>
@@ -1236,11 +1236,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       </div>
                     </div>
 
-                    {/* Row 2：固定 4 欄 Drain / Pain / Urine / Intake(or Stool)，有任一數值時整齊對齊顯示 */}
+                    {/* Row 2：固定 4 欄 Drain / Pain / Urine / Intake(or Stool) */}
                     {hasRow2 && (
-                      <div className="grid grid-cols-4 gap-2 pt-2 border-t border-natural-100/80">
+                      <div className="grid grid-cols-4 gap-1 pt-1.5 border-t border-natural-100/80">
                         <div className="min-w-0">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-1">Drain</div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-0.5">Drain</div>
                           <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                             dayData?.drainTotalMl ? 'text-clay-700' : 'text-natural-200 font-normal'
                           }`}>
@@ -1254,7 +1254,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
 
                         <div className="min-w-0">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">Pain</div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">Pain</div>
                           <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                             dayData?.pain ? 'text-natural-900' : 'text-natural-200 font-normal'
                           }`}>
@@ -1263,7 +1263,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
 
                         <div className="min-w-0">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">Urine</div>
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">Urine</div>
                           <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
                             dayData?.urineMl ? 'text-natural-900' : 'text-natural-200 font-normal'
                           }`}>
@@ -1272,7 +1272,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         </div>
 
                         <div className="min-w-0">
-                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">
                             {dayData?.intakeMl ? 'Intake' : 'Stool'}
                           </div>
                           <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
