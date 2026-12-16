@@ -15,6 +15,7 @@ import {
   fetchHisPatientDetail,
   hisInpatientToPatient,
   mergeHisDetailIntoPatient,
+  savePatientSyncMeta,
 } from '../services/hisService';
 
 interface ImportModalProps {
@@ -133,6 +134,11 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               division: hp.division,
             });
             pt = mergeHisDetailIntoPatient(pt, det);
+            if (det.nursing) {
+              savePatientSyncMeta(`chart:${hp.chartNumber}`, {
+                nursing: { ...det.nursing, fetchedAt: new Date().toISOString() },
+              });
+            }
           } catch {
             // 單筆詳情失敗仍匯入基本資料
           }

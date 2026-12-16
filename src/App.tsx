@@ -419,6 +419,11 @@ export default function App() {
         hisSyncedAt: new Date().toISOString(),
         ...(detail.nursing ? { nursing: { ...detail.nursing, fetchedAt: new Date().toISOString() } } : {}),
       });
+      if (detail.nursing && patient.chartNumber) {
+        savePatientSyncMeta(`chart:${patient.chartNumber}`, {
+          nursing: { ...detail.nursing, fetchedAt: new Date().toISOString() },
+        });
+      }
       lastPatientSyncAt.current.set(patient.id, Date.now());
       if (!silent) {
         alert(`已同步 ${patient.name}：診斷 ${detail.problems.length} 項、用藥 ${detail.medications.length} 項、檢驗 ${detail.labTests.length} 項、檢查 ${detail.examinations.length} 項`);

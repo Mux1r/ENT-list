@@ -184,12 +184,16 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   const [promptCopied, setPromptCopied] = useState(false);
   const [gmrGenerating, setGmrGenerating] = useState(false);
   const [briefingInlineError, setBriefingInlineError] = useState('');
-  const [nursing, setNursing] = useState<HisNursingData | null>(() => loadPatientSyncMeta(patient.id).nursing || null);
+  const readCachedNursing = () =>
+    loadPatientSyncMeta(patient.id).nursing ||
+    (patient.chartNumber ? loadPatientSyncMeta(`chart:${patient.chartNumber}`).nursing : undefined) ||
+    null;
+  const [nursing, setNursing] = useState<HisNursingData | null>(readCachedNursing);
   const [nursingLoading, setNursingLoading] = useState(false);
 
   useEffect(() => {
-    setNursing(loadPatientSyncMeta(patient.id).nursing || null);
-  }, [patient.id, patient.diagnosis, patient.medications?.length, patient.labTests?.length]);
+    setNursing(readCachedNursing());
+  }, [patient.id, patient.chartNumber, patient.diagnosis, patient.medications?.length, patient.labTests?.length]);
 
   const handleRefreshNursing = async (silent = false) => {
     if (!patient.chartNumber) return;
@@ -200,19 +204,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       const stamped: HisNursingData = { ...data, fetchedAt: new Date().toISOString() };
       setNursing(stamped);
       savePatientSyncMeta(patient.id, { nursing: stamped });
+      savePatientSyncMeta(`chart:${patient.chartNumber}`, { nursing: stamped });
     } catch (err: any) {
       if (!silent) setBriefingInlineError(err?.message || '無法讀取生命徵象與引流量');
     } finally {
       setNursingLoading(false);
     }
   };
-
-  useEffect(() => {
-    if (activeTab !== 'briefing' || !patient.chartNumber || patient.status === 'Discharged') return;
-    const cached = loadPatientSyncMeta(patient.id).nursing;
-    const stale = !cached?.fetchedAt || (Date.now() - Date.parse(cached.fetchedAt) > 10 * 60 * 1000);
-    if (stale) handleRefreshNursing(true);
-  }, [activeTab, patient.id]);
 
   const handleGenerateGmrBriefing = async () => {
     if (!patient.chartNumber && !jsonText.trim()) {
