@@ -1155,102 +1155,120 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 const shortTime = (t?: string) => (t && t.length >= 16 ? t.slice(5, 16).replace('-', '/') : (t || ''));
 
                 return (
-                  <div className="mb-3.5 rounded-xl bg-natural-50/80 border border-natural-200/80 px-3.5 py-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2 min-w-0">
-                        <span className="text-[11px] font-bold tracking-wide text-natural-500">生命徵象 · Drain</span>
-                        {n?.vitalTime && (
-                          <span className="text-[10px] font-mono text-natural-400 truncate">{shortTime(n.vitalTime)}</span>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => handleRefreshNursing(false)}
-                        disabled={nursingLoading}
-                        title="更新生命徵象與引流量"
-                        aria-label="更新生命徵象與引流量"
-                        className="p-1 -mr-1 rounded-md text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors disabled:opacity-50 shrink-0"
-                      >
-                        <RefreshCw className={`w-3.5 h-3.5 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
-                      </button>
-                    </div>
-
+                  <div className="pb-3 mb-3 border-b border-natural-100 space-y-1">
                     {!hasAny ? (
-                      <p className="text-xs text-natural-400">
-                        {nursingLoading ? '讀取生命徵象與引流量…' : '尚無護理生命徵象／引流資料'}
-                      </p>
+                      <div className="flex items-center justify-between gap-2 text-xs text-natural-300">
+                        <span className="italic">{nursingLoading ? '讀取生命徵象與引流…' : '尚無生命徵象／引流資料'}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRefreshNursing(false)}
+                          disabled={nursingLoading}
+                          title="更新生命徵象與引流量"
+                          aria-label="更新生命徵象與引流量"
+                          className="p-1 -mr-1 rounded-md text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50 shrink-0"
+                        >
+                          <RefreshCw className={`w-3.5 h-3.5 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
+                        </button>
+                      </div>
                     ) : (
-                      <div className="space-y-1.5 text-xs">
-                        {hasVitals && (
-                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 font-mono">
+                      <>
+                        {/* Line 1: Vital signs + timestamp & refresh on right */}
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs font-mono tabular-nums min-w-0">
                             {n?.bt && (
                               <span className={btNum >= 38 ? 'text-terracotta-600 font-bold' : 'text-natural-800 font-semibold'}>
-                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">T</span>{n.bt}°C
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">T</span>{n.bt}°
                                 {n.btMax24h && parseFloat(n.btMax24h) >= 38 && (
-                                  <span className="ml-1 text-[10px] text-terracotta-600 font-bold">(24h {n.btMax24h})</span>
+                                  <span className="ml-0.5 text-[10px] text-terracotta-600 font-bold">↑{n.btMax24h}</span>
                                 )}
                               </span>
                             )}
                             {n?.hr && (
                               <span className="text-natural-800 font-semibold">
-                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">HR</span>{n.hr}
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">HR</span>{n.hr}
                               </span>
                             )}
                             {n?.rr && (
                               <span className="text-natural-800 font-semibold">
-                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">RR</span>{n.rr}
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">RR</span>{n.rr}
                               </span>
                             )}
                             {n?.sbp && (
                               <span className="text-natural-800 font-semibold">
-                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">BP</span>{n.sbp}{n.dbp ? `/${n.dbp}` : ''}
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">BP</span>{n.sbp}{n.dbp ? `/${n.dbp}` : ''}
                               </span>
                             )}
                             {n?.spo2 && (
                               <span className={spo2Num < 92 ? 'text-terracotta-600 font-bold' : 'text-natural-800 font-semibold'}>
-                                <span className="text-[10px] text-natural-400 font-sans mr-0.5">SpO2</span>{n.spo2}%
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">SpO2</span>{n.spo2}%
                                 {n.o2Device && (
                                   <span className="ml-1 text-[10px] font-sans font-normal text-natural-400">{n.o2Device}</span>
                                 )}
                               </span>
                             )}
                           </div>
-                        )}
-
-                        {hasDrains && (
-                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
-                            <span className="text-[10px] font-bold text-clay-700 bg-clay-50 border border-clay-200/70 px-1.5 py-0.5 rounded">Drain</span>
-                            {n!.drains!.map(d => (
-                              <span key={d.date} className="font-mono text-natural-800 font-semibold">
-                                <span className="text-[10px] text-natural-400 mr-1">{shortDay(d.date)}</span>
-                                {d.totalMl} mL
-                                {d.entries && d.entries.length > 1 && (
-                                  <span className="ml-1 text-[10px] text-natural-400 font-normal">
-                                    ({d.entries.map(e => e.ml).join('+')})
-                                  </span>
-                                )}
-                              </span>
-                            ))}
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            {n?.vitalTime && (
+                              <span className="text-[10px] font-mono tabular-nums text-natural-300">{shortTime(n.vitalTime)}</span>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => handleRefreshNursing(false)}
+                              disabled={nursingLoading}
+                              title="更新生命徵象與引流量"
+                              aria-label="更新生命徵象與引流量"
+                              className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50"
+                            >
+                              <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
+                            </button>
                           </div>
-                        )}
+                        </div>
 
-                        {hasOthers && (
-                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 text-[11px] text-natural-600 font-mono">
+                        {/* Line 2: Drain & other available nursing values */}
+                        {(hasDrains || hasOthers) && (
+                          <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5 text-xs font-mono tabular-nums">
+                            {hasDrains && (
+                              <>
+                                <span className="text-[11px] font-sans font-bold text-clay-700">Drain</span>
+                                {n!.drains!.map(d => (
+                                  <span key={d.date} className="text-natural-800 font-semibold">
+                                    <span className="text-[10px] text-natural-400 font-normal mr-1">{shortDay(d.date)}</span>
+                                    {d.totalMl}<span className="text-[10px] text-natural-400 font-sans ml-0.5">mL</span>
+                                    {d.entries && d.entries.length > 1 && (
+                                      <span className="ml-0.5 text-[10px] text-natural-400 font-normal">
+                                        ({d.entries.map(e => e.ml).join('+')})
+                                      </span>
+                                    )}
+                                  </span>
+                                ))}
+                              </>
+                            )}
+                            {hasDrains && hasOthers && (
+                              <span className="text-natural-200 select-none">|</span>
+                            )}
                             {n?.pain && (
-                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Pain</span>{n.pain}</span>
+                              <span className="text-natural-600">
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">Pain</span>{n.pain}
+                              </span>
                             )}
                             {n?.urineMl && (
-                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Urine ({shortDay(n.urineDate)})</span>{n.urineMl} mL</span>
+                              <span className="text-natural-600">
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">Urine</span>{n.urineMl}<span className="text-[10px] text-natural-400 font-sans ml-0.5">mL</span>
+                              </span>
                             )}
                             {n?.intakeMl && (
-                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Intake ({shortDay(n.intakeDate)})</span>{n.intakeMl} mL</span>
+                              <span className="text-natural-600">
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">In</span>{n.intakeMl}<span className="text-[10px] text-natural-400 font-sans ml-0.5">mL</span>
+                              </span>
                             )}
                             {n?.stool && (
-                              <span><span className="text-[10px] text-natural-400 font-sans mr-0.5">Stool</span>{n.stool}</span>
+                              <span className="text-natural-600">
+                                <span className="text-[10px] font-sans font-bold text-natural-400 mr-0.5">Stool</span>{n.stool}
+                              </span>
                             )}
                           </div>
                         )}
-                      </div>
+                      </>
                     )}
                   </div>
                 );
