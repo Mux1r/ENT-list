@@ -1140,136 +1140,151 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </button>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-2">
-              {/* 固定顯示於交班上方：依日期選擇器 (selectedDay) 顯示該日生命徵象 / Drain / 其他有資料數值 */}
+              {/* 固定顯示於交班上方：生命徵象列（Vitals & Drain），固定欄格不因內容多寡跑版 */}
               {!editData && patient.chartNumber && (() => {
                 const dayData = nursing?.byDate?.[selectedDay];
                 const btNum = dayData?.bt ? parseFloat(dayData.bt) : NaN;
                 const btMaxNum = dayData?.btMax ? parseFloat(dayData.btMax) : NaN;
                 const spo2Num = dayData?.spo2 ? parseFloat(dayData.spo2) : NaN;
-
-                type MetricItem = {
-                  key: string;
-                  label: string;
-                  value: React.ReactNode;
-                  sub?: string;
-                  tone?: 'normal' | 'danger' | 'accent';
-                };
-                const metrics: MetricItem[] = [];
-                if (dayData?.bt) {
-                  metrics.push({
-                    key: 'bt',
-                    label: 'BT',
-                    value: `${dayData.bt}°`,
-                    sub: btMaxNum >= 38 ? `↑${dayData.btMax}°` : undefined,
-                    tone: btNum >= 38 || btMaxNum >= 38 ? 'danger' : 'normal',
-                  });
-                }
-                if (dayData?.hr) metrics.push({ key: 'hr', label: 'HR', value: dayData.hr });
-                if (dayData?.rr) metrics.push({ key: 'rr', label: 'RR', value: dayData.rr });
-                if (dayData?.sbp) {
-                  metrics.push({
-                    key: 'bp',
-                    label: 'BP',
-                    value: `${dayData.sbp}${dayData.dbp ? `/${dayData.dbp}` : ''}`,
-                  });
-                }
-                if (dayData?.spo2) {
-                  metrics.push({
-                    key: 'spo2',
-                    label: 'SpO2',
-                    value: `${dayData.spo2}%`,
-                    sub: dayData.o2Device || undefined,
-                    tone: spo2Num < 92 ? 'danger' : 'normal',
-                  });
-                }
-                if (dayData?.drainTotalMl !== undefined && dayData.drainTotalMl > 0) {
-                  metrics.push({
-                    key: 'drain',
-                    label: 'Drain',
-                    value: `${dayData.drainTotalMl} mL`,
-                    sub: dayData.drainEntries && dayData.drainEntries.length > 1
-                      ? dayData.drainEntries.map(e => e.ml).join('+')
-                      : undefined,
-                    tone: 'accent',
-                  });
-                }
-                if (dayData?.pain) metrics.push({ key: 'pain', label: 'Pain', value: dayData.pain });
-                if (dayData?.urineMl) metrics.push({ key: 'urine', label: 'Urine', value: `${dayData.urineMl} mL` });
-                if (dayData?.intakeMl) metrics.push({ key: 'intake', label: 'Intake', value: `${dayData.intakeMl} mL` });
-                if (dayData?.stool) metrics.push({ key: 'stool', label: 'Stool', value: dayData.stool });
+                const hasRow2 = Boolean(
+                  (dayData?.drainTotalMl !== undefined && dayData.drainTotalMl > 0) ||
+                  dayData?.pain ||
+                  dayData?.urineMl ||
+                  dayData?.intakeMl ||
+                  dayData?.stool
+                );
 
                 return (
-                  <div className="pb-3.5 mb-3.5 border-b border-natural-100">
-                    {metrics.length === 0 ? (
-                      <div className="flex items-center justify-between gap-2 text-xs text-natural-300">
-                        <span className="italic">
-                          {nursingLoading
-                            ? '讀取生命徵象與引流…'
-                            : `${selectedDay === todayStr ? '今日' : selectedDay.slice(5).replace('-', '/')} 尚無生命徵象／引流資料`}
-                        </span>
+                  <div className="pb-3.5 mb-3.5 border-b border-natural-100 space-y-2.5">
+                    {/* 頂部細標列：名稱 · 量測時間 · 手動更新鈕 */}
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-[10px] font-bold uppercase tracking-widest text-natural-400">
+                        Vitals &amp; Drain
+                      </span>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {dayData?.vitalTime && (
+                          <span className="text-[10px] font-mono tabular-nums text-natural-300">{dayData.vitalTime}</span>
+                        )}
                         <button
                           type="button"
                           onClick={() => handleRefreshNursing(false)}
                           disabled={nursingLoading}
                           title="更新生命徵象與引流量"
                           aria-label="更新生命徵象與引流量"
-                          className="p-1 -mr-1 rounded-md text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50 shrink-0"
+                          className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50"
                         >
-                          <RefreshCw className={`w-3.5 h-3.5 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
+                          <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
                         </button>
                       </div>
-                    ) : (
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="flex flex-wrap gap-x-5 gap-y-2.5 min-w-0">
-                          {metrics.map(m => (
-                            <div key={m.key} className="flex flex-col min-w-0">
-                              <span
-                                className={`text-[10px] font-bold uppercase tracking-wider leading-none mb-1 ${
-                                  m.tone === 'accent' ? 'text-clay-600' : 'text-natural-400'
-                                }`}
-                              >
-                                {m.label}
-                              </span>
-                              <div className="flex items-baseline gap-1">
-                                <span
-                                  className={`text-[13.5px] font-mono font-bold tabular-nums leading-none ${
-                                    m.tone === 'danger'
-                                      ? 'text-terracotta-600'
-                                      : m.tone === 'accent'
-                                        ? 'text-clay-700'
-                                        : 'text-natural-900'
-                                  }`}
-                                >
-                                  {m.value}
-                                </span>
-                                {m.sub && (
-                                  <span
-                                    className={`text-[10px] leading-none truncate max-w-[110px] ${
-                                      m.tone === 'danger' ? 'text-terracotta-500 font-mono font-bold' : 'text-natural-400'
-                                    }`}
-                                    title={m.sub}
-                                  >
-                                    {m.sub}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-                          ))}
+                    </div>
+
+                    {/* Row 1：固定 5 欄 Vital Signs（BT / HR / RR / BP / SpO2），切換日期或病患絕不跳位 */}
+                    <div className="grid grid-cols-5 gap-2">
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">BT</div>
+                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                          !dayData?.bt ? 'text-natural-200 font-normal' : (btNum >= 38 || btMaxNum >= 38) ? 'text-terracotta-600' : 'text-natural-900'
+                        }`}>
+                          {dayData?.bt ? `${dayData.bt}°` : '—'}
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0 pt-0.5">
-                          {dayData?.vitalTime && (
-                            <span className="text-[10px] font-mono tabular-nums text-natural-300">{dayData.vitalTime}</span>
+                        {btMaxNum >= 38 && (
+                          <div className="text-[9.5px] font-mono font-bold text-terracotta-500 leading-tight truncate">
+                            ↑{dayData?.btMax}°
+                          </div>
+                        )}
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">HR</div>
+                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                          dayData?.hr ? 'text-natural-900' : 'text-natural-200 font-normal'
+                        }`}>
+                          {dayData?.hr || '—'}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">RR</div>
+                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                          dayData?.rr ? 'text-natural-900' : 'text-natural-200 font-normal'
+                        }`}>
+                          {dayData?.rr || '—'}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">BP</div>
+                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                          dayData?.sbp ? 'text-natural-900' : 'text-natural-200 font-normal'
+                        }`}>
+                          {dayData?.sbp ? `${dayData.sbp}${dayData.dbp ? `/${dayData.dbp}` : ''}` : '—'}
+                        </div>
+                      </div>
+
+                      <div className="min-w-0">
+                        <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">SpO2</div>
+                        <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                          !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
+                        }`}>
+                          {dayData?.spo2 ? `${dayData.spo2}%` : '—'}
+                        </div>
+                        {dayData?.o2Device && (
+                          <div className="text-[9.5px] text-natural-400 leading-tight truncate" title={dayData.o2Device}>
+                            {dayData.o2Device}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Row 2：固定 4 欄 Drain / Pain / Urine / Intake(or Stool)，有任一數值時整齊對齊顯示 */}
+                    {hasRow2 && (
+                      <div className="grid grid-cols-4 gap-2 pt-2 border-t border-natural-100/80">
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-1">Drain</div>
+                          <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                            dayData?.drainTotalMl ? 'text-clay-700' : 'text-natural-200 font-normal'
+                          }`}>
+                            {dayData?.drainTotalMl ? `${dayData.drainTotalMl} mL` : '—'}
+                          </div>
+                          {dayData?.drainEntries && dayData.drainEntries.length > 1 && (
+                            <div className="text-[9.5px] font-mono text-natural-400 leading-tight truncate">
+                              {dayData.drainEntries.map(e => e.ml).join('+')}
+                            </div>
                           )}
-                          <button
-                            type="button"
-                            onClick={() => handleRefreshNursing(false)}
-                            disabled={nursingLoading}
-                            title="更新生命徵象與引流量"
-                            aria-label="更新生命徵象與引流量"
-                            className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50"
-                          >
-                            <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
-                          </button>
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">Pain</div>
+                          <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                            dayData?.pain ? 'text-natural-900' : 'text-natural-200 font-normal'
+                          }`}>
+                            {dayData?.pain || '—'}
+                          </div>
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">Urine</div>
+                          <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                            dayData?.urineMl ? 'text-natural-900' : 'text-natural-200 font-normal'
+                          }`}>
+                            {dayData?.urineMl ? `${dayData.urineMl} mL` : '—'}
+                          </div>
+                        </div>
+
+                        <div className="min-w-0">
+                          <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-1">
+                            {dayData?.intakeMl ? 'Intake' : 'Stool'}
+                          </div>
+                          <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
+                            (dayData?.intakeMl || dayData?.stool) ? 'text-natural-900' : 'text-natural-200 font-normal'
+                          }`}>
+                            {dayData?.intakeMl ? `${dayData.intakeMl} mL` : (dayData?.stool || '—')}
+                          </div>
+                          {dayData?.intakeMl && dayData?.stool && (
+                            <div className="text-[9.5px] font-mono text-natural-400 leading-tight truncate">
+                              Stool {dayData.stool}
+                            </div>
+                          )}
                         </div>
                       </div>
                     )}
