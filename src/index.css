@@ -1,10 +1,20 @@
 @import "tailwindcss";
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
+/* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區） */
+@font-face {
+  font-family: "HospitalEUDC";
+  src: url("https://wpb005.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("https://wpb128.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("https://wpb265.tail54a813.ts.net/fonts/hospital-eudc.ttf") format("truetype"),
+       url("http://127.0.0.1:8080/fonts/hospital-eudc.ttf") format("truetype");
+  unicode-range: U+E000-F8FF;
+  font-display: swap;
+}
 
 @theme {
-  --font-sans: "JetBrains Mono", ui-monospace, monospace;
-  --font-serif: "JetBrains Mono", ui-monospace, monospace;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "JetBrains Mono", ui-monospace, "HospitalEUDC", monospace;
+  --font-serif: "JetBrains Mono", ui-monospace, "HospitalEUDC", monospace;
+  --font-mono: "JetBrains Mono", ui-monospace, "HospitalEUDC", monospace;
   
   /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
   --color-natural-50: #faf7f2;
