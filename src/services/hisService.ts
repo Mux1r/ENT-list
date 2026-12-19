@@ -100,19 +100,95 @@ export interface HisPatientDetail {
 }
 
 const STORAGE_KEY = 'ent_his_config';
-const MIGRATED_WPB005_KEY = 'ent_his_migrated_wpb005';
-const LEGACY_URLS = new Set([
+const MIGRATED_CLUSTER_KEY = 'ent_his_migrated_cluster_v1';
+
+export const HIS_CLUSTER_URL = 'https://mux1r.github.io/his-bridge';
+export const HIS_CLUSTER_NODES = [
+  'https://wpb005.tail54a813.ts.net',
   'https://wpb128.tail54a813.ts.net',
   'https://wpb265.tail54a813.ts.net',
-]);
+  'https://wpi018.tail54a813.ts.net',
+];
+const LOCAL_BRIDGE_NODE = 'http://127.0.0.1:8080';
+const SINGLE_NODE_URLS = new Set(HIS_CLUSTER_NODES.map(u => u.toLowerCase()));
 
 export const DEFAULT_HIS_CONFIG: HisConfig = {
-  baseUrl: 'https://wpb005.tail54a813.ts.net',
+  baseUrl: HIS_CLUSTER_URL,
   division: '330',
   doctorCode: '',
   autoSync: false,
   dailyAutoSync: true,
 };
+
+export function isClusterBaseUrl(url: string): boolean {
+  const clean = (url || '').trim().replace(/\/+$/, '').toLowerCase();
+  return !clean || clean === 'auto' || clean === HIS_CLUSTER_URL.toLowerCase();
+}
+
+let cachedActiveNode: { url: string; at: number } | null = null;
+const ACTIVE_NODE_TTL_MS = 3 * 60 * 1000;
+
+function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    if (promises.length === 0) {
+      reject(new Error('沒有可用的院內節點'));
+      return;
+    }
+    let pending = promises.length;
+    let settled = false;
+    let lastErr: unknown = null;
+    for (const p of promises) {
+      p.then(
+        val => {
+          if (!settled) {
+            settled = true;
+            resolve(val);
+          }
+        },
+        err => {
+          lastErr = err;
+          pending -= 1;
+          if (!settled && pending === 0) {
+            reject(lastErr || new Error('全部院內節點皆無法連線'));
+          }
+        }
+      );
+    }
+  });
+}
+
+function shuffledNodes(exclude?: string): string[] {
+  const list = HIS_CLUSTER_NODES.filter(u => u !== exclude);
+  for (let i = list.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  if (LOCAL_BRIDGE_NODE !== exclude) list.unshift(LOCAL_BRIDGE_NODE);
+  return list;
+}
+
+async function probeNode(url: string, timeoutMs = 2500): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${url}/api/auth`, { signal: controller.signal });
+    if (res.ok || res.status === 401) return url;
+    throw new Error(`HTTP ${res.status}`);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export async function resolveHisClusterNode(exclude?: string): Promise<string> {
+  const now = Date.now();
+  if (!exclude && cachedActiveNode && now - cachedActiveNode.at < ACTIVE_NODE_TTL_MS) {
+    return cachedActiveNode.url;
+  }
+  const candidates = shuffledNodes(exclude);
+  const winner = await firstResolved(candidates.map(u => probeNode(u, 2500)));
+  cachedActiveNode = { url: winner, at: Date.now() };
+  return winner;
+}
 
 export function loadHisConfig(): HisConfig {
   try {
@@ -122,12 +198,12 @@ export function loadHisConfig(): HisConfig {
     let baseUrl = typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
       ? parsed.baseUrl.trim().replace(/\/+$/, '')
       : DEFAULT_HIS_CONFIG.baseUrl;
-    if (!localStorage.getItem(MIGRATED_WPB005_KEY)) {
-      if (LEGACY_URLS.has(baseUrl.toLowerCase())) {
-        baseUrl = DEFAULT_HIS_CONFIG.baseUrl;
+    if (!localStorage.getItem(MIGRATED_CLUSTER_KEY)) {
+      if (SINGLE_NODE_URLS.has(baseUrl.toLowerCase())) {
+        baseUrl = HIS_CLUSTER_URL;
         localStorage.setItem(STORAGE_KEY, JSON.stringify({ ...parsed, baseUrl }));
       }
-      localStorage.setItem(MIGRATED_WPB005_KEY, '1');
+      localStorage.setItem(MIGRATED_CLUSTER_KEY, '1');
     }
     return {
       baseUrl,
@@ -143,22 +219,21 @@ export function loadHisConfig(): HisConfig {
 
 export function saveHisConfig(cfg: HisConfig): void {
   try {
+    cachedActiveNode = null;
     localStorage.setItem(STORAGE_KEY, JSON.stringify({
       ...cfg,
-      baseUrl: cfg.baseUrl.trim().replace(/\/+$/, ''),
+      baseUrl: cfg.baseUrl.trim().replace(/\/+$/, '') || HIS_CLUSTER_URL,
     }));
   } catch {
     // ignore storage errors
   }
 }
 
-async function hisFetch<T>(baseUrl: string, path: string, timeoutMs = 15000): Promise<T> {
-  const cleanBase = baseUrl.trim().replace(/\/+$/, '');
-  if (!cleanBase) throw new Error('請先設定醫院 API 網址');
+async function singleHisFetch<T>(nodeUrl: string, path: string, timeoutMs = 15000): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${cleanBase}${path}`, { signal: controller.signal });
+    const res = await fetch(`${nodeUrl}${path}`, { signal: controller.signal });
     const data = await res.json();
     if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
     return data as T;
@@ -168,6 +243,26 @@ async function hisFetch<T>(baseUrl: string, path: string, timeoutMs = 15000): Pr
     throw err;
   } finally {
     clearTimeout(timer);
+  }
+}
+
+async function hisFetch<T>(baseUrl: string, path: string, timeoutMs = 15000): Promise<T> {
+  const cleanBase = baseUrl.trim().replace(/\/+$/, '');
+  if (!isClusterBaseUrl(cleanBase)) {
+    return singleHisFetch<T>(cleanBase, path, timeoutMs);
+  }
+  let node: string;
+  try {
+    node = await resolveHisClusterNode();
+  } catch {
+    throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
+  }
+  try {
+    return await singleHisFetch<T>(node, path, timeoutMs);
+  } catch {
+    cachedActiveNode = null;
+    const fallbackNode = await resolveHisClusterNode(node);
+    return singleHisFetch<T>(fallbackNode, path, timeoutMs);
   }
 }
 
@@ -223,31 +318,50 @@ export async function generateHisBriefing(
   payload: { chartNumber: string; division?: string; promptText: string; extraNotes?: string; userId?: string }
 ): Promise<GmrBriefingResponse> {
   const cleanBase = baseUrl.trim().replace(/\/+$/, '');
-  if (!cleanBase) throw new Error('請先在「匯入 → 醫院系統 → ⚙️」設定院內伺服器網址');
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 180000);
+  const postTo = async (nodeUrl: string): Promise<GmrBriefingResponse> => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 180000);
+    try {
+      const res = await fetch(`${nodeUrl}/api/gmr/briefing`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chart: payload.chartNumber,
+          division: payload.division || '330',
+          promptText: payload.promptText,
+          extraNotes: payload.extraNotes || '',
+          userId: payload.userId || '15300',
+        }),
+        signal: controller.signal,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
+      return data as GmrBriefingResponse;
+    } catch (err: any) {
+      if (err?.name === 'AbortError') throw new Error('GMR 生成逾時，請稍後再試');
+      if (err instanceof TypeError) throw new Error('無法連線至院內伺服器（請確認 Tailscale 已開啟）');
+      throw err;
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  if (!isClusterBaseUrl(cleanBase)) {
+    return postTo(cleanBase);
+  }
+  let node: string;
   try {
-    const res = await fetch(`${cleanBase}/api/gmr/briefing`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chart: payload.chartNumber,
-        division: payload.division || '330',
-        promptText: payload.promptText,
-        extraNotes: payload.extraNotes || '',
-        userId: payload.userId || '15300',
-      }),
-      signal: controller.signal,
-    });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
-    return data as GmrBriefingResponse;
+    node = await resolveHisClusterNode();
+  } catch {
+    throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
+  }
+  try {
+    return await postTo(node);
   } catch (err: any) {
-    if (err?.name === 'AbortError') throw new Error('GMR 生成逾時，請稍後再試');
-    if (err instanceof TypeError) throw new Error('無法連線至院內伺服器（請確認 Tailscale 已開啟）');
-    throw err;
-  } finally {
-    clearTimeout(timer);
+    if (String(err?.message || '').includes('GMR 生成逾時')) throw err;
+    cachedActiveNode = null;
+    const fallbackNode = await resolveHisClusterNode(node);
+    return postTo(fallbackNode);
   }
 }
 

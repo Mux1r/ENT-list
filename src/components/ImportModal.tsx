@@ -336,7 +336,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               {showHisSettings && (
                 <div className="bg-natural-50 border border-natural-200 rounded-xl p-3.5 space-y-2.5 text-xs">
                   <div className="space-y-1">
-                    <label className="font-bold text-natural-600">伺服器網址</label>
+                    <label className="font-bold text-natural-600">伺服器網址（固定入口自動選可用節點）</label>
                     <input
                       type="url"
                       value={hisCfg.baseUrl}
@@ -345,9 +345,12 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         setHisCfg(next);
                         saveHisConfig(next);
                       }}
-                      placeholder="https://wpb005.tail54a813.ts.net"
+                      placeholder="https://mux1r.github.io/his-bridge"
                       className="w-full px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
+                    <p className="text-[11px] text-natural-500">
+                      預設 https://mux1r.github.io/his-bridge 會自動從 wpb005 / wpb128 / wpb265 / wpi018 與本機挑選可用節點
+                    </p>
                   </div>
                   <label className="flex items-center gap-2 font-bold text-natural-700 cursor-pointer">
                     <input
