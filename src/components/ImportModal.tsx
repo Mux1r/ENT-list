@@ -97,7 +97,9 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
       setHisPatients(list);
       setHisSelectedCharts(new Set(list.map(p => p.chartNumber)));
       setHisFullList(!hisCfg.doctorCode);
-      if (list.length === 0) setHisError('該條件下目前無在院病患。');
+      if (list.length === 0 && (!existingChartNumbers || existingChartNumbers.size === 0)) {
+        setHisError('該條件下目前無在院病患。');
+      }
     } catch (err: any) {
       setHisError(err?.message || '載入失敗');
     } finally {
@@ -113,10 +115,14 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
     });
   };
 
+  const canConfirmZeroDischarge = Boolean(
+    hisPatients && hisPatients.length === 0 && hisFullList && (existingChartNumbers?.size ?? 0) > 0
+  );
+
   const handleConfirmHisImport = async () => {
     if (!hisPatients) return;
     const chosen = hisPatients.filter(p => hisSelectedCharts.has(p.chartNumber));
-    if (chosen.length === 0) return;
+    if (chosen.length === 0 && !canConfirmZeroDischarge) return;
 
     setHisLoading(true);
     setHisError('');
@@ -387,6 +393,23 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                 </p>
               )}
 
+              {hisPatients && hisPatients.length === 0 && (existingChartNumbers?.size ?? 0) > 0 && (
+                <div className="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-3 space-y-2.5 text-xs text-natural-700">
+                  <p className="font-semibold text-amber-800">
+                    該條件下目前無在院病患（0 位）。若原本的病患皆已出院，勾選下方選項即可將未在清單者轉為出院。
+                  </p>
+                  <label className="flex items-center gap-1.5 cursor-pointer font-medium">
+                    <input
+                      type="checkbox"
+                      checked={hisFullList}
+                      onChange={(e) => setHisFullList(e.target.checked)}
+                      className="accent-sage-600 shrink-0"
+                    />
+                    <span>未在清單者轉出院（自動帶入今日出院日）</span>
+                  </label>
+                </div>
+              )}
+
               {hisPatients && hisPatients.length > 0 && (
                 <div className="space-y-3">
                   <div className="border border-natural-200 rounded-xl overflow-hidden">
@@ -554,14 +577,14 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
           {importMode === 'his' && (
             <div className="flex items-center gap-2.5 min-w-0">
               {hisProgress && <span className="text-xs text-sage-700 font-medium truncate">{hisProgress}</span>}
-              {hisPatients && hisSelectedCharts.size > 0 && (
+              {hisPatients && (hisSelectedCharts.size > 0 || canConfirmZeroDischarge) && (
                 <button
                   onClick={handleConfirmHisImport}
                   disabled={hisLoading}
                   className="shrink-0 flex items-center gap-1.5 bg-sage-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider shadow-xs hover:bg-sage-600 transition-all disabled:opacity-60"
                 >
                   {hisLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                  確認匯入 {hisSelectedCharts.size} 位
+                  {hisSelectedCharts.size > 0 ? `確認匯入 ${hisSelectedCharts.size} 位` : '同步轉出院（0 位在院）'}
                 </button>
               )}
             </div>

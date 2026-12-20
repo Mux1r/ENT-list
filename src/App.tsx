@@ -261,14 +261,21 @@ export default function App() {
   const stillHere = (p: Patient) => p.status !== 'Discharged' || justDischarged.has(p.id);
 
   const filteredPatients = patients.filter(p => {
-    if (showDischarged) return p.status === 'Discharged';
-    return stillHere(p) && (
-      p.name.includes(searchTerm) ||
-      p.bedNumber.includes(searchTerm) ||
-      p.chartNumber.includes(searchTerm)
-    );
+    const q = searchTerm.trim().toLowerCase();
+    const matchSearch = !q ||
+      p.name.toLowerCase().includes(q) ||
+      p.bedNumber.toLowerCase().includes(q) ||
+      p.chartNumber.toLowerCase().includes(q) ||
+      (p.diagnosis || '').toLowerCase().includes(q);
+    if (showDischarged) return p.status === 'Discharged' && matchSearch;
+    return stillHere(p) && matchSearch;
   });
   const sortedPatients = [...filteredPatients].sort((a, b) => {
+    if (showDischarged) {
+      const da = a.dischargeDate || a.admissionDate || '';
+      const db = b.dischargeDate || b.admissionDate || '';
+      return db.localeCompare(da) || byBed(a, b);
+    }
     const v = sortBy === 'bed' ? byBed(a, b)
       : sortBy === 'admission' ? (a.admissionDate || '').localeCompare(b.admissionDate || '') || byBed(a, b)
       : ((STATUS_ORDER[a.status] ?? 9) - (STATUS_ORDER[b.status] ?? 9)) || byBed(a, b);
@@ -349,11 +356,17 @@ export default function App() {
       setUndoStatus({ id: patient.id, name: patient.name, prev: patient.status });
       setJustDischarged(s => new Set(s).add(patient.id));
     }
-    // 不再準備出院了，原本排的出院日就沒意義，一起清掉
+    // 不再準備出院了，原本排的出院日就沒意義，一起清掉；轉為已出院若尚無出院日則自動帶入今日
     const clearDate = patient.dischargeDate && status !== 'Discharge Pending' && status !== 'Discharged';
+    const autoDischargeDate = status === 'Discharged' && !patient.dischargeDate ? format(new Date(), 'yyyy-MM-dd') : '';
     if (isDevUser) {
       updateDevPatients(prev =>
-        prev.map(p => (p.id === patient.id ? { ...p, status, ...(clearDate ? { dischargeDate: '' } : {}) } : p))
+        prev.map(p => (p.id === patient.id ? {
+          ...p,
+          status,
+          ...(clearDate ? { dischargeDate: '' } : {}),
+          ...(autoDischargeDate ? { dischargeDate: autoDischargeDate } : {}),
+        } : p))
       );
       return;
     }
@@ -361,6 +374,7 @@ export default function App() {
       await updateDoc(doc(db, 'patients', patient.id), {
         status,
         ...(clearDate ? { dischargeDate: '' } : {}),
+        ...(autoDischargeDate ? { dischargeDate: autoDischargeDate } : {}),
         updatedAt: serverTimestamp(),
       });
     } catch (error) {
@@ -622,6 +636,7 @@ export default function App() {
           importedIds.push(id);
           return { ...patient, id };
         });
+        const todayStr = format(new Date(), 'yyyy-MM-dd');
         const dischargeIds = new Set(toDischarge.map(p => p.id));
         const moveMap = new Map<string, string>(toMove.map(m => [m.patient.id, m.bedNumber] as const));
         const updateMap = new Map<string, Patient>(toUpdateExisting.map(p => [p.id, p] as const));
@@ -631,7 +646,7 @@ export default function App() {
             const base = updateMap.get(p.id) || p;
             return {
               ...base,
-              ...(dischargeIds.has(p.id) ? { status: 'Discharged' as const } : {}),
+              ...(dischargeIds.has(p.id) ? { status: 'Discharged' as const, dischargeDate: base.dischargeDate || todayStr } : {}),
               ...(moveMap.has(p.id) ? { bedNumber: moveMap.get(p.id)! } : {}),
             };
           }),
@@ -674,8 +689,13 @@ export default function App() {
         });
         savePatientSyncMeta(p.id, { hisSyncedAt: new Date().toISOString() });
       });
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
       toDischarge.forEach(p =>
-        batch.update(doc(db, 'patients', p.id), { status: 'Discharged', updatedAt: serverTimestamp() })
+        batch.update(doc(db, 'patients', p.id), {
+          status: 'Discharged',
+          dischargeDate: p.dischargeDate || todayStr,
+          updatedAt: serverTimestamp(),
+        })
       );
       toMove.forEach(m => {
         if (!updatedExistingIds.has(m.patient.id)) {
