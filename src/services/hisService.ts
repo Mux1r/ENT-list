@@ -398,6 +398,51 @@ export function extractBriefingMarkdown(raw: string): string {
   return i > 0 ? body.slice(i).trimStart() : body;
 }
 
+export function extractBriefingImportJson(raw: string): Record<string, any> | null {
+  const trimmed = (raw || '').trim();
+  if (!trimmed) return null;
+  const sentinelIdx = trimmed.indexOf('===IMPORT-JSON===');
+  if (sentinelIdx < 0) return null;
+  let jsonPart = trimmed.slice(sentinelIdx + '===IMPORT-JSON==='.length).trim();
+  jsonPart = jsonPart.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+  const start = jsonPart.indexOf('{');
+  const end = jsonPart.lastIndexOf('}');
+  if (start < 0 || end <= start) return null;
+  try {
+    const parsed = JSON.parse(jsonPart.slice(start, end + 1));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+export function extractBriefingDiagnosis(raw: string): string {
+  const parsed = extractBriefingImportJson(raw);
+  if (!parsed || typeof parsed.diagnosis !== 'string') return '';
+  return parsed.diagnosis.replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+}
+
+export function applyAiDiagnosisToPatient(
+  currentDiagnosis?: string,
+  currentProblems?: string[],
+  aiDiagnosis?: string
+): string {
+  const cleanAi = (aiDiagnosis || '').replace(/[\r\n]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  const { all } = splitDiagnosisProblems(currentDiagnosis, currentProblems);
+  if (!cleanAi) return all.length > 0 ? all.join('；') : (currentDiagnosis || '').trim();
+
+  const norm = (s: string) => s.toLowerCase().replace(/[\s,;；，.]+/g, '');
+  const seen = new Set<string>([norm(cleanAi)]);
+  const merged = [cleanAi];
+  for (const item of all) {
+    const k = norm(item);
+    if (!k || seen.has(k)) continue;
+    seen.add(k);
+    merged.push(item);
+  }
+  return merged.join('；');
+}
+
 /**
  * 計算病患臨床資料（診斷/問題清單/手術/用藥/檢驗/檢查）的穩定指紋，
  * 用於每日 07:00 自動更新時判斷是否有新資料；無變動則跳過重跑 GMR 交班。
@@ -437,6 +482,7 @@ export interface PatientSyncMeta {
   hisSyncedAt?: string;
   briefingUpdatedAt?: string;
   briefingDataHash?: string;
+  aiDiagnosis?: string;
   nursing?: HisNursingData;
 }
 
@@ -489,15 +535,24 @@ export function hisInpatientToPatient(hp: HisInpatient): Patient {
  * 將醫院系統抓回的詳情智慧合併進既有 Patient，
  * 保留使用者手動新增的用藥/檢驗/檢查與所有查房待辦 (dailyChecks) / 交班報告 (briefing)。
  */
-export function mergeHisDetailIntoPatient(patient: Patient, detail: HisPatientDetail): Patient {
-  // 1. 診斷：問題清單有內容時以「；」存入 diagnosis（UI 主診斷只顯示第 1 項，其餘放問題按鈕）
+export function mergeHisDetailIntoPatient(
+  patient: Patient,
+  detail: HisPatientDetail,
+  opts?: { aiDiagnosis?: string }
+): Patient {
+  // 1. 診斷：問題清單有內容時以「；」存入 diagnosis（UI 主診斷只顯示第 1 項，其餘放問題按鈕）；
+  //    若已有 AI 維護的精簡主診斷，保留其為第 1 項，後方維持最新 HIS 問題清單。
+  const savedAiDx = (opts?.aiDiagnosis ?? (typeof localStorage !== 'undefined' ? loadPatientSyncMeta(patient.id).aiDiagnosis : '') ?? '').trim();
   const hasIncomingDx = (Array.isArray(detail.problems) && detail.problems.length > 0) || Boolean(detail.diagnosis?.trim());
   const split = hasIncomingDx
     ? splitDiagnosisProblems(detail.diagnosis, detail.problems)
     : splitDiagnosisProblems(patient.diagnosis, patient.problems);
-  const diagnosis = hasIncomingDx
+  const rawHisDx = hasIncomingDx
     ? (split.all.length > 0 ? split.all.join('；') : (split.primary || patient.diagnosis))
     : patient.diagnosis;
+  const diagnosis = savedAiDx
+    ? applyAiDiagnosisToPatient(rawHisDx, split.all, savedAiDx)
+    : rawHisDx;
 
   // 1b. 手術紀錄（OR系統）：有抓到時更新，否則保留原本資料
   const opDate = detail.opDate?.trim() ? detail.opDate.trim() : patient.opDate;

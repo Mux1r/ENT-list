@@ -35,6 +35,8 @@ import {
   HisNursingData,
   splitDiagnosisProblems,
   extractBriefingMarkdown,
+  extractBriefingDiagnosis,
+  applyAiDiagnosisToPatient,
   computeClinicalDataHash,
   loadPatientSyncMeta,
   savePatientSyncMeta,
@@ -254,17 +256,24 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         promptText: BRIEFING_PROMPT,
       });
       const md = extractBriefingMarkdown(res.output || '');
+      const aiDx = extractBriefingDiagnosis(res.output || '');
       if (!md) {
         setBriefingInlineError('GMR 回傳空白內容，請稍後再試。');
       } else {
-        savePatientSyncMeta(patient.id, {
-          briefingUpdatedAt: new Date().toISOString(),
-          briefingDataHash: computeClinicalDataHash(patient),
-        });
-        onUpdate({
+        const nextDiagnosis = aiDx
+          ? applyAiDiagnosisToPatient(patient.diagnosis, patient.problems, aiDx)
+          : patient.diagnosis;
+        const nextPatient = {
           ...patient,
           briefing: md,
+          ...(aiDx ? { diagnosis: nextDiagnosis } : {}),
+        };
+        savePatientSyncMeta(patient.id, {
+          briefingUpdatedAt: new Date().toISOString(),
+          briefingDataHash: computeClinicalDataHash(nextPatient),
+          ...(aiDx ? { aiDiagnosis: aiDx } : {}),
         });
+        onUpdate(nextPatient);
       }
     } catch (err: any) {
       setBriefingInlineError(err?.message || 'GMR 更新失敗，請確認 Tailscale 與院內伺服器狀態');
@@ -485,9 +494,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     // 每次查房本就該覆蓋昨天的報告，故不納入 CONFLICT_FIELDS
     if (briefing) {
       merged.briefing = briefing;
+      const importedAiDx = typeof parsed.diagnosis === 'string' ? parsed.diagnosis.trim() : '';
       savePatientSyncMeta(patient.id, {
         briefingUpdatedAt: new Date().toISOString(),
         briefingDataHash: computeClinicalDataHash(merged),
+        ...(importedAiDx ? { aiDiagnosis: importedAiDx } : {}),
       });
     }
 

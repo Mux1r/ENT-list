@@ -1,6 +1,13 @@
 // 執行：npx tsx src/services/hisService.check.ts
 import assert from 'node:assert/strict';
-import { mergeHisDetailIntoPatient, computeClinicalDataHash, splitDiagnosisProblems, HisPatientDetail } from './hisService';
+import {
+  mergeHisDetailIntoPatient,
+  computeClinicalDataHash,
+  splitDiagnosisProblems,
+  extractBriefingDiagnosis,
+  applyAiDiagnosisToPatient,
+  HisPatientDetail,
+} from './hisService';
 import { Patient } from '../types';
 
 const basePatient: Patient = {
@@ -83,5 +90,32 @@ const h3 = computeClinicalDataHash({
   labTests: [...merged.labTests, { id: 'l-new', name: 'CRP', orderedDate: '2026-12-11', value: '5.2', status: 'resulted' }],
 });
 assert.notEqual(h1, h3);
+
+// AI 精簡診斷擷取與合併（保留原 HIS 問題清單並避免 HIS 同步覆蓋）
+const sampleGmrOutput = `## 交班
+- 無特殊變化
+
+===IMPORT-JSON===
+\`\`\`json
+{
+  "diagnosis": "Lt peritonsillar abscess",
+  "status": "Stable"
+}
+\`\`\`
+`;
+assert.equal(extractBriefingDiagnosis(sampleGmrOutput), 'Lt peritonsillar abscess');
+assert.equal(extractBriefingDiagnosis('## 交班\n- 無 JSON'), '');
+
+const combinedDx = applyAiDiagnosisToPatient(
+  'Hypertension；Peritonsillar abscess；DM',
+  undefined,
+  'Lt peritonsillar abscess'
+);
+assert.equal(combinedDx, 'Lt peritonsillar abscess；Hypertension；Peritonsillar abscess；DM');
+assert.equal(splitDiagnosisProblems(combinedDx).primary, 'Lt peritonsillar abscess');
+
+const mergedWithAi = mergeHisDetailIntoPatient(basePatient, detail, { aiDiagnosis: 'Lt peritonsillar abscess' });
+assert.equal(mergedWithAi.diagnosis, 'Lt peritonsillar abscess；Acute tonsillitis；Peritonsillar abscess');
+assert.equal(splitDiagnosisProblems(mergedWithAi.diagnosis).primary, 'Lt peritonsillar abscess');
 
 console.log('hisService ok');
