@@ -66,6 +66,11 @@ npx tsx src/components/Markdown.check.tsx
 
 Tailwind v4，`@theme` 色票定義在 [index.css](src/index.css)：莫蘭迪色系 `natural-*`（灰褐，主色）、`sage-*`、`terracotta-*`。用這些 token，不要用 Tailwind 預設的 `gray-*` / `red-*`。等寬字型 JetBrains Mono。
 
+### 院內造字字型（`HospitalEUDC`）統一規範
+- 本專案與 `his-bridge`、`tung-dr-helper`、`DS` 共用同一套院內造字字型（`his-bridge/fonts/hospital-eudc.ttf`，由各院內 HIS Bridge 節點透過 `/fonts/hospital-eudc.ttf` 提供）。
+- [index.css](src/index.css) 的 `@font-face` 固定使用 `font-family: "HospitalEUDC"; unicode-range: U+E000-F8FF; font-display: swap;`，並依序提供 `wpb005`、`wpb128`、`wpb265`、`wpi018` 與 `127.0.0.1:8080` 備援。
+- `--font-sans`、`--font-serif`、`--font-mono` 以及任何新增的 `font-family` 一律將 `"HospitalEUDC"` 放在**第一順位**，不可排在 `"JetBrains Mono"` 或系統字型之後，避免系統字型搶先渲染 `U+E000–U+F8FF` 造成破字或不一致。
+
 ## 慣例
 
 - 刻意的簡化用 `ponytail:` 註解標記，並寫明升級路徑（例：`types.ts` 的單場刀 `opDate` → 之後要多場再改 `operations[]`）。看到這種註解代表是有意識的取捨，不是漏寫。

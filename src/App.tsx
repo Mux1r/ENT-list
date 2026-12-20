@@ -108,6 +108,7 @@ export default function App() {
   const [isEditMode, setIsEditMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [showDischarged, setShowDischarged] = useState(false);
+  const [openDischargeMonths, setOpenDischargeMonths] = useState<Set<string> | null>(null);
   const [showPatientSwitcher, setShowPatientSwitcher] = useState(false);
   const [sortBy, setSortBy] = useState<'bed' | 'status' | 'admission'>('bed');
   const [sortAsc, setSortAsc] = useState(true);
@@ -1203,8 +1204,8 @@ export default function App() {
                 exit={{ opacity: 0, y: -10 }}
                 className="max-w-4xl mx-auto min-h-full sm:min-h-0 flex flex-col"
               >
-                {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開 */}
-                {showSort && (
+                {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開（出院清單固定依出院月份由新到舊） */}
+                {showSort && !showDischarged && (
                   <div className="flex items-center gap-1 px-3 sm:px-1 py-2 border-b border-natural-100 sm:border-b-0">
                     {([['bed', '床號排序', <Hash key="i" className="w-4 h-4" />],
                        ['status', '狀態排序', <Activity key="i" className="w-4 h-4" />],
@@ -1235,6 +1236,101 @@ export default function App() {
                     <Users className="w-10 h-10 text-natural-200 mx-auto mb-3" />
                     <p className="text-natural-400 font-bold uppercase tracking-widest text-xs">尚無病患資料</p>
                   </div>
+                ) : showDischarged ? (
+                  (() => {
+                    const groups: { key: string; label: string; items: Patient[] }[] = [];
+                    const groupMap = new Map<string, { key: string; label: string; items: Patient[] }>();
+                    for (const p of sortedPatients) {
+                      const ym = (p.dischargeDate || '').slice(0, 7);
+                      const key = /^\d{4}-\d{2}$/.test(ym) ? ym : 'unknown';
+                      let g = groupMap.get(key);
+                      if (!g) {
+                        const label = key === 'unknown'
+                          ? '未填出院日'
+                          : `${key.slice(0, 4)} 年 ${Number(key.slice(5, 7))} 月`;
+                        g = { key, label, items: [] };
+                        groupMap.set(key, g);
+                        groups.push(g);
+                      }
+                      g.items.push(p);
+                    }
+                    const defaultOpenKey = groups[0]?.key || '';
+                    const forceExpandAll = searchTerm.trim().length > 0;
+                    const isMonthOpen = (key: string) =>
+                      forceExpandAll
+                        ? true
+                        : openDischargeMonths !== null
+                          ? openDischargeMonths.has(key)
+                          : key === defaultOpenKey;
+                    const toggleMonth = (key: string) => {
+                      setOpenDischargeMonths(prev => {
+                        const next = new Set(prev ?? (defaultOpenKey ? [defaultOpenKey] : []));
+                        next.has(key) ? next.delete(key) : next.add(key);
+                        return next;
+                      });
+                    };
+
+                    return (
+                      <div className="bg-white flex-1 sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden">
+                        {groups.map((g, gi) => {
+                          const open = isMonthOpen(g.key);
+                          return (
+                            <div key={g.key} className={gi > 0 ? 'border-t border-natural-200/80' : ''}>
+                              <button
+                                type="button"
+                                onClick={() => toggleMonth(g.key)}
+                                className="w-full flex items-center justify-between px-4 sm:px-6 py-2.5 bg-natural-50/70 hover:bg-natural-100/70 transition-colors text-left"
+                              >
+                                <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-natural-600">
+                                  {open ? <ChevronDown className="w-3.5 h-3.5 text-natural-400" /> : <ChevronRight className="w-3.5 h-3.5 text-natural-400" />}
+                                  <span>{g.label}</span>
+                                </span>
+                                <span className="text-[11px] font-mono text-natural-400 tabular-nums">{g.items.length} 位</span>
+                              </button>
+                              {open && (
+                                <div className="divide-y divide-natural-100">
+                                  {g.items.map(patient => {
+                                    const isSelected = selectedIds.has(patient.id);
+                                    const dDate = patient.dischargeDate ? patient.dischargeDate.slice(5).replace('-', '/') : '—';
+                                    const primaryDx = splitDiagnosisProblems(patient.diagnosis, patient.problems).primary || '—';
+                                    return (
+                                      <div
+                                        key={patient.id}
+                                        onClick={() => (isEditMode ? toggleSelect(patient.id) : setSelectedPatientId(patient.id))}
+                                        className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 cursor-pointer transition-colors ${
+                                          isEditMode && isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50/70'
+                                        }`}
+                                      >
+                                        {isEditMode && (
+                                          <div className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                            isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
+                                          }`}>
+                                            {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                                          </div>
+                                        )}
+                                        <span className="w-11 shrink-0 font-mono text-xs text-natural-400 tabular-nums">
+                                          {dDate}
+                                        </span>
+                                        <span className={`text-sm font-bold shrink-0 truncate max-w-[5.5rem] ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
+                                          {patient.name}
+                                        </span>
+                                        <span className="font-mono text-xs text-natural-400 shrink-0 tabular-nums">
+                                          {patient.chartNumber || '—'}
+                                        </span>
+                                        <span className="text-xs text-natural-500 truncate flex-1 min-w-0">
+                                          {primaryDx}
+                                        </span>
+                                      </div>
+                                    );
+                                  })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })()
                 ) : (
                   <div className="bg-white flex-1 sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden">
                     {sortedPatients.map((patient, i) => {
