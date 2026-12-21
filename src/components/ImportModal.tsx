@@ -460,7 +460,17 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                               <td className="px-2 py-2 font-mono text-natural-500">{row.chartNumber}</td>
                               <td className="px-2 py-2">{row.gender === 'Female' ? '女' : '男'} {row.age}</td>
                               <td className="px-2 py-2 font-mono text-natural-500">{row.admissionDate}</td>
-                              <td className="px-2 py-2 text-natural-600">{row.doctorName || row.doctorCode}</td>
+                              <td className="px-2 py-2 text-natural-600">
+                                {row.doctorName || row.doctorCode}
+                                {row.isSecondary && (
+                                  <span
+                                    title={row.secondaryDoctorNames?.length ? `後線主治：${row.secondaryDoctorNames.join('、')}` : '後線主治'}
+                                    className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"
+                                  >
+                                    後線{row.secondaryDoctorNames?.length ? ` ${row.secondaryDoctorNames[0]}` : ''}
+                                  </span>
+                                )}
+                              </td>
                             </tr>
                           ))}
                         </tbody>

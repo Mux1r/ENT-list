@@ -31,6 +31,9 @@ export interface HisInpatient {
   admissionDate: string;
   doctorCode: string;
   doctorName: string;
+  secondaryDoctorCodes?: string[];
+  secondaryDoctorNames?: string[];
+  isSecondary?: boolean;
   division: string;
   fallbackDiagnosis: string;
   problems?: string[];
