@@ -26,6 +26,7 @@ import {
   Loader2,
   ListChecks,
   RefreshCw,
+  MoreHorizontal,
 } from 'lucide-react';
 import { Medication, LabTest, Examination } from '../types';
 import {
@@ -40,6 +41,8 @@ import {
   computeClinicalDataHash,
   loadPatientSyncMeta,
   savePatientSyncMeta,
+  normalizeLabName,
+  normalizeLabCategory,
 } from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
@@ -663,6 +666,141 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     if (!window.confirm(`刪除檢查「${name}」？`)) return;
     onUpdate({ ...patient, examinations: (patient.examinations || []).filter(e => e.id !== id) });
   };
+
+  // 檢驗／檢查 單點高光 + 浮動選單（長按保留原生選字，桌面亦支援右鍵）
+  type PopoverAnchor = { top: number; bottom: number; left: number; width: number };
+  const [activeLabMenu, setActiveLabMenu] = useState<{
+    lab: LabTest;
+    displayName: string;
+    cat: string;
+    date: string;
+    catItems: LabTest[];
+    anchor: PopoverAnchor;
+  } | null>(null);
+  const [activeExamMenu, setActiveExamMenu] = useState<{
+    exam: Examination;
+    anchor: PopoverAnchor;
+  } | null>(null);
+  const [actionToast, setActionToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+  const examFindingRefs = useRef<Record<string, HTMLParagraphElement | null>>({});
+
+  useEffect(() => {
+    setActiveLabMenu(null);
+    setActiveExamMenu(null);
+  }, [patient.id, activeTab]);
+
+  useEffect(() => {
+    if (!activeLabMenu && !activeExamMenu) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setActiveLabMenu(null);
+        setActiveExamMenu(null);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [activeLabMenu, activeExamMenu]);
+
+  const showActionToast = (msg: string) => {
+    setActionToast(msg);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setActionToast(null), 1600);
+  };
+
+  const copyWithToast = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      document.body.removeChild(ta);
+    }
+    setActiveLabMenu(null);
+    setActiveExamMenu(null);
+    showActionToast(label);
+  };
+
+  const hasTextSelection = () => {
+    try {
+      return Boolean(window.getSelection()?.toString().trim());
+    } catch {
+      return false;
+    }
+  };
+
+  const getAnchorFromEl = (el: HTMLElement): PopoverAnchor => {
+    const r = el.getBoundingClientRect();
+    return { top: r.top, bottom: r.bottom, left: r.left, width: r.width };
+  };
+
+  const getPopoverStyle = (anchor: PopoverAnchor, estWidth = 264, estHeight = 148): React.CSSProperties => {
+    const vw = typeof window !== 'undefined' ? window.innerWidth : 390;
+    const vh = typeof window !== 'undefined' ? window.innerHeight : 844;
+    const pad = 12;
+    const w = Math.min(estWidth, vw - pad * 2);
+    const centerX = anchor.left + anchor.width / 2;
+    const left = Math.max(pad, Math.min(centerX - w / 2, vw - w - pad));
+    const spaceBelow = vh - anchor.bottom - pad;
+    const top = spaceBelow >= estHeight
+      ? anchor.bottom + 8
+      : Math.max(pad, anchor.top - estHeight - 8);
+    return { top, left, width: w };
+  };
+
+  const formatSingleLabText = (lab: LabTest, displayName: string) => {
+    const dt = lab.orderedDate.length >= 10 ? lab.orderedDate.slice(5).replace('-', '/') : lab.orderedDate;
+    const val = lab.status === 'pending' ? 'pending' : (lab.value || '—');
+    const unit = lab.unit ? ` ${lab.unit}` : '';
+    const ref = lab.referenceRange ? ` (ref ${lab.referenceRange})` : '';
+    return `${dt} ${displayName}: ${val}${unit}${ref}`;
+  };
+
+  const formatDayLabsText = (date: string) => {
+    const dt = date.length >= 10 ? date.slice(5).replace('-', '/') : date;
+    const items = (patient.labTests || []).filter(l => l.orderedDate === date);
+    const parts = items.map(l => {
+      const nm = normalizeLabName(l.name);
+      const v = l.status === 'pending' ? 'pending' : (l.value || '—');
+      return `${nm} ${v}`;
+    });
+    return `${dt}: ${parts.join(', ')}`;
+  };
+
+  const formatCategoryLabsText = (cat: string, catItems: LabTest[]) => {
+    const dates = [...new Set(catItems.map(l => l.orderedDate))].sort();
+    const lines = dates.map(d => {
+      const dt = d.length >= 10 ? d.slice(5).replace('-', '/') : d;
+      const row = catItems
+        .filter(l => l.orderedDate === d)
+        .map(l => `${normalizeLabName(l.name)} ${l.status === 'pending' ? 'pending' : (l.value || '—')}`);
+      return `${dt}: ${row.join(', ')}`;
+    });
+    return `【${cat}】\n${lines.join('\n')}`;
+  };
+
+  const selectExamFinding = (examId: string) => {
+    setActiveExamMenu(null);
+    window.requestAnimationFrame(() => {
+      const el = examFindingRefs.current[examId];
+      if (!el) return;
+      try {
+        const sel = window.getSelection();
+        if (!sel) return;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        sel.removeAllRanges();
+        sel.addRange(range);
+      } catch {
+        // ignore selection error
+      }
+    });
+  };
   // ───────────────────────────────────────────────────────────────
 
   const tabCardClass = `bg-white overflow-hidden transition-colors duration-200 ${
@@ -670,31 +808,33 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   }`;
 
   // 各分頁第一列：編輯開關 · 日期 · 新增（圖示）。固定 h-8 防切換跳動
-  const tabBar = (onAdd: (() => void) | null, dayCount?: (day: string) => number, rightSlot?: React.ReactNode, extraEditAction?: React.ReactNode) => {
+  const tabBar = (onAdd: (() => void) | null, dayCount?: (day: string) => number, rightSlot?: React.ReactNode, extraEditAction?: React.ReactNode, hideEditToggle = false) => {
     const week = Array.from({ length: 7 }, (_, i) => format(addDays(weekStart, i), 'yyyy-MM-dd'));
     return (
       <>
         {/* 左右兩側固定寬度且按鈕固定 h-8，切換編輯模式零高度跳動 */}
-        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData ? 'bg-sage-50/60' : 'bg-white'}`}>
+        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData && !hideEditToggle ? 'bg-sage-50/60' : 'bg-white'}`}>
           <div className="w-16 shrink-0 flex items-center">
-            <button
-              onClick={() => setEditData(v => !v)}
-              title={editData ? '完成編輯' : '編輯'}
-              className={`h-8 flex items-center justify-center gap-1 rounded-lg transition-all duration-200 whitespace-nowrap ${
-                editData
-                  ? 'bg-sage-500 hover:bg-sage-600 text-white px-2.5 text-xs font-bold shadow-xs'
-                  : 'w-8 text-natural-400 hover:text-sage-600 hover:bg-sage-50'
-              }`}
-            >
-              {editData ? (
-                <>
-                  <CheckIcon className="w-3.5 h-3.5 shrink-0" />
-                  完成
-                </>
-              ) : (
-                <Edit3 className="w-4 h-4 shrink-0" />
-              )}
-            </button>
+            {!hideEditToggle && (
+              <button
+                onClick={() => setEditData(v => !v)}
+                title={editData ? '完成編輯' : '編輯'}
+                className={`h-8 flex items-center justify-center gap-1 rounded-lg transition-all duration-200 whitespace-nowrap ${
+                  editData
+                    ? 'bg-sage-500 hover:bg-sage-600 text-white px-2.5 text-xs font-bold shadow-xs'
+                    : 'w-8 text-natural-400 hover:text-sage-600 hover:bg-sage-50'
+                }`}
+              >
+                {editData ? (
+                  <>
+                    <CheckIcon className="w-3.5 h-3.5 shrink-0" />
+                    完成
+                  </>
+                ) : (
+                  <Edit3 className="w-4 h-4 shrink-0" />
+                )}
+              </button>
+            )}
           </div>
           <div className="flex-1 flex items-center justify-center gap-0.5 min-w-0">
             {/* 前後一天：最常用的動作，不必展開週曆 */}
@@ -1477,7 +1617,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         {/* ── 檢驗 ── */}
         {activeTab === 'lab' && (
           <div className={tabCardClass}>
-            {tabBar(openAddLab, day => (patient.labTests || []).filter(l => (l.resultDate || l.orderedDate) === day).length)}
+            {tabBar(openAddLab, day => (patient.labTests || []).filter(l => (l.resultDate || l.orderedDate) === day).length, undefined, undefined, true)}
             <div className="px-4 sm:px-6 pb-5 pt-2">
                   {(() => {
                     const labs = patient.labTests || [];
@@ -1498,36 +1638,47 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                         )}
                         {displayed.length === 0 && <p className="text-xs text-natural-300 italic py-2">{showPendingOnly ? '無待報告項目' : '尚無檢驗紀錄'}</p>}
                         {displayed.length > 0 && (() => {
-                          // 匯入的 category 可能不在 LAB_CATEGORIES（如 AI 給了 RFT/LFT），
-                          // 未知分類一律歸入「其他」，否則會整筆從畫面上消失
-                          const catOf = (l: LabTest) =>
-                            LAB_CATEGORIES.includes(l.category as typeof LAB_CATEGORIES[number]) ? l.category! : '其他';
+                          // 同項目（跨不同檢驗碼或機台寫法）透過 normalizeLabName 自動合併至同一欄，
+                          // 每筆資料仍保留各自的 referenceRange 與 abnormalDir 供判讀與彈窗檢視
+                          const normNameOf = (l: LabTest) => normalizeLabName(l.name) || l.name;
+                          const catOf = (l: LabTest) => normalizeLabCategory(normNameOf(l), l.category);
                           const grouped = LAB_CATEGORIES
                             .map(cat => {
                               const catItems = displayed.filter(l => catOf(l) === cat);
                               if (!catItems.length) return null;
-                              const testNames = [...new Set(catItems.map(l => l.name))];
+                              const testNames = [...new Set(catItems.map(l => normNameOf(l)))];
                               const dates = [...new Set(catItems.map(l => l.orderedDate))].sort();
                               const lookup = new Map<string, Map<string, LabTest>>();
                               for (const lab of catItems) {
+                                const nm = normNameOf(lab);
                                 if (!lookup.has(lab.orderedDate)) lookup.set(lab.orderedDate, new Map());
-                                lookup.get(lab.orderedDate)!.set(lab.name, lab);
+                                lookup.get(lab.orderedDate)!.set(nm, lab);
                               }
-                              return { cat, testNames, dates, lookup };
+                              return { cat, catItems, testNames, dates, lookup };
                             })
-                            .filter(Boolean) as { cat: string; testNames: string[]; dates: string[]; lookup: Map<string, Map<string, LabTest>> }[];
+                            .filter(Boolean) as { cat: string; catItems: LabTest[]; testNames: string[]; dates: string[]; lookup: Map<string, Map<string, LabTest>> }[];
 
+                          // 高低值僅以顏色呈現（不加箭頭）
                           const valColor = (lab: LabTest) =>
                             lab.abnormalDir === 'H' ? 'text-terracotta-600 font-bold' :
                             lab.abnormalDir === 'L' ? 'text-clinical-600 font-bold' :
                             lab.isAbnormal ? 'text-terracotta-600 font-bold' :
                             'text-natural-800 font-medium';
 
+                          const openLabMenu = (lab: LabTest, displayName: string, cat: string, date: string, catItems: LabTest[], el: HTMLElement) => {
+                            if (activeLabMenu?.lab.id === lab.id) {
+                              setActiveLabMenu(null);
+                              return;
+                            }
+                            setActiveExamMenu(null);
+                            setActiveLabMenu({ lab, displayName, cat, date, catItems, anchor: getAnchorFromEl(el) });
+                          };
+
                           return (
                             <div className="space-y-4">
-                              {grouped.map(({ cat, testNames, dates, lookup }) => (
+                              {grouped.map(({ cat, catItems, testNames, dates, lookup }) => (
                                 <div key={cat} className="overflow-x-auto">
-                                  <table className="text-xs border-collapse">
+                                  <table className="text-xs border-collapse select-text">
                                     <thead>
                                       <tr className="border-b border-natural-200">
                                         <td className="py-1.5 pr-6 text-[9px] font-bold text-natural-400 uppercase tracking-widest whitespace-nowrap">{cat}</td>
@@ -1546,26 +1697,40 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                                           </td>
                                           {testNames.map(name => {
                                             const lab = lookup.get(date)?.get(name);
+                                            const isSelected = Boolean(lab && activeLabMenu?.lab.id === lab.id);
                                             return (
-                                              <td key={name} className="py-1.5 px-3">
+                                              <td key={name} className="py-1 px-2">
                                                 {lab ? (
-                                                  editData ? (
-                                                    <button
-                                                      onClick={() => openEditLab(lab)}
-                                                      title="編輯這筆檢驗"
-                                                      className={`underline decoration-dashed decoration-sage-400 underline-offset-2 hover:text-sage-700 transition-colors ${
-                                                        lab.status === 'pending' ? 'text-natural-400 italic text-[10px]' : valColor(lab)
-                                                      }`}
-                                                    >
-                                                      {lab.status === 'pending' ? 'pending' : (lab.value || '—')}
-                                                    </button>
-                                                  ) : (
-                                                    lab.status === 'pending'
+                                                  <div
+                                                    role="button"
+                                                    tabIndex={0}
+                                                    onClick={(e) => {
+                                                      if (hasTextSelection()) return;
+                                                      openLabMenu(lab, name, cat, date, catItems, e.currentTarget);
+                                                    }}
+                                                    onContextMenu={(e) => {
+                                                      e.preventDefault();
+                                                      openLabMenu(lab, name, cat, date, catItems, e.currentTarget);
+                                                    }}
+                                                    onKeyDown={(e) => {
+                                                      if (e.key === 'Enter' || e.key === ' ') {
+                                                        e.preventDefault();
+                                                        openLabMenu(lab, name, cat, date, catItems, e.currentTarget);
+                                                      }
+                                                    }}
+                                                    title={lab.referenceRange ? `${lab.rawName || name}｜參考值 ${lab.referenceRange}` : (lab.rawName || name)}
+                                                    className={`inline-flex items-center px-1.5 py-0.5 rounded-md cursor-pointer select-text transition-all ${
+                                                      isSelected
+                                                        ? 'ring-2 ring-sage-400/80 bg-sage-50'
+                                                        : 'hover:bg-sage-50/70'
+                                                    }`}
+                                                  >
+                                                    {lab.status === 'pending'
                                                       ? <span className="text-natural-300 italic text-[10px]">pending</span>
-                                                      : <span className={valColor(lab)}>{lab.value || '—'}</span>
-                                                  )
+                                                      : <span className={valColor(lab)}>{lab.value || '—'}</span>}
+                                                  </div>
                                                 ) : (
-                                                  <span className="text-natural-200">—</span>
+                                                  <span className="px-1.5 text-natural-200">—</span>
                                                 )}
                                               </td>
                                             );
@@ -1589,7 +1754,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         {/* ── 檢查 ── */}
         {activeTab === 'exam' && (
           <div className={tabCardClass}>
-            {tabBar(openAddExam, day => (patient.examinations || []).filter(e => e.orderedDate === day).length)}
+            {tabBar(openAddExam, day => (patient.examinations || []).filter(e => e.orderedDate === day).length, undefined, undefined, true)}
             <div className="px-4 sm:px-6 pb-5 pt-2">
                   {(() => {
                     // 新的排前面；日期缺漏的沉底
@@ -1600,6 +1765,16 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       .filter(c => all.some(e => examCategory(e) === c))
                       .sort((a, b) => latestOf(b).localeCompare(latestOf(a)));
                     const exams = examCat && cats.includes(examCat) ? all.filter(e => examCategory(e) === examCat) : all;
+
+                    const openExamMenu = (exam: Examination, el: HTMLElement) => {
+                      if (activeExamMenu?.exam.id === exam.id) {
+                        setActiveExamMenu(null);
+                        return;
+                      }
+                      setActiveLabMenu(null);
+                      setActiveExamMenu({ exam, anchor: getAnchorFromEl(el) });
+                    };
+
                     return (
                       <div className="space-y-2.5">
                         {cats.length > 1 && (
@@ -1626,32 +1801,71 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                           </div>
                         )}
                         {exams.length === 0 && <p className="text-xs text-natural-300 italic py-2">尚無檢查紀錄</p>}
-                        {/* 只露日期＋名稱，固定最小列高防切換編輯時跳動 */}
+                        {/* 只露日期＋名稱；展開後長按保留原生選字，單點報告或點 ⋯ / 右鍵開浮動操作彈窗 */}
                         <div className="divide-y divide-natural-100">
-                        {exams.map(exam => (
-                          <details key={exam.id} className="group py-2">
-                            <summary className="flex items-center gap-2 min-h-[28px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
-                              <span className="text-[11px] font-mono text-natural-400 shrink-0 tabular-nums">{exam.orderedDate.length >= 10 ? exam.orderedDate.slice(5).replace('-', '/') : exam.orderedDate}</span>
-                              <span className="text-sm font-bold text-natural-900 truncate">{exam.name}</span>
-                              {exam.status === 'pending' && (
-                                <span className="text-[11px] font-bold text-clay-600 shrink-0">待報告</span>
-                              )}
-                              {exam.isAbnormal && (
-                                <span className="text-[11px] font-bold text-terracotta-600 shrink-0">異常</span>
-                              )}
-                              <div className={`flex gap-0.5 shrink-0 ml-auto overflow-hidden transition-all duration-200 ${editData ? 'w-[54px] opacity-100' : 'w-0 opacity-0 pointer-events-none'}`}>
-                                <button onClick={(e) => { e.preventDefault(); openEditExam(exam); }} tabIndex={editData ? 0 : -1} className="w-6 h-7 flex items-center justify-center text-natural-300 hover:text-sage-500 transition-colors"><Edit3 className="w-3.5 h-3.5 shrink-0" /></button>
-                                <button onClick={(e) => { e.preventDefault(); deleteExam(exam.id, exam.name); }} tabIndex={editData ? 0 : -1} className="w-6 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 transition-colors"><Trash2 className="w-3.5 h-3.5 shrink-0" /></button>
-                              </div>
+                        {exams.map(exam => {
+                          const isSelected = activeExamMenu?.exam.id === exam.id;
+                          return (
+                            <details
+                              key={exam.id}
+                              onContextMenu={(e) => {
+                                e.preventDefault();
+                                openExamMenu(exam, e.currentTarget);
+                              }}
+                              className={`group py-2 transition-all rounded-xl ${
+                                isSelected ? 'ring-2 ring-sage-400/70 bg-sage-50/50 px-2.5 -mx-2.5' : ''
+                              }`}
+                            >
+                              <summary className="flex items-center gap-2 min-h-[28px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
+                                <span className="text-[11px] font-mono text-natural-400 shrink-0 tabular-nums">{exam.orderedDate.length >= 10 ? exam.orderedDate.slice(5).replace('-', '/') : exam.orderedDate}</span>
+                                <span className="text-sm font-bold text-natural-900 truncate select-text">{exam.name}</span>
+                                {exam.status === 'pending' && (
+                                  <span className="text-[11px] font-bold text-clay-600 shrink-0">待報告</span>
+                                )}
+                                {exam.isAbnormal && (
+                                  <span className="text-[11px] font-bold text-terracotta-600 shrink-0">異常</span>
+                                )}
+                                <button
+                                  type="button"
+                                  aria-label="檢查操作選單"
+                                  title="操作選單（複製 / 編輯 / 刪除）"
+                                  onClick={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openExamMenu(exam, e.currentTarget);
+                                  }}
+                                  className={`ml-auto shrink-0 w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
+                                    isSelected
+                                      ? 'bg-sage-100 text-sage-700'
+                                      : 'text-natural-300 hover:text-sage-600 hover:bg-sage-50'
+                                  }`}
+                                >
+                                  <MoreHorizontal className="w-4 h-4" />
+                                </button>
+                                {exam.finding && (
+                                  <ChevronDown className="w-3.5 h-3.5 text-natural-300 shrink-0 transition-transform group-open:rotate-180" />
+                                )}
+                              </summary>
                               {exam.finding && (
-                                <ChevronDown className="w-3.5 h-3.5 text-natural-300 shrink-0 transition-transform group-open:rotate-180" />
+                                <p
+                                  ref={el => { examFindingRefs.current[exam.id] = el; }}
+                                  onClick={(e) => {
+                                    if (hasTextSelection()) return;
+                                    openExamMenu(exam, e.currentTarget);
+                                  }}
+                                  onContextMenu={(e) => {
+                                    e.preventDefault();
+                                    e.stopPropagation();
+                                    openExamMenu(exam, e.currentTarget);
+                                  }}
+                                  className="mt-2 ml-10 px-2 py-1.5 rounded-lg text-xs text-natural-600 leading-relaxed whitespace-pre-wrap select-text cursor-pointer hover:bg-sage-50/60 transition-colors"
+                                >
+                                  {exam.finding}
+                                </p>
                               )}
-                            </summary>
-                            {exam.finding && (
-                              <p className="mt-2 pl-12 text-xs text-natural-600 leading-relaxed whitespace-pre-wrap">{exam.finding}</p>
-                            )}
-                          </details>
-                        ))}
+                            </details>
+                          );
+                        })}
                         </div>
                       </div>
                     );
@@ -2176,6 +2390,207 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           </motion.div>
         </div>
       )}
+
+      {/* ── 檢驗浮動操作彈窗（高光點選／右鍵） ── */}
+      {activeLabMenu && (
+        <div
+          className="fixed inset-0 z-50"
+          onClick={() => setActiveLabMenu(null)}
+          onContextMenu={(e) => { e.preventDefault(); setActiveLabMenu(null); }}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.12 }}
+            onClick={(e) => e.stopPropagation()}
+            style={getPopoverStyle(activeLabMenu.anchor, 280, 152)}
+            className="fixed glass-surface bg-white/95 backdrop-blur-md rounded-2xl border border-natural-200/90 shadow-lg p-3 space-y-2.5"
+          >
+            <div className="flex items-start justify-between gap-2 pb-2 border-b border-natural-100">
+              <div className="min-w-0">
+                <div className="flex items-baseline gap-1.5 flex-wrap">
+                  <span className="text-xs font-bold text-natural-900">{activeLabMenu.displayName}</span>
+                  <span className="text-[11px] font-mono text-natural-400">
+                    {activeLabMenu.date.length >= 10 ? activeLabMenu.date.slice(5).replace('-', '/') : activeLabMenu.date}
+                  </span>
+                </div>
+                {activeLabMenu.lab.rawName && activeLabMenu.lab.rawName !== activeLabMenu.displayName && (
+                  <p className="text-[10px] text-natural-400 truncate mt-0.5">{activeLabMenu.lab.rawName}</p>
+                )}
+              </div>
+              <div className="text-right shrink-0">
+                <div className={`text-sm font-mono tabular-nums ${
+                  activeLabMenu.lab.status === 'pending'
+                    ? 'text-natural-400 italic text-xs'
+                    : activeLabMenu.lab.abnormalDir === 'H'
+                    ? 'text-terracotta-600 font-bold'
+                    : activeLabMenu.lab.abnormalDir === 'L'
+                    ? 'text-clinical-600 font-bold'
+                    : activeLabMenu.lab.isAbnormal
+                    ? 'text-terracotta-600 font-bold'
+                    : 'text-natural-800 font-bold'
+                }`}>
+                  {activeLabMenu.lab.status === 'pending'
+                    ? 'pending'
+                    : `${activeLabMenu.lab.value || '—'}${activeLabMenu.lab.unit ? ` ${activeLabMenu.lab.unit}` : ''}`}
+                </div>
+                {activeLabMenu.lab.referenceRange && (
+                  <div className="text-[10px] font-mono text-natural-400">
+                    參考值 {activeLabMenu.lab.referenceRange}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => copyWithToast(formatSingleLabText(activeLabMenu.lab, activeLabMenu.displayName), '已複製此筆檢驗')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                複製此筆
+              </button>
+              <button
+                type="button"
+                onClick={() => copyWithToast(formatDayLabsText(activeLabMenu.date), '已複製當日檢驗')}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                複製整日
+              </button>
+              <button
+                type="button"
+                onClick={() => copyWithToast(formatCategoryLabsText(activeLabMenu.cat, activeLabMenu.catItems), `已複製${activeLabMenu.cat}整表`)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                複製整表
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const target = activeLabMenu.lab;
+                  setActiveLabMenu(null);
+                  openEditLab(target);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-3 h-3" />
+                編輯
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = activeLabMenu.lab.id;
+                  const nm = activeLabMenu.displayName;
+                  setActiveLabMenu(null);
+                  deleteLab(id, nm);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                刪除
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── 檢查浮動操作彈窗（高光點選／⋯／右鍵） ── */}
+      {activeExamMenu && (
+        <div
+          className="fixed inset-0 z-50"
+          onClick={() => setActiveExamMenu(null)}
+          onContextMenu={(e) => { e.preventDefault(); setActiveExamMenu(null); }}
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 4 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            transition={{ duration: 0.12 }}
+            onClick={(e) => e.stopPropagation()}
+            style={getPopoverStyle(activeExamMenu.anchor, 272, 116)}
+            className="fixed glass-surface bg-white/95 backdrop-blur-md rounded-2xl border border-natural-200/90 shadow-lg p-3 space-y-2.5"
+          >
+            <div className="flex items-baseline gap-1.5 pb-2 border-b border-natural-100 min-w-0">
+              <span className="text-[11px] font-mono text-natural-400 shrink-0">
+                {activeExamMenu.exam.orderedDate.length >= 10
+                  ? activeExamMenu.exam.orderedDate.slice(5).replace('-', '/')
+                  : activeExamMenu.exam.orderedDate}
+              </span>
+              <span className="text-xs font-bold text-natural-900 truncate">{activeExamMenu.exam.name}</span>
+            </div>
+
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  const ex = activeExamMenu.exam;
+                  const fullText = ex.finding
+                    ? `${ex.orderedDate} ${ex.name}\n${ex.finding}`
+                    : `${ex.orderedDate} ${ex.name}`;
+                  copyWithToast(fullText, '已複製檢查報告');
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+              >
+                <Copy className="w-3 h-3" />
+                複製全文
+              </button>
+              {activeExamMenu.exam.finding && (
+                <button
+                  type="button"
+                  onClick={() => selectExamFinding(activeExamMenu.exam.id)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                >
+                  <ListChecks className="w-3 h-3" />
+                  全選內容
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  const target = activeExamMenu.exam;
+                  setActiveExamMenu(null);
+                  openEditExam(target);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
+              >
+                <Edit3 className="w-3 h-3" />
+                編輯
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const id = activeExamMenu.exam.id;
+                  const nm = activeExamMenu.exam.name;
+                  setActiveExamMenu(null);
+                  deleteExam(id, nm);
+                }}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
+              >
+                <Trash2 className="w-3 h-3" />
+                刪除
+              </button>
+            </div>
+          </motion.div>
+        </div>
+      )}
+
+      {/* ── 操作提示 Toast ── */}
+      <AnimatePresence>
+        {actionToast && (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.15 }}
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-natural-900/90 text-white text-xs font-bold shadow-md flex items-center gap-1.5 pointer-events-none"
+          >
+            <CheckIcon className="w-3.5 h-3.5 text-sage-400" />
+            <span>{actionToast}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

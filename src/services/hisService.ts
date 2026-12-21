@@ -368,6 +368,106 @@ export async function generateHisBriefing(
   }
 }
 
+export const LAB_STANDARD_CATEGORIES = ['CBC/DC', '生化', '凝血', '電解質', '尿液', '培養', '其他'] as const;
+
+/**
+ * 將院內各種中英混雜／跨機台／跨檢驗碼的項目名稱正規化為簡潔英文縮寫，
+ * 讓同項目（不同代碼或機台）可自動合併到同一欄比較趨勢；原始名稱可保留於 rawName。
+ */
+export function normalizeLabName(rawName: string): string {
+  const s = (rawName || '').trim();
+  if (!s) return '';
+  const up = s.toUpperCase();
+
+  if (up === 'URINALYSIS' || up === 'U/A') return 'U/A';
+  if (up.includes('HS-CRP') || up.includes('HSCRP') || s.includes('高敏感C反應')) return 'hs-CRP';
+  if (up.includes('C.R.P') || up.includes('C-REACTIVE') || up === 'CRP' || up.startsWith('CRP ')) return 'CRP';
+  if (up.includes('ALB(U)/CRE(U)') || up.includes('ALB/CRE')) return 'ALB/CRE(u)';
+  if (up.includes('MICROALB') || s.includes('尿微蛋白')) return 'Microalb(u)';
+  if (up.includes('URINE CREATININE') || s.includes('肌酐、尿')) return 'U-Cr';
+  if (up.includes('APTT') || s.includes('部份凝血')) return 'APTT';
+  if (up.includes('INR')) return 'INR';
+  if (up.includes('PROTHROM') || up === 'PT' || up.startsWith('PT ') || (s.includes('凝血') && s.includes('原時間'))) return 'PT';
+  if (up.includes('CKMB') || up.includes('CK-MB')) return 'CK-MB';
+  if (up.includes('C.P.K') || up === 'CPK' || up === 'CK' || s.includes('肌酸磷化')) return 'CPK';
+  if (up.includes('TROPONIN I') || up.includes('TROP I') || up === 'TNI') return 'Trop I';
+  if (up.includes('TROPONIN T') || up.includes('TROP T') || up === 'TNT') return 'Trop T';
+  if (up.includes('NT-PROBNP') || up.includes('PROBNP')) return 'NT-proBNP';
+  if (up.includes('AMMONIA') || s.includes('血氨')) return 'Ammonia';
+  if (up.includes('FREE T4') || up === 'FT4') return 'free T4';
+  if (up.includes('FREE T3') || up === 'FT3') return 'free T3';
+  if (up.startsWith('TSH')) return 'TSH';
+  if (up.includes('E.S.R') || up === 'ESR') return 'ESR';
+  if (up.includes('HBA1C') || s.includes('醣化血紅素')) return 'HbA1c';
+  if (up.startsWith('PCT') || up.includes('PROCALCITONIN')) return 'PCT';
+  if (up.includes('SGOT') || up === 'AST' || up.startsWith('AST ') || up.startsWith('AST(') || up.startsWith('GOT')) return 'AST';
+  if (up.includes('SGPT') || up === 'ALT' || up.startsWith('ALT ') || up.startsWith('ALT(') || up.startsWith('GPT')) return 'ALT';
+  if (up.includes('B.U.N') || up === 'BUN' || up.startsWith('BUN ') || up.startsWith('BUN(')) return 'BUN';
+  if (up.includes('EGFR')) return 'eGFR';
+  if (up === 'CREA' || up === 'CR' || up.startsWith('CREA ') || up.startsWith('CREA(') || up.startsWith('CREATININE')) return 'Cr';
+  if (up.includes('T-BIL') || up.includes('TOTAL BILIRUBIN') || up.includes('BIL-T') || up.includes('TBIL')) return 'T-Bil';
+  if (up.includes('D-BIL') || up.includes('DIRECT BILIRUBIN') || up.includes('BIL-D') || up.includes('DBIL')) return 'D-Bil';
+  if (up.startsWith('ALBUMIN') || up === 'ALB' || up.startsWith('ALB ')) return 'Alb';
+  if (up.includes('GLUCOSE') || up === 'GLU' || up.startsWith('GLU ') || s.includes('血糖')) return 'Glu';
+  if (up === 'NA' || up.startsWith('NA ') || up.startsWith('NA(') || up.startsWith('SODIUM')) return 'Na';
+  if (up === 'K' || up.startsWith('K ') || up.startsWith('K(') || up.startsWith('POTASSIUM')) return 'K';
+  if (up === 'CL' || up.startsWith('CL ') || up.startsWith('CL(') || up.startsWith('CHLORIDE')) return 'Cl';
+  if (up.includes('FREE CA') || up.includes('IONIZED CA') || up === 'ICA') return 'iCa';
+  if (up === 'CA' || up.startsWith('CA ') || up.startsWith('CA(') || up.startsWith('CALCIUM')) return 'Ca';
+  if (up === 'MG' || up.startsWith('MG ') || up.startsWith('MG(') || up.startsWith('MAGNESIUM')) return 'Mg';
+  if (up === 'P' || up.startsWith('P ') || up.startsWith('P(') || up.startsWith('PHOSPHORUS') || up.startsWith('INORGANIC P')) return 'P';
+  if (up.includes('HDL')) return 'HDL';
+  if (up.includes('LDL')) return 'LDL';
+  if (up.includes('TRIGLYCERIDE') || up === 'TG') return 'TG';
+  if (up.includes('CHOLESTEROL') || up === 'T-CHOL' || up === 'CHOL') return 'T-Chol';
+  if (up.includes('URIC ACID') || up === 'UA') return 'UA';
+  if (up.includes('ALK-P') || up.includes('ALP') || up.includes('ALKALINE PHOS')) return 'ALP';
+  if (up.includes('R-GT') || up.includes('GGT') || up.includes('GAMMA-GT')) return 'GGT';
+  if (up.startsWith('LDH')) return 'LDH';
+  if (up.includes('LACTATE') || up.includes('LACTIC ACID')) return 'Lactate';
+  if (up.includes('AMYLASE')) return 'Amylase';
+  if (up.includes('LIPASE')) return 'Lipase';
+  if (up.includes('HBS AG') || up.includes('HBSAG')) return 'HBsAg';
+  if (up.includes('ANTI-HBS')) return 'Anti-HBs';
+  if (up.includes('ANTI-HBC IGM')) return 'Anti-HBc IgM';
+  if (up.includes('ANTI-HBC')) return 'Anti-HBc';
+  if (up.includes('HBEAG')) return 'HBeAg';
+  if (up.includes('ANTI-HBE')) return 'Anti-HBe';
+  if (up.includes('ANTI-HCV')) return 'Anti-HCV';
+  if (s.includes('B型肝炎DNA') || up.includes('HBV DNA')) return 'HBV DNA';
+  if (up.includes('AFP') || up.includes('FETOPROTEIN')) return 'AFP';
+  if (up.startsWith('SCC')) return 'SCC';
+  if (up.startsWith('CEA')) return 'CEA';
+  if (up.startsWith('IGE')) return 'IgE';
+  if (up.includes('HIV')) return 'HIV';
+  if (up.includes('TPPA')) return 'TPPA';
+  if (up.includes('RPR')) return 'RPR';
+  if (up.includes('CLO TEST')) return 'CLO test';
+  if (s.includes('幽門') && !up.includes('CLO')) return 'H. pylori';
+  if (up.includes('VARICELLA ZOSTER IGM') || up.includes('VZV IGM')) return 'VZV IgM';
+  if (up.includes('VARICELLA ZOSTER IGG') || up.includes('VZV IGG')) return 'VZV IgG';
+  if (up.includes('AMPHETAMINE')) return 'Amphetamine';
+  if (up.includes('MORPHINE')) return 'Morphine';
+  if (up.includes('BLEEDING TIME')) return 'Bleeding time';
+  if (up.includes('CLOTTING TIME')) return 'Clotting time';
+  if (up.includes('BLOOD TYPE')) return 'Blood type';
+
+  let cleaned = s.replace(/[\u4e00-\u9fff\u3000-\u303f\uff00-\uffef\ue000-\uf8ff]+/g, ' ');
+  cleaned = cleaned.replace(/\((?:EIA|LIA|CLIA|ECLIA|快速法|[^)]{0,12})\)/gi, ' ');
+  cleaned = cleaned.replace(/\s+/g, ' ').replace(/^[\s\-/(),、]+|[\s\-/(),、]+$/g, '');
+  return cleaned || s;
+}
+
+export function normalizeLabCategory(normName: string, rawCategory?: string): string {
+  if (['Na', 'K', 'Cl', 'Ca', 'iCa', 'Mg', 'P'].includes(normName)) return '電解質';
+  if (['PT', 'APTT', 'INR', 'Bleeding time', 'Clotting time', 'D-dimer', 'Fibrinogen'].includes(normName)) return '凝血';
+  if (normName === 'HbA1c') return '生化';
+  if (normName === 'U/A' || normName === 'ALB/CRE(u)' || normName === 'Microalb(u)' || normName === 'U-Cr') return '尿液';
+  if (rawCategory === '尿液常規') return '尿液';
+  if (rawCategory && (LAB_STANDARD_CATEGORIES as readonly string[]).includes(rawCategory)) return rawCategory;
+  return '其他';
+}
+
 export function splitDiagnosisProblems(diagnosis?: string, problems?: string[]): { primary: string; all: string[] } {
   const seen = new Set<string>();
   const all: string[] = [];
@@ -567,19 +667,24 @@ export function mergeHisDetailIntoPatient(
   const hisMeds = (detail.medications || []).filter(m => !manualMedKeys.has(`${m.name.toLowerCase()}|${m.startDate}`));
   const medications = [...manualMeds, ...hisMeds];
 
-  // 3. 檢驗：依 id 或 (name + orderedDate) 去重，HIS 有新結果則更新
+  // 3. 檢驗：依 id 或 (正規化名稱 + orderedDate) 去重，HIS 有新結果則更新（跨檢驗碼／舊全名會自動合併）
+  const labKeyOf = (l: LabTest) => `${normalizeLabName(l.name).toLowerCase()}|${l.orderedDate}`;
   const labMap = new Map<string, LabTest>();
   for (const l of patient.labTests || []) {
-    const key = l.id.startsWith('his-') ? l.id : `${l.name.toLowerCase()}|${l.orderedDate}`;
-    labMap.set(key, l);
+    labMap.set(labKeyOf(l), l);
   }
   for (const l of detail.labTests || []) {
-    const altKey = `${l.name.toLowerCase()}|${l.orderedDate}`;
-    if (labMap.has(altKey)) {
-      const prev = labMap.get(altKey)!;
-      labMap.set(altKey, { ...prev, ...l, id: prev.id });
+    const key = labKeyOf(l);
+    const prev = labMap.get(key);
+    if (prev) {
+      labMap.set(key, {
+        ...prev,
+        ...l,
+        id: prev.id,
+        rawName: l.rawName || prev.rawName || (prev.name !== l.name ? prev.name : undefined),
+      });
     } else {
-      labMap.set(l.id, l);
+      labMap.set(key, l);
     }
   }
   const labTests = Array.from(labMap.values());

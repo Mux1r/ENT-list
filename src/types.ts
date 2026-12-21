@@ -68,6 +68,7 @@ export interface Medication {
 export interface LabTest {
   id: string;
   name: string;
+  rawName?: string;
   orderedDate: string;
   resultDate?: string;
   value?: string;

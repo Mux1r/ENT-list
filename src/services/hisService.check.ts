@@ -6,6 +6,8 @@ import {
   splitDiagnosisProblems,
   extractBriefingDiagnosis,
   applyAiDiagnosisToPatient,
+  normalizeLabName,
+  normalizeLabCategory,
   HisPatientDetail,
 } from './hisService';
 import { Patient } from '../types';
@@ -117,5 +119,39 @@ assert.equal(splitDiagnosisProblems(combinedDx).primary, 'Lt peritonsillar absce
 const mergedWithAi = mergeHisDetailIntoPatient(basePatient, detail, { aiDiagnosis: 'Lt peritonsillar abscess' });
 assert.equal(mergedWithAi.diagnosis, 'Lt peritonsillar abscess；Acute tonsillitis；Peritonsillar abscess');
 assert.equal(splitDiagnosisProblems(mergedWithAi.diagnosis).primary, 'Lt peritonsillar abscess');
+
+// 檢驗名稱簡化與跨代碼合併驗證
+assert.equal(normalizeLabName('C.R.P (C-reactive protein)C反應性蛋白'), 'CRP');
+assert.equal(normalizeLabName('C.R.P-Nephelometry'), 'CRP');
+assert.equal(normalizeLabName('hs-CRP 高敏感C反應性蛋白'), 'hs-CRP');
+assert.equal(normalizeLabName('APTT 部份凝血活脢時間'), 'APTT');
+assert.equal(normalizeLabName('Prothromin time凝血脢原時間'), 'PT');
+assert.equal(normalizeLabName('C.P.K. 肌酸磷化脢'), 'CPK');
+assert.equal(normalizeLabName('Ammonia (血氨)'), 'Ammonia');
+assert.equal(normalizeLabName('Troponin I'), 'Trop I');
+assert.equal(normalizeLabName('Free T4 (EIA/LIA)'), 'free T4');
+assert.equal(normalizeLabName('ALB(U)/CRE(U)'), 'ALB/CRE(u)');
+assert.equal(normalizeLabName('SGOT (AST)'), 'AST');
+assert.equal(normalizeLabName('SGPT (ALT)'), 'ALT');
+assert.equal(normalizeLabName('Creatinine 肌酐酸'), 'Cr');
+assert.equal(normalizeLabCategory('Na', '生化'), '電解質');
+assert.equal(normalizeLabCategory('APTT', '血液凝血'), '凝血');
+assert.equal(normalizeLabCategory('ALB/CRE(u)', '生化'), '尿液');
+
+const oldLabPatient: Patient = {
+  ...basePatient,
+  labTests: [
+    { id: 'his-bio-1', name: 'C.R.P (C-reactive protein)', orderedDate: '2026-12-10', value: '5.2', status: 'resulted', category: '生化' },
+  ],
+};
+const mergedNormLab = mergeHisDetailIntoPatient(oldLabPatient, {
+  ...detail,
+  labTests: [
+    { id: 'his-bio-2', name: 'CRP', rawName: 'C.R.P-Nephelometry', orderedDate: '2026-12-10', value: '5.2', referenceRange: '0-0.5', isAbnormal: true, abnormalDir: 'H', status: 'resulted', category: '生化' },
+  ],
+});
+assert.equal(mergedNormLab.labTests.length, 1);
+assert.equal(mergedNormLab.labTests[0].name, 'CRP');
+assert.equal(mergedNormLab.labTests[0].abnormalDir, 'H');
 
 console.log('hisService ok');
