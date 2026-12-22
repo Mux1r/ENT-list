@@ -18,6 +18,7 @@ npm run build    # 產出 dist/
 npx tsx src/wards.check.ts
 npx tsx src/todos.check.ts
 npx tsx src/exams.check.ts
+npx tsx src/detailSync.check.ts
 npx tsx src/components/TodaySchedule.check.tsx
 npx tsx src/components/Markdown.check.tsx
 ```
@@ -53,6 +54,8 @@ npx tsx src/components/Markdown.check.tsx
 - [exams.ts](src/exams.ts) — 檢查分頁的分類（X光/CT/MRI/PET/超音波/內視鏡/心電圖/病理/其他）。`Examination.category` 沒填時 `examCategory()` 從檢查名稱猜，舊資料靠這個歸位；prompt 也要求 AI 輸出這個欄位，兩邊的分類清單要一致。
 - [todos.ts](src/todos.ts) — 查房待辦的純邏輯（`allTodos` 不分天累積、`isBlankCheck`、`ASSESS_KEYS`）。獨立成一支是因為 `PatientDetails.tsx` import 了 `.md?raw`，check 檔用 tsx 直接跑會炸。
 - [TodaySchedule.tsx](src/components/TodaySchedule.tsx) — 本週手術行事曆 + 跨日累積的未完成 checklist。`weekOps` / `pendingTodos` 是純函式並 export，給 check 檔用。
+- [detailSync.ts](src/detailSync.ts) — 院內系統匯入後的背景抓詳情（佇列、合併時不蓋掉手動修改）。名單先寫入並關窗，詳情由 App 逐位補上；結果、進度、重試與撤銷都在 [ImportToast.tsx](src/components/ImportToast.tsx)。
+- `Patient.secondLine` — 二線病患的主責醫師名（`''`＝非二線、沒填＝未知）。來源是 his-bridge 的 `isSecondary`，隨每次院內匯入更新。
 - [wards.ts](src/wards.ts) — 床號 → 病房代碼。院內編碼規則（房號 ≥ 50 算 B 區、9 樓分區字母直接寫在床號裡、ICU 是 9I1/9I2）都在註解和 check 檔裡。
 
 ### 兩條資料匯入路徑

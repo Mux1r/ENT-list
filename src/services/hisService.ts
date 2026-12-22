@@ -627,6 +627,7 @@ export function hisInpatientToPatient(hp: HisInpatient): Patient {
     // Firestore 安全規則只允許既有欄位，多筆問題以「；」存於 diagnosis，UI 端由 splitDiagnosisProblems 拆出主診斷與問題按鈕
     diagnosis: all.length > 0 ? all.join('；') : primary,
     status: 'Stable',
+    secondLine: hp.isSecondary ? (hp.doctorName || hp.doctorCode || '他科') : '',
     medications: [],
     labTests: [],
     examinations: [],

@@ -115,6 +115,7 @@ export interface Patient {
   opDate?: string;       // YYYY-MM-DD
   opProcedure?: string;  // 術式
   dischargeDate?: string; // YYYY-MM-DD 預計出院日，沒定就留空
+  secondLine?: string;    // 二線病患：主責醫師名。''＝非二線；沒填＝未知（手動新增、截圖匯入）
   // kept optional for backward compat with existing Firestore docs
   admissionDiagnosis?: string;
   preliminaryDiagnosis?: string;

@@ -31,9 +31,9 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
+  HisInpatient,
   loadHisConfig,
   fetchHisPatientDetail,
-  mergeHisDetailIntoPatient,
   splitDiagnosisProblems,
   savePatientSyncMeta,
 } from './services/hisService';
@@ -42,6 +42,8 @@ import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
 import PatientForm from './components/PatientForm';
 import ImportModal from './components/ImportModal';
+import ImportToast from './components/ImportToast';
+import { DetailBaseline, DetailTarget, baselineOf, mergeDetail, runQueue } from './detailSync';
 import TodaySchedule from './components/TodaySchedule';
 import { db, auth, loginWithGoogle, logout } from './lib/firebase';
 import {
@@ -78,6 +80,18 @@ const byBed = (a: Patient, b: Patient) =>
 const STATUS_VALUES = Object.keys(STATUS_TONE) as Patient['status'][];
 
 const DEV_TEST_UID = '__dev_test_user__';
+
+// 一次匯入的結果：底部卡片顯示用，也是撤銷的依據
+interface ImportResult {
+  summary: string;
+  note?: string;
+  undo: {
+    addedIds: string[];
+    discharged: { id: string; status: Patient['status']; dischargeDate: string }[];
+    moved: { id: string; bedNumber: string }[];
+  };
+  sync?: { total: number; done: number; running: boolean; failed: DetailTarget[] };
+}
 
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([]);
@@ -176,9 +190,23 @@ export default function App() {
     logout();
   };
 
-  const [lastImportIds, setLastImportIds] = useState<string[] | null>(null);
-  const [lastDischarged, setLastDischarged] = useState<{ id: string; status: Patient['status'] }[]>([]);
-  const [lastMoved, setLastMoved] = useState<{ id: string; bedNumber: string }[]>([]);
+  const [importResult, setImportResult] = useState<ImportResult | null>(null);
+  // 背景同步是跨 render 的非同步流程，要讀「當下」的病患資料而不是啟動時的
+  const patientsRef = useRef<Patient[]>([]);
+  patientsRef.current = patients;
+  const syncJob = useRef<{ cancelled: boolean; pending: Set<DetailTarget> } | null>(null);
+  const cancelDetailSync = () => {
+    if (syncJob.current) syncJob.current.cancelled = true;
+    syncJob.current = null;
+  };
+  // 登出或換帳號：停掉背景同步，收起卡片
+  useEffect(() => () => { cancelDetailSync(); setImportResult(null); }, [user]);
+  // 全部順利完成後 10 秒自動收起；有失敗或提醒就留著
+  useEffect(() => {
+    if (!importResult || importResult.note || importResult.sync?.running || importResult.sync?.failed.length) return;
+    const timer = setTimeout(() => setImportResult(null), 10_000);
+    return () => clearTimeout(timer);
+  }, [importResult]);
   const [undoStatus, setUndoStatus] = useState<{ id: string; name: string; prev: Patient['status'] } | null>(null);
   const [dischargePlan, setDischargePlan] = useState<{ id: string; name: string; date: string } | null>(null);
   const [statusPick, setStatusPick] = useState<{ patient: Patient; sel: Patient['status'] } | null>(null);
@@ -418,28 +446,54 @@ export default function App() {
     }
   };
 
+  // 抓一位病患的院內詳情並寫回。合併以「抓完當下」的資料為準，只寫臨床欄位，不會蓋掉期間改的待辦／交班。
+  const syncPatientDetail = async (
+    patientId: string,
+    query: { chartNumber: string; vsn?: string; idNo?: string; division?: string },
+    baseline: DetailBaseline,
+    isCancelled: () => boolean = () => false,
+  ) => {
+    const { chartNumber, ...opts } = query;
+    const detail = await fetchHisPatientDetail(loadHisConfig().baseUrl, chartNumber, opts);
+    const latest = patientsRef.current.find(p => p.id === patientId);
+    if (isCancelled() || !latest) return detail;   // 已撤銷或病患已刪除，不寫回
+    const merged = mergeDetail(latest, detail, baseline);
+    if (isDevUser) {
+      updateDevPatients(prev => prev.map(p => (p.id === patientId ? mergeDetail(p, detail, baseline) : p)));
+    } else {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const clean = (v: any) => JSON.parse(JSON.stringify(v));
+      await updateDoc(doc(db, 'patients', patientId), {
+        diagnosis: merged.diagnosis,
+        opDate: merged.opDate ?? '',
+        opProcedure: merged.opProcedure ?? '',
+        medications: clean(merged.medications || []),
+        labTests: clean(merged.labTests || []),
+        examinations: clean(merged.examinations || []),
+        updatedAt: serverTimestamp(),
+      });
+    }
+    const now = new Date().toISOString();
+    const nursing = detail.nursing ? { nursing: { ...detail.nursing, fetchedAt: now } } : {};
+    savePatientSyncMeta(patientId, { hisSyncedAt: now, ...nursing });
+    if (detail.nursing) savePatientSyncMeta(`chart:${chartNumber}`, nursing);
+    lastPatientSyncAt.current.set(patientId, Date.now());
+    return detail;
+  };
+
   // 單一病患手動或自動同步院內資料（問題清單診斷、現在用藥、檢驗、檢查）
   const handleSyncPatientFromHis = async (patient: Patient, silent = false) => {
     if (!user || !patient.chartNumber) {
       if (!silent) alert('此病患沒有病歷號，無法同步院內資料。');
       return;
     }
-    const cfg = loadHisConfig();
     setSyncingPatientId(patient.id);
     try {
-      const detail = await fetchHisPatientDetail(cfg.baseUrl, patient.chartNumber, { division: cfg.division });
-      const merged = mergeHisDetailIntoPatient(patient, detail);
-      await handleUpdatePatient(merged);
-      savePatientSyncMeta(patient.id, {
-        hisSyncedAt: new Date().toISOString(),
-        ...(detail.nursing ? { nursing: { ...detail.nursing, fetchedAt: new Date().toISOString() } } : {}),
-      });
-      if (detail.nursing && patient.chartNumber) {
-        savePatientSyncMeta(`chart:${patient.chartNumber}`, {
-          nursing: { ...detail.nursing, fetchedAt: new Date().toISOString() },
-        });
-      }
-      lastPatientSyncAt.current.set(patient.id, Date.now());
+      const detail = await syncPatientDetail(
+        patient.id,
+        { chartNumber: patient.chartNumber, division: loadHisConfig().division },
+        baselineOf(patient),
+      );
       if (!silent) {
         alert(`已同步 ${patient.name}：診斷 ${detail.problems.length} 項、用藥 ${detail.medications.length} 項、檢驗 ${detail.labTests.length} 項、檢查 ${detail.examinations.length} 項`);
       }
@@ -448,6 +502,41 @@ export default function App() {
     } finally {
       setSyncingPatientId(cur => (cur === patient.id ? null : cur));
     }
+  };
+
+  // 匯入後背景抓詳情。上一輪還沒抓完就再匯入時，未完成的接在新一輪後面，不會漏掉。
+  const startDetailSync = (targets: DetailTarget[]) => {
+    const leftover = [...(syncJob.current?.pending ?? [])]
+      .filter(old => !targets.some(t => t.patientId === old.patientId));
+    cancelDetailSync();
+    const all = [...targets, ...leftover];
+    if (all.length === 0) return;
+    const job = { cancelled: false, pending: new Set(all) };
+    syncJob.current = job;
+    const startedAt = Date.now();
+    const isCancelled = () => job.cancelled;
+    const patch = (fn: (s: NonNullable<ImportResult['sync']>) => ImportResult['sync']) =>
+      setImportResult(cur => (cur?.sync && !job.cancelled ? { ...cur, sync: fn(cur.sync) } : cur));
+    setImportResult(cur => cur && { ...cur, sync: { total: all.length, done: 0, running: true, failed: [] } });
+    runQueue(all, async ({ patientId, hp, baseline }) => {
+      // 排隊期間點進該病患頁已自動同步過，不必再抓
+      if ((lastPatientSyncAt.current.get(patientId) ?? 0) > startedAt) return;
+      await syncPatientDetail(
+        patientId,
+        { chartNumber: hp.chartNumber, vsn: hp.vsn, idNo: hp.idNo, division: hp.division },
+        baseline,
+        isCancelled,
+      );
+    }, {
+      isCancelled,
+      onSettled: (t, ok) => {
+        job.pending.delete(t);
+        patch(s => ({ ...s, done: s.done + 1, failed: ok ? s.failed : [...s.failed, t] }));
+      },
+    }).then(() => {
+      patch(s => ({ ...s, running: false }));
+      if (syncJob.current === job) syncJob.current = null;
+    });
   };
 
   // 每日早上 07:00 後首次進入系統時自動跳出「匯入」畫面並預載今日科別名單（當天關閉或匯入後不再重複跳出）。
@@ -571,7 +660,7 @@ export default function App() {
     }
   };
 
-  const handleBatchImport = async (importedPatients: Patient[], isFullList = false, updateExistingDetails = false) => {
+  const handleBatchImport = async (importedPatients: Patient[], isFullList = false, detailRows: HisInpatient[] = []) => {
     if (!user) return;
     try {
       // 只比對在院病患：已出院的同病歷號 = 再次入院，開新的一筆，舊住院紀錄留在出院清單
@@ -594,129 +683,105 @@ export default function App() {
         .map(p => ({ patient: p, bedNumber: rowByChartNo.get(p.chartNumber)?.bedNumber }))
         .filter((m): m is { patient: Patient; bedNumber: string } => !!m.bedNumber && m.bedNumber !== m.patient.bedNumber);
 
-      // 既有在院病患一併合併最新診斷／手術／用藥／檢驗／檢查（保留待辦、手動項目與交班）
-      const toUpdateExisting: Patient[] = updateExistingDetails
-        ? activePatients
-            .filter(p => p.chartNumber && rowByChartNo.has(p.chartNumber))
-            .map(p => {
-              const inc = rowByChartNo.get(p.chartNumber)!;
-              const merged = mergeHisDetailIntoPatient(p, {
-                chartNumber: p.chartNumber,
-                diagnosis: inc.diagnosis || '',
-                problems: splitDiagnosisProblems(inc.diagnosis, inc.problems).all,
-                opDate: inc.opDate,
-                opProcedure: inc.opProcedure,
-                medications: inc.medications || [],
-                labTests: inc.labTests || [],
-                examinations: inc.examinations || [],
-              });
-              return {
-                ...merged,
-                bedNumber: inc.bedNumber || merged.bedNumber,
-              };
-            })
-        : [];
-      const updatedExistingIds = new Set(toUpdateExisting.map(p => p.id));
-
-      if (toImport.length === 0 && toDischarge.length === 0 && toMove.length === 0 && toUpdateExisting.length === 0) {
-        alert(`所有 ${importedPatients.length} 位病患已存在（依病歷號比對），略過匯入。`);
-        setShowImportModal(false);
-        setAutoLoadImport(false);
-        return;
-      }
+      // 二線標註有變的既有病患（截圖匯入沒有這項資訊，secondLine 為 undefined，不動既有值）
+      const toMark = activePatients
+        .filter(p => p.chartNumber)
+        .map(p => ({ id: p.id, prev: p.secondLine ?? '', secondLine: rowByChartNo.get(p.chartNumber)?.secondLine }))
+        .filter((m): m is { id: string; prev: string; secondLine: string } => m.secondLine !== undefined && m.secondLine !== m.prev);
 
       if (toDischarge.length > 0 &&
           !confirm(`以下 ${toDischarge.length} 位病患未出現在此清單中，將標記為出院：\n\n${toDischarge.map(p => `${p.bedNumber} ${p.name}`).join('\n')}`)) {
         return;
       }
 
+      const todayStr = format(new Date(), 'yyyy-MM-dd');
+      const importedIds: string[] = [];
+      let note: string | undefined;
+
       if (isDevUser) {
-        const importedIds: string[] = [];
         const newItems = toImport.map((patient, idx) => {
           const id = `demo-imp-${Date.now().toString(36)}-${idx}`;
           importedIds.push(id);
           return { ...patient, id };
         });
-        const todayStr = format(new Date(), 'yyyy-MM-dd');
         const dischargeIds = new Set(toDischarge.map(p => p.id));
         const moveMap = new Map<string, string>(toMove.map(m => [m.patient.id, m.bedNumber] as const));
-        const updateMap = new Map<string, Patient>(toUpdateExisting.map(p => [p.id, p] as const));
+        const markMap = new Map<string, string>(toMark.map(m => [m.id, m.secondLine] as const));
         updateDevPatients(prev => [
           ...newItems,
-          ...prev.map(p => {
-            const base = updateMap.get(p.id) || p;
-            return {
-              ...base,
-              ...(dischargeIds.has(p.id) ? { status: 'Discharged' as const, dischargeDate: base.dischargeDate || todayStr } : {}),
-              ...(moveMap.has(p.id) ? { bedNumber: moveMap.get(p.id)! } : {}),
-            };
-          }),
+          ...prev.map(p => ({
+            ...p,
+            ...(dischargeIds.has(p.id) ? { status: 'Discharged' as const, dischargeDate: p.dischargeDate || todayStr } : {}),
+            ...(moveMap.has(p.id) ? { bedNumber: moveMap.get(p.id)! } : {}),
+            ...(markMap.has(p.id) ? { secondLine: markMap.get(p.id)! } : {}),
+          })),
         ]);
-        setLastImportIds(importedIds);
-        setLastDischarged(toDischarge.map(p => ({ id: p.id, status: p.status })));
-        setLastMoved(toMove.map(m => ({ id: m.patient.id, bedNumber: m.patient.bedNumber })));
-        setShowImportModal(false);
-        setAutoLoadImport(false);
-        alert(`成功匯入 ${toImport.length} 位病患（本機假資料）${toUpdateExisting.length > 0 ? `，更新 ${toUpdateExisting.length} 位既有病患資料` : skipped > 0 ? `，略過 ${skipped} 位已存在病患` : ''}。`);
-        return;
+      } else {
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const clean = (v: any) => JSON.parse(JSON.stringify(v));
+        const batch = writeBatch(db);
+        const patientsCol = collection(db, 'patients');
+        for (const patient of toImport) {
+          const newDocRef = doc(patientsCol);
+          importedIds.push(newDocRef.id);
+          batch.set(newDocRef, {
+            ...clean(patient),
+            id: newDocRef.id,
+            ownerId: user.uid,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+        }
+        toDischarge.forEach(p =>
+          batch.update(doc(db, 'patients', p.id), {
+            status: 'Discharged',
+            dischargeDate: p.dischargeDate || todayStr,
+            updatedAt: serverTimestamp(),
+          })
+        );
+        toMove.forEach(m =>
+          batch.update(doc(db, 'patients', m.patient.id), { bedNumber: m.bedNumber, updatedAt: serverTimestamp() })
+        );
+        await batch.commit();
+        // 獨立一批：firestore.rules 還沒部署 secondLine 時只有標註失敗，不拖累匯入本身
+        if (toMark.length > 0) {
+          try {
+            const markBatch = writeBatch(db);
+            toMark.forEach(m => markBatch.update(doc(db, 'patients', m.id), { secondLine: m.secondLine, updatedAt: serverTimestamp() }));
+            await markBatch.commit();
+          } catch (error) {
+            console.error('Error saving secondLine:', error);
+            note = '既有病患的二線標註未存入，請確認 Firestore 規則已部署';
+          }
+        }
       }
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const clean = (v: any) => JSON.parse(JSON.stringify(v));
-      const batch = writeBatch(db);
-      const patientsRef = collection(db, 'patients');
-      const importedIds: string[] = [];
-      for (const patient of toImport) {
-        const newDocRef = doc(patientsRef);
-        importedIds.push(newDocRef.id);
-        batch.set(newDocRef, {
-          ...clean(patient),
-          id: newDocRef.id,
-          ownerId: user.uid,
-          createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp()
-        });
-      }
-      toUpdateExisting.forEach(p => {
-        batch.update(doc(db, 'patients', p.id), {
-          bedNumber: p.bedNumber,
-          diagnosis: p.diagnosis,
-          opDate: p.opDate ?? '',
-          opProcedure: p.opProcedure ?? '',
-          medications: clean(p.medications || []),
-          labTests: clean(p.labTests || []),
-          examinations: clean(p.examinations || []),
-          updatedAt: serverTimestamp(),
-        });
-        savePatientSyncMeta(p.id, { hisSyncedAt: new Date().toISOString() });
+      const summary = [
+        toImport.length > 0 && `新增\u00a0${toImport.length}`,
+        toMove.length > 0 && `換床\u00a0${toMove.length}`,
+        toDischarge.length > 0 && `出院\u00a0${toDischarge.length}`,
+      ].filter(Boolean).join('・') || `名單無變動（${skipped} 位已在院）`;
+      setImportResult({
+        summary,
+        note,
+        undo: {
+          addedIds: importedIds,
+          discharged: toDischarge.map(p => ({ id: p.id, status: p.status, dischargeDate: p.dischargeDate ?? '' })),
+          moved: toMove.map(m => ({ id: m.patient.id, bedNumber: m.patient.bedNumber })),
+        },
       });
-      const todayStr = format(new Date(), 'yyyy-MM-dd');
-      toDischarge.forEach(p =>
-        batch.update(doc(db, 'patients', p.id), {
-          status: 'Discharged',
-          dischargeDate: p.dischargeDate || todayStr,
-          updatedAt: serverTimestamp(),
-        })
-      );
-      toMove.forEach(m => {
-        if (!updatedExistingIds.has(m.patient.id)) {
-          batch.update(doc(db, 'patients', m.patient.id), { bedNumber: m.bedNumber, updatedAt: serverTimestamp() });
-        }
-      });
-      await batch.commit();
-      setLastImportIds(importedIds);
-      setLastDischarged(toDischarge.map(p => ({ id: p.id, status: p.status })));
-      setLastMoved(toMove.map(m => ({ id: m.patient.id, bedNumber: m.patient.bedNumber })));
       setShowImportModal(false);
       setAutoLoadImport(false);
-      alert(
-        `完成：` +
-        (toImport.length > 0 ? `新增 ${toImport.length} 位` : '') +
-        (toUpdateExisting.length > 0 ? `${toImport.length > 0 ? '、' : ''}更新 ${toUpdateExisting.length} 位既有病患資料` : (skipped > 0 ? `${toImport.length > 0 ? '、' : ''}略過 ${skipped} 位已存在病患` : '')) +
-        (toMove.length > 0 ? `，${toMove.length} 位換床（${toMove.map(m => `${m.patient.name} ${m.patient.bedNumber}→${m.bedNumber}`).join('、')}）` : '') +
-        (toDischarge.length > 0 ? `，${toDischarge.length} 位轉出院` : '') +
-        '。'
-      );
+
+      // 新病患優先，已在院的排後面
+      const rowOf = new Map(detailRows.filter(r => r.chartNumber).map(r => [r.chartNumber, r]));
+      startDetailSync([
+        ...toImport.map((p, i) => ({ ...p, id: importedIds[i] })),
+        ...activePatients,
+      ].flatMap(p => {
+        const hp = p.chartNumber ? rowOf.get(p.chartNumber) : undefined;
+        return hp ? [{ patientId: p.id, hp, baseline: baselineOf(p) }] : [];
+      }));
     } catch (error) {
       console.error("Error batch importing:", error);
       alert(`匯入失敗：${error instanceof Error ? error.message : String(error)}`);
@@ -724,40 +789,31 @@ export default function App() {
   };
 
   const handleUndoImport = async () => {
-    if (!lastImportIds) return;
-    if (isDevUser) {
-      const rmIds = new Set(lastImportIds);
-      const restoreStatus = new Map<string, Patient['status']>(lastDischarged.map(d => [d.id, d.status] as const));
-      const restoreBed = new Map<string, string>(lastMoved.map(m => [m.id, m.bedNumber] as const));
-      updateDevPatients(prev =>
-        prev
-          .filter(p => !rmIds.has(p.id))
-          .map(p => ({
-            ...p,
-            ...(restoreStatus.has(p.id) ? { status: restoreStatus.get(p.id)! } : {}),
-            ...(restoreBed.has(p.id) ? { bedNumber: restoreBed.get(p.id)! } : {}),
-          }))
-      );
-      setLastImportIds(null);
-      setLastDischarged([]);
-      setLastMoved([]);
-      return;
-    }
+    if (!importResult) return;
+    cancelDetailSync();
+    // 匯入後已被刪掉的不處理，否則整批會失敗
+    const exists = new Set(patientsRef.current.map(p => p.id));
+    const added = importResult.undo.addedIds.filter(id => exists.has(id));
+    const restore = new Map<string, Partial<Patient>>();
+    importResult.undo.discharged.forEach(({ id, status, dischargeDate }) => restore.set(id, { status, dischargeDate }));
+    importResult.undo.moved.forEach(({ id, bedNumber }) => restore.set(id, { ...restore.get(id), bedNumber }));
     try {
-      const batch = writeBatch(db);
-      lastImportIds.forEach(id => batch.delete(doc(db, 'patients', id)));
-      lastDischarged.forEach(({ id, status }) =>
-        batch.update(doc(db, 'patients', id), { status, updatedAt: serverTimestamp() })
-      );
-      lastMoved.forEach(({ id, bedNumber }) =>
-        batch.update(doc(db, 'patients', id), { bedNumber, updatedAt: serverTimestamp() })
-      );
-      await batch.commit();
-      setLastImportIds(null);
-      setLastDischarged([]);
-      setLastMoved([]);
+      if (isDevUser) {
+        updateDevPatients(prev => prev
+          .filter(p => !added.includes(p.id))
+          .map(p => ({ ...p, ...restore.get(p.id) })));
+      } else {
+        const batch = writeBatch(db);
+        added.forEach(id => batch.delete(doc(db, 'patients', id)));
+        restore.forEach((fields, id) => {
+          if (exists.has(id)) batch.update(doc(db, 'patients', id), { ...fields, updatedAt: serverTimestamp() });
+        });
+        await batch.commit();
+      }
+      setImportResult(null);
     } catch (error) {
       console.error("Error undoing import:", error);
+      setImportResult(cur => cur && { ...cur, sync: undefined });
       alert('撤銷失敗，請稍後再試。');
     }
   };
@@ -1015,31 +1071,19 @@ export default function App() {
         )}
 
         <AnimatePresence>
-          {lastImportIds && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              className="mx-8 mt-4 flex items-center justify-between bg-sage-50 border border-sage-200 rounded-xl px-5 py-3 text-sm"
-            >
-              <span className="text-sage-800 font-medium">
-                已匯入 {lastImportIds.length} 位病患{lastMoved.length > 0 && `，${lastMoved.length} 位換床`}{lastDischarged.length > 0 && `，${lastDischarged.length} 位轉為出院`}
-              </span>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={handleUndoImport}
-                  className="text-xs font-bold text-terracotta-600 hover:text-terracotta-800 transition-colors"
-                >
-                  撤銷匯入
-                </button>
-                <button
-                  onClick={() => setLastImportIds(null)}
-                  className="text-natural-400 hover:text-natural-600 transition-colors"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </motion.div>
+          {importResult && (
+            <ImportToast
+              key="import-toast"
+              summary={importResult.summary}
+              note={importResult.note}
+              sync={importResult.sync && {
+                ...importResult.sync,
+                failedNames: importResult.sync.failed.map(t => t.hp.name),
+              }}
+              onUndo={(importResult.undo.addedIds.length + importResult.undo.discharged.length + importResult.undo.moved.length) > 0 ? handleUndoImport : undefined}
+              onRetry={() => startDetailSync(importResult.sync?.failed ?? [])}
+              onClose={() => setImportResult(null)}
+            />
           )}
 
           {undoStatus && (
@@ -1397,6 +1441,14 @@ export default function App() {
                                       {patient.name}
                                     </span>
                                     <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
+                                    {patient.secondLine && (
+                                      <span
+                                        title={`二線病患，主責醫師：${patient.secondLine}`}
+                                        className="shrink-0 px-1.5 py-0.5 rounded border border-clay-200 bg-clay-50 text-[10px] font-bold text-clay-700 leading-none whitespace-nowrap"
+                                      >
+                                        二線・{patient.secondLine}
+                                      </span>
+                                    )}
                                   </div>
                                 </button>
                                 {/* 去膠囊化：純語意色文字呈現出院日與 POD */}

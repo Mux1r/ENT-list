@@ -12,14 +12,12 @@ import {
   fetchHisMeta,
   fetchHisDivDoctors,
   fetchHisPatients,
-  fetchHisPatientDetail,
   hisInpatientToPatient,
-  mergeHisDetailIntoPatient,
-  savePatientSyncMeta,
 } from '../services/hisService';
 
 interface ImportModalProps {
-  onImport: (patients: Patient[], isFullList?: boolean, updateExistingDetails?: boolean) => void;
+  // detailRows：要在背景抓詳情的病患。沒帶＝只匯入名單
+  onImport: (patients: Patient[], isFullList?: boolean, detailRows?: HisInpatient[]) => Promise<void>;
   onCancel: () => void;
   onManualAdd: () => void;
   autoLoadHis?: boolean;
@@ -41,7 +39,6 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
   const [hisIncludeDetails, setHisIncludeDetails] = useState(true);
   const [hisFullList, setHisFullList] = useState(true);
   const [hisLoading, setHisLoading] = useState(false);
-  const [hisProgress, setHisProgress] = useState('');
   const [hisError, setHisError] = useState('');
   const didAutoLoadRef = useRef(false);
 
@@ -90,7 +87,6 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
   const handleHisLoadPatients = async () => {
     setHisLoading(true);
     setHisError('');
-    setHisProgress('');
     saveHisConfig(hisCfg);
     try {
       const list = await fetchHisPatients(hisCfg.baseUrl, hisCfg.division, hisCfg.doctorCode);
@@ -127,36 +123,16 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
     setHisLoading(true);
     setHisError('');
     try {
-      const result: Patient[] = [];
-      for (let i = 0; i < chosen.length; i++) {
-        const hp = chosen[i];
-        let pt = hisInpatientToPatient(hp);
-        if (hisIncludeDetails) {
-          setHisProgress(`同步詳情 ${i + 1}/${chosen.length}（${hp.bedNumber} ${hp.name}）...`);
-          try {
-            const det = await fetchHisPatientDetail(hisCfg.baseUrl, hp.chartNumber, {
-              vsn: hp.vsn,
-              idNo: hp.idNo,
-              division: hp.division,
-            });
-            pt = mergeHisDetailIntoPatient(pt, det);
-            if (det.nursing) {
-              savePatientSyncMeta(`chart:${hp.chartNumber}`, {
-                nursing: { ...det.nursing, fetchedAt: new Date().toISOString() },
-              });
-            }
-          } catch {
-            // 單筆詳情失敗仍匯入基本資料
-          }
-        }
-        result.push(pt);
-      }
-      onImport(result, hisFullList && chosen.length === hisPatients.length, hisIncludeDetails);
+      // 名單先寫入並關窗，詳情由 App 在背景抓
+      await onImport(
+        chosen.map(hisInpatientToPatient),
+        hisFullList && chosen.length === hisPatients.length,
+        hisIncludeDetails ? chosen : [],
+      );
     } catch (err: any) {
       setHisError(err?.message || '匯入失敗');
     } finally {
       setHisLoading(false);
-      setHisProgress('');
     }
   };
 
@@ -323,7 +299,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                     disabled={hisLoading}
                     className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-sage-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider hover:bg-sage-600 transition-all disabled:opacity-60"
                   >
-                    {hisLoading && !hisProgress ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
+                    {hisLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                     載入病患
                   </button>
                   <button
@@ -464,10 +440,10 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                                 {row.doctorName || row.doctorCode}
                                 {row.isSecondary && (
                                   <span
-                                    title={row.secondaryDoctorNames?.length ? `後線主治：${row.secondaryDoctorNames.join('、')}` : '後線主治'}
+                                    title={row.secondaryDoctorNames?.length ? `二線主治：${row.secondaryDoctorNames.join('、')}` : '二線主治'}
                                     className="ml-1.5 text-[10px] font-bold text-amber-700 bg-amber-50 border border-amber-200 px-1.5 py-0.5 rounded"
                                   >
-                                    後線{row.secondaryDoctorNames?.length ? ` ${row.secondaryDoctorNames[0]}` : ''}
+                                    二線{row.secondaryDoctorNames?.length ? ` ${row.secondaryDoctorNames[0]}` : ''}
                                   </span>
                                 )}
                               </td>
@@ -486,7 +462,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         onChange={(e) => setHisIncludeDetails(e.target.checked)}
                         className="accent-sage-600 shrink-0"
                       />
-                      <span>同步診斷、手術、用藥、檢驗與檢查（含既有病患更新）</span>
+                      <span>背景同步診斷、手術、用藥、檢驗與檢查（含既有病患更新）</span>
                     </label>
                     <label className="flex items-center gap-1.5 cursor-pointer font-medium">
                       <input
@@ -586,7 +562,6 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
 
           {importMode === 'his' && (
             <div className="flex items-center gap-2.5 min-w-0">
-              {hisProgress && <span className="text-xs text-sage-700 font-medium truncate">{hisProgress}</span>}
               {hisPatients && (hisSelectedCharts.size > 0 || canConfirmZeroDischarge) && (
                 <button
                   onClick={handleConfirmHisImport}
