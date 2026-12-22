@@ -8,7 +8,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
-    base: '/ENT-list/', // 設定 GitHub Pages 的專案名稱路徑
+    base: '/WR/', // 設定 GitHub Pages 的專案名稱路徑
     plugins: [
       react(),
       tailwindcss(),
@@ -21,13 +21,13 @@ export default defineConfig(({mode}) => {
           theme_color: '#8b9d83',
           background_color: '#faf7f2',
           display: 'standalone',
-          start_url: '/ENT-list/',
-          scope: '/ENT-list/',
+          start_url: '/WR/',
+          scope: '/WR/',
           icons: [
-            { src: '/ENT-list/icons/pwa-64x64.png?v=2',              sizes: '64x64',   type: 'image/png' },
-            { src: '/ENT-list/icons/pwa-192x192.png?v=2',            sizes: '192x192', type: 'image/png' },
-            { src: '/ENT-list/icons/pwa-512x512.png?v=2',            sizes: '512x512', type: 'image/png' },
-            { src: '/ENT-list/icons/maskable-icon-512x512.png?v=2',  sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: '/WR/icons/pwa-64x64.png?v=2',              sizes: '64x64',   type: 'image/png' },
+            { src: '/WR/icons/pwa-192x192.png?v=2',            sizes: '192x192', type: 'image/png' },
+            { src: '/WR/icons/pwa-512x512.png?v=2',            sizes: '512x512', type: 'image/png' },
+            { src: '/WR/icons/maskable-icon-512x512.png?v=2',  sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
         },
       }),
