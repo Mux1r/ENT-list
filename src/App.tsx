@@ -830,10 +830,12 @@ export default function App() {
     return (
       <div className="h-dvh flex flex-col items-center justify-center bg-natural-50 p-6">
         <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
-          <div className="w-14 h-14 bg-sage-100 rounded-2xl flex items-center justify-center mx-auto mb-6">
-            <Ear className="w-7 h-7 text-sage-700" />
-          </div>
-          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight">ENT 住院</h1>
+          <img
+            src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+            alt="Vitas"
+            className="w-20 h-20 rounded-[22%] shadow-md ring-1 ring-black/5 mx-auto mb-5"
+          />
+          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight">Vitas</h1>
           <p className="text-natural-400 mb-8 text-xs">
             病房查房與病患追蹤
           </p>
@@ -934,8 +936,13 @@ export default function App() {
               <div className="relative">
                 <button
                   onClick={() => setNavOpen(v => !v)}
-                  className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-natural-500 hover:text-sage-600 transition-colors"
+                  className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-natural-500 hover:text-sage-600 transition-colors"
                 >
+                  <img
+                    src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+                    alt="Vitas"
+                    className="w-6 h-6 rounded-[22%] shadow-2xs ring-1 ring-black/5 shrink-0"
+                  />
                   {NAV.find(n => n.key === currentView)!.label}
                   {!showSchedule && (
                     <span className="text-[10px] text-natural-300">{showDischarged ? dischargedCount : activeCount}</span>
@@ -1530,10 +1537,12 @@ export default function App() {
                 className="fixed top-0 left-0 bottom-0 w-64 glass-chrome border-r border-natural-200/80 flex flex-col z-50"
               >
                 <div className="h-14 sm:h-15 px-4 flex items-center gap-2.5 border-b border-natural-200/70">
-                  <div className="w-8 h-8 bg-sage-100 rounded-lg flex items-center justify-center shrink-0">
-                    <Ear className="w-4 h-4 text-sage-700" />
-                  </div>
-                  <h1 className="text-sm font-bold text-natural-900 tracking-tight">ENT 住院</h1>
+                  <img
+                    src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+                    alt="Vitas"
+                    className="w-8 h-8 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
+                  />
+                  <h1 className="text-sm font-bold text-natural-900 tracking-tight">Vitas</h1>
                   <div className="ml-auto flex items-center gap-0.5">
                     <button
                       onClick={() => setDarkMode(d => !d)}
