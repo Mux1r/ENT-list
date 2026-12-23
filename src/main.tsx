@@ -10,6 +10,9 @@ class ErrorBoundary extends Component {
   static getDerivedStateFromError(error: Error) {
     return {error};
   }
+  componentDidCatch() {
+    (window as any).__hideSplash?.(); // 讓開場畫面讓開，錯誤訊息才看得到
+  }
   render() {
     if (!this.state.error) return this.props.children;
     return (

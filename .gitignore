@@ -6,3 +6,6 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# 指引 PDF 有版權，只放在自己的裝置
+*.pdf

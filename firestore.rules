@@ -50,6 +50,11 @@ service cloud.firestore {
         && (data.get('notes', '').size() <= 1000);
     }
 
+    // 臨床指引 PDF（分段存放）：只有本人能讀寫
+    match /guidelines/{uid}/parts/{partId} {
+      allow read, write: if isSignedIn() && request.auth.uid == uid;
+    }
+
     // Rules for Patients
     match /patients/{patientId} {
       allow get: if isSignedIn() && existing().ownerId == request.auth.uid;

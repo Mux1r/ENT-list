@@ -14,9 +14,18 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        includeAssets: ['splash.webp'],
+        workbox: {
+          // PDF 引擎不預先下載；開過一次臨床指引後就留著，離線也能看
+          runtimeCaching: [{
+            urlPattern: /\/assets\/pdf\.worker.*\.mjs$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdf-engine', expiration: { maxEntries: 2 } },
+          }],
+        },
         manifest: {
-          name: 'Vitas',
-          short_name: 'Vitas',
+          name: 'Vitas 查房病患追蹤',
+          short_name: 'Vitas 查房',
           description: 'Ward Round Patient Management',
           theme_color: '#8b9d83',
           background_color: '#faf7f2',

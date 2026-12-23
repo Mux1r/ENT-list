@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   Users,
   Plus,
-  LogOut,
   Ear,
   ClipboardList,
   ChevronRight,
@@ -37,6 +36,9 @@ import {
   splitDiagnosisProblems,
   savePatientSyncMeta,
 } from './services/hisService';
+// PDF 閱讀器很大，打開臨床指引才下載
+const GuidelineView = lazy(() => import('./components/GuidelineView'));
+
 const DAILY_PROMPT_DATE_KEY = 'ent_his_last_daily_prompt_date';
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
@@ -117,6 +119,7 @@ export default function App() {
   }, [darkMode]);
   const [navOpen, setNavOpen] = useState(false);   // topbar 上直接切畫面的下拉
   const [showSchedule, setShowSchedule] = useState(false);
+  const [showGuide, setShowGuide] = useState(false);
   // 提到 App：從排程點進病患再返回時，分頁狀態要留著
   const [scheduleTab, setScheduleTab] = useState<'op' | 'todo'>('op');
   const [isEditMode, setIsEditMode] = useState(false);
@@ -172,6 +175,14 @@ export default function App() {
     setAuthLoading(false);
   };
 
+  // 選單開著時按 Esc 關閉
+  useEffect(() => {
+    if (!showSidebar) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowSidebar(false); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showSidebar]);
+
   const handleDevReset = () => {
     if (!isDevUser || !devMockRef.current) return;
     setPatients(devMockRef.current.resetDevPatients());
@@ -211,6 +222,11 @@ export default function App() {
   const [dischargePlan, setDischargePlan] = useState<{ id: string; name: string; date: string } | null>(null);
   const [statusPick, setStatusPick] = useState<{ patient: Patient; sel: Patient['status'] } | null>(null);
   const [justDischarged, setJustDischarged] = useState<Set<string>>(new Set());
+
+  // 開場畫面在 index.html；登入狀態確認後就收掉
+  useEffect(() => {
+    if (!authLoading) (window as any).__hideSplash?.();
+  }, [authLoading]);
 
   useEffect(() => {
     if (import.meta.env.DEV && new URLSearchParams(window.location.search).get('demo') === '1') {
@@ -314,18 +330,18 @@ export default function App() {
   const dischargedCount = patients.filter(p => p.status === 'Discharged').length;
   const activeCount = patients.filter(stillHere).length;
 
-  // 三個主畫面 +（還沒做的）臨床指引。sidebar 與 topbar 的下拉共用這張表。
+  // 三個主畫面 + 臨床指引（疊在上面的全頁，不切換主畫面）。sidebar 與 topbar 的下拉共用這張表。
   const currentView = showSchedule ? 'schedule' : showDischarged ? 'discharged' : 'list';
   const NAV = [
-    { key: 'list', label: '病患列表', icon: <Users className="w-4 h-4 shrink-0" />, count: activeCount },
-    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-4 h-4 shrink-0" /> },
-    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-4 h-4 shrink-0" />, count: dischargedCount },
-    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-4 h-4 shrink-0" />, todo: true },
-  ] as { key: string; label: string; icon: React.ReactNode; count?: number; todo?: boolean }[];
+    { key: 'list', label: '病患列表', icon: <Users className="w-4 h-4 shrink-0" />, count: activeCount, hint: '住院中', tone: 'sage' },
+    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-4 h-4 shrink-0" />, hint: '手術與待辦', tone: 'clinical' },
+    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-4 h-4 shrink-0" />, count: dischargedCount, hint: '依月份查看', tone: 'clay' },
+    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-4 h-4 shrink-0" />, overlay: true, hint: 'NCCN 頭頸部', tone: 'blush' },
+  ] as { key: string; label: string; icon: React.ReactNode; count?: number; overlay?: boolean; hint: string; tone: string }[];
   const goNav = (key: string) => {
     setNavOpen(false);
     setShowSidebar(false);
-    if (key === 'guide') return;   // 還沒做
+    if (key === 'guide') return setShowGuide(true);
     setSelectedPatientId(null);
     setShowSchedule(key === 'schedule');
     setShowDischarged(key === 'discharged');
@@ -938,11 +954,6 @@ export default function App() {
                   onClick={() => setNavOpen(v => !v)}
                   className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-natural-500 hover:text-sage-600 transition-colors"
                 >
-                  <img
-                    src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
-                    alt="Vitas"
-                    className="w-6 h-6 rounded-[22%] shadow-2xs ring-1 ring-black/5 shrink-0"
-                  />
                   {NAV.find(n => n.key === currentView)!.label}
                   {!showSchedule && (
                     <span className="text-[10px] text-natural-300">{showDischarged ? dischargedCount : activeCount}</span>
@@ -961,8 +972,7 @@ export default function App() {
                         <button
                           key={n.key}
                           onClick={() => goNav(n.key)}
-                          disabled={n.todo}
-                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-left transition-colors disabled:opacity-40 ${
+                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-xs font-bold text-left transition-colors ${
                             n.key === currentView ? 'bg-sage-50 text-sage-700' : 'text-natural-600 hover:bg-natural-50'
                           }`}
                         >
@@ -1524,115 +1534,151 @@ export default function App() {
           </AnimatePresence>
         </div>
 
-        {/* Sidebar overlay：白底平鋪＋細分隔線，與主畫面一致 */}
+        {showGuide && (
+          <Suspense fallback={<div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-natural-50"><Loader2 className="w-6 h-6 text-sage-500 animate-spin" /></div>}>
+            <GuidelineView uid={isDevUser ? null : user.uid} onClose={() => setShowGuide(false)} />
+          </Suspense>
+        )}
+
+        {/* 選單：全頁毛玻璃＋卡片，與 Pheluna（DS）、Rixvia（HMSS）的設定頁同一套 */}
         <AnimatePresence>
           {showSidebar && (
-            <>
-              <div className="fixed inset-0 bg-natural-900/25 backdrop-blur-[1px] z-40" onClick={() => setShowSidebar(false)} />
-              <motion.nav
-                initial={{ x: -264 }}
-                animate={{ x: 0 }}
-                exit={{ x: -264 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                className="fixed top-0 left-0 bottom-0 w-64 glass-chrome border-r border-natural-200/80 flex flex-col z-50"
-              >
-                <div className="h-14 sm:h-15 px-4 flex items-center gap-2.5 border-b border-natural-200/70">
-                  <img
-                    src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
-                    alt="Vitas"
-                    className="w-8 h-8 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
-                  />
-                  <h1 className="text-sm font-bold text-natural-900 tracking-tight">Vitas</h1>
-                  <div className="ml-auto flex items-center gap-0.5">
-                    <button
-                      onClick={() => setDarkMode(d => !d)}
-                      title={darkMode ? '切換淺色模式' : '切換深色模式'}
-                      aria-label={darkMode ? '切換淺色模式' : '切換深色模式'}
-                      className="p-1.5 rounded-lg text-natural-400 hover:text-sage-600 hover:bg-natural-100 transition-colors"
-                    >
-                      {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={() => setShowSidebar(false)}
-                      aria-label="關閉選單"
-                      className="p-1.5 -mr-1 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex-1 px-2.5 py-3 space-y-0.5 overflow-y-auto">
-                  {NAV.map(n => {
-                    const active = !selectedPatientId && !n.todo && n.key === currentView;
-                    return (
-                      <button
-                        key={n.key}
-                        onClick={() => goNav(n.key)}
-                        className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                          active
-                            ? 'bg-white text-sage-800 shadow-2xs'
-                            : 'text-natural-500 hover:bg-white/60 hover:text-natural-800'
-                        }`}
-                      >
-                        <span className={active ? 'text-sage-600' : 'text-natural-400'}>{n.icon}</span>
-                        {n.label}
-                        {n.count !== undefined && (
-                          <span className={`ml-auto text-xs font-mono tabular-nums ${active ? 'text-sage-600' : 'text-natural-400'}`}>
-                            {n.count}
-                          </span>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <div className="px-4 py-3.5 border-t border-natural-200/70 space-y-2.5">
+            <motion.div
+              key="menu-panel"
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="menu-title"
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 24 }}
+              transition={{ type: 'spring', damping: 32, stiffness: 300 }}
+              className="fixed inset-0 z-50 flex flex-col menu-backdrop pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+            >
+              <div className="shrink-0 border-b border-natural-200/70">
+                <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
+                    <img src={`${import.meta.env.BASE_URL}splash.webp`} alt="" className="w-9 h-9 rounded-full shrink-0" />
+                    <div>
+                      <h2 id="menu-title" className="text-base font-bold leading-tight text-natural-900">選單</h2>
+                      <p className="text-[11px] text-natural-500">Vitas</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => setShowSidebar(false)}
+                    aria-label="關閉選單"
+                    className="p-2 rounded-full text-natural-500 hover:bg-natural-200/60 transition-colors"
+                  >
+                    <X className="w-[18px] h-[18px]" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="flex-1 overflow-y-auto">
+                <div className="max-w-md mx-auto px-4 py-6 space-y-5">
+                  {/* 帳號：一條橫的 */}
+                  <div className="menu-card flex items-center gap-3 px-4 py-3">
                     {user.photoURL ? (
-                      <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-natural-200 shrink-0 object-cover" />
+                      <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full shrink-0 object-cover" />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-sage-100 flex items-center justify-center font-bold text-sage-700 text-xs shrink-0">
+                      <span className="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center font-bold text-sage-700 text-sm shrink-0">
                         {user.displayName?.charAt(0) || 'D'}
-                      </div>
+                      </span>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-natural-900 truncate">{user.displayName || 'Doctor'}</p>
-                      <p className="text-[11px] text-natural-400 truncate">
+                      <p className="text-sm font-bold text-natural-900 truncate">{user.displayName || 'Doctor'}</p>
+                      <p className="text-[11px] text-natural-500 truncate">
                         {isDevUser ? '本機測試（不會同步）' : (user.email || '')}
                       </p>
                     </div>
-                  </div>
-                  <div className="flex items-center gap-1.5 pt-1">
-                    {isDevUser && (
-                      <button
-                        onClick={handleDevReset}
-                        className="flex-1 flex items-center justify-center gap-1.5 text-sage-700 bg-sage-50 hover:bg-sage-100 rounded-lg text-xs font-bold transition-colors py-2"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                        重設假資料
-                      </button>
-                    )}
-                    <button
-                      onClick={() => window.location.reload()}
-                      title="重新整理頁面"
-                      className="flex-1 flex items-center justify-center gap-1.5 text-natural-500 hover:text-sage-700 hover:bg-sage-50 rounded-lg text-xs font-bold transition-colors py-2"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 shrink-0" />
-                      重新整理
-                    </button>
-                    <button
-                      onClick={handleLogout}
-                      className="flex-1 flex items-center justify-center gap-1.5 text-natural-500 hover:text-terracotta-600 hover:bg-terracotta-50 rounded-lg text-xs font-bold transition-colors py-2"
-                    >
-                      <LogOut className="w-3.5 h-3.5 shrink-0" />
+                    <button onClick={handleLogout} className="text-xs font-bold text-terracotta-600 hover:underline shrink-0">
                       登出
                     </button>
                   </div>
-                  <p className="text-center text-[10px] font-mono text-natural-300">v{__APP_VERSION__}</p>
+
+                  {/* 功能頁：兩兩並排的卡片，各有自己的顏色，目前所在頁加外框 */}
+                  <div className="grid grid-cols-2 gap-3">
+                    {NAV.map(n => {
+                      const active = !selectedPatientId && !n.overlay && n.key === currentView;
+                      return (
+                        <button
+                          key={n.key}
+                          onClick={() => goNav(n.key)}
+                          aria-current={active ? 'page' : undefined}
+                          className="menu-card menu-card-btn p-4 text-left"
+                          style={{ '--tone': `var(--color-${n.tone}-500)`, '--tone-ink': `var(--color-${n.tone}-600)` } as React.CSSProperties}
+                        >
+                          <span className="flex items-center justify-between">
+                            <span className="menu-icon">{n.icon}</span>
+                            {n.count !== undefined && (
+                              <span className="text-xl font-bold leading-none tabular-nums text-natural-900">{n.count}</span>
+                            )}
+                          </span>
+                          <span className="block text-sm font-bold mt-3 text-natural-900">{n.label}</span>
+                          <span className="block text-[11px] mt-1 text-natural-500">{n.hint}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* 外觀、重新整理：一組分隔列表 */}
+                  <div className="menu-card divide-y divide-natural-200/70">
+                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                      <span className="text-sm font-bold text-natural-900">外觀</span>
+                      <div className="relative w-28 h-10 p-1 rounded-xl flex items-center gap-1 bg-natural-100 border border-natural-200">
+                        <span
+                          aria-hidden
+                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-sm transition-transform duration-300"
+                          style={{ transform: darkMode ? 'translateX(calc(100% + 4px))' : 'none' }}
+                        />
+                        <button
+                          onClick={() => setDarkMode(false)}
+                          aria-label="淺色"
+                          aria-pressed={!darkMode}
+                          className={`relative flex-1 h-full flex items-center justify-center ${darkMode ? 'text-natural-400' : 'text-clay-600'}`}
+                        >
+                          <Sun className="w-4 h-4" />
+                        </button>
+                        <button
+                          onClick={() => setDarkMode(true)}
+                          aria-label="深色"
+                          aria-pressed={darkMode}
+                          className={`relative flex-1 h-full flex items-center justify-center ${darkMode ? 'text-sage-700' : 'text-natural-400'}`}
+                        >
+                          <Moon className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-natural-900">重新整理</p>
+                        <p className="text-[11px] text-natural-500 truncate">畫面怪怪的或想抓最新版本時用</p>
+                      </div>
+                      <button
+                        onClick={() => window.location.reload()}
+                        className="flex items-center gap-1.5 px-3 h-8 rounded-full shrink-0 bg-sage-100 text-sage-700 hover:bg-sage-200 text-xs font-bold transition-colors"
+                      >
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        重新整理
+                      </button>
+                    </div>
+                    {isDevUser && (
+                      <div className="flex items-center justify-between gap-3 px-4 py-3">
+                        <span className="text-sm font-bold text-natural-900">本機假資料</span>
+                        <button
+                          onClick={handleDevReset}
+                          className="flex items-center gap-1.5 px-3 h-8 rounded-full shrink-0 bg-sage-100 text-sage-700 hover:bg-sage-200 text-xs font-bold transition-colors"
+                        >
+                          <RefreshCw className="w-3.5 h-3.5" />
+                          重設假資料
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  <p className="text-center text-[10px] font-mono text-natural-500">Vitas v{__APP_VERSION__}</p>
                 </div>
-              </motion.nav>
-            </>
+              </div>
+            </motion.div>
           )}
         </AnimatePresence>
 
