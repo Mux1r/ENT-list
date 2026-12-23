@@ -115,6 +115,21 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkMode);
     try { localStorage.setItem('ent_list_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
+  const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() => {
+    try {
+      return localStorage.getItem('ent_list_icon_style') === 'mascot' ? 'mascot' : 'pro';
+    } catch {
+      return 'pro';
+    }
+  });
+  const appIconSrc = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-192x192.png' : 'pwa-192x192.png'}?v=3`;
+  useEffect(() => {
+    try { localStorage.setItem('ent_list_icon_style', iconStyle); } catch {}
+    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/png"]');
+    if (fav) fav.href = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-64x64.png' : 'pwa-64x64.png'}?v=3`;
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) apple.href = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-192x192.png' : 'apple-touch-icon-180x180.png'}?v=3`;
+  }, [iconStyle]);
   const [navOpen, setNavOpen] = useState(false);   // topbar 上直接切畫面的下拉
   const [showSchedule, setShowSchedule] = useState(false);
   // 提到 App：從排程點進病患再返回時，分頁狀態要留著
@@ -831,7 +846,7 @@ export default function App() {
       <div className="h-dvh flex flex-col items-center justify-center bg-natural-50 p-6">
         <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
           <img
-            src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+            src={appIconSrc}
             alt="Vitas"
             className="w-20 h-20 rounded-[22%] shadow-md ring-1 ring-black/5 mx-auto mb-5"
           />
@@ -939,7 +954,7 @@ export default function App() {
                   className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-natural-500 hover:text-sage-600 transition-colors"
                 >
                   <img
-                    src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+                    src={appIconSrc}
                     alt="Vitas"
                     className="w-6 h-6 rounded-[22%] shadow-2xs ring-1 ring-black/5 shrink-0"
                   />
@@ -1538,7 +1553,7 @@ export default function App() {
               >
                 <div className="h-14 sm:h-15 px-4 flex items-center gap-2.5 border-b border-natural-200/70">
                   <img
-                    src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+                    src={appIconSrc}
                     alt="Vitas"
                     className="w-8 h-8 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
                   />
@@ -1588,6 +1603,37 @@ export default function App() {
                 </div>
 
                 <div className="px-4 py-3.5 border-t border-natural-200/70 space-y-2.5">
+                  <div className="flex items-center justify-between gap-2 pb-1">
+                    <span className="text-[11px] font-bold text-natural-500 shrink-0">圖示風格</span>
+                    <div className="flex items-center gap-1 p-0.5 rounded-lg bg-natural-100/80 border border-natural-200/70">
+                      <button
+                        type="button"
+                        onClick={() => setIconStyle('pro')}
+                        aria-pressed={iconStyle === 'pro'}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                          iconStyle === 'pro'
+                            ? 'bg-white text-natural-900 shadow-2xs'
+                            : 'text-natural-500 hover:text-natural-800'
+                        }`}
+                      >
+                        <img src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=3`} alt="" className="w-3.5 h-3.5 rounded-[22%] shrink-0" />
+                        原始
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setIconStyle('mascot')}
+                        aria-pressed={iconStyle === 'mascot'}
+                        className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                          iconStyle === 'mascot'
+                            ? 'bg-white text-natural-900 shadow-2xs'
+                            : 'text-natural-500 hover:text-natural-800'
+                        }`}
+                      >
+                        <img src={`${import.meta.env.BASE_URL}icons/mascot-192x192.png?v=3`} alt="" className="w-3.5 h-3.5 rounded-[22%] shrink-0" />
+                        醫療姬
+                      </button>
+                    </div>
+                  </div>
                   <div className="flex items-center gap-2.5">
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-natural-200 shrink-0 object-cover" />
