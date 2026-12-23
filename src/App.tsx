@@ -117,6 +117,21 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkMode);
     try { localStorage.setItem('ent_list_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
+  const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() => {
+    try {
+      return localStorage.getItem('ent_list_icon_style') === 'mascot' ? 'mascot' : 'pro';
+    } catch {
+      return 'pro';
+    }
+  });
+  const appIconSrc = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-192x192.png' : 'pwa-192x192.png'}?v=3`;
+  useEffect(() => {
+    try { localStorage.setItem('ent_list_icon_style', iconStyle); } catch {}
+    const fav = document.querySelector<HTMLLinkElement>('link[rel="icon"][type="image/png"]');
+    if (fav) fav.href = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-64x64.png' : 'pwa-64x64.png'}?v=3`;
+    const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    if (apple) apple.href = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-192x192.png' : 'apple-touch-icon-180x180.png'}?v=3`;
+  }, [iconStyle]);
   const [navOpen, setNavOpen] = useState(false);   // topbar 上直接切畫面的下拉
   const [showSchedule, setShowSchedule] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
@@ -847,7 +862,7 @@ export default function App() {
       <div className="h-dvh flex flex-col items-center justify-center bg-natural-50 p-6">
         <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
           <img
-            src={`${import.meta.env.BASE_URL}icons/pwa-192x192.png?v=2`}
+            src={appIconSrc}
             alt="Vitas"
             className="w-20 h-20 rounded-[22%] shadow-md ring-1 ring-black/5 mx-auto mb-5"
           />
@@ -1557,7 +1572,11 @@ export default function App() {
               <div className="shrink-0 border-b border-natural-200/70">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <img src={`${import.meta.env.BASE_URL}splash.webp`} alt="" className="w-9 h-9 rounded-full shrink-0" />
+                    <img
+                      src={iconStyle === 'mascot' ? `${import.meta.env.BASE_URL}splash.webp` : appIconSrc}
+                      alt=""
+                      className={`w-9 h-9 shrink-0 ${iconStyle === 'mascot' ? 'rounded-full' : 'rounded-[22%]'}`}
+                    />
                     <div>
                       <h2 id="menu-title" className="text-base font-bold leading-tight text-natural-900">選單</h2>
                       <p className="text-[11px] text-natural-500">Vitas</p>
@@ -1646,6 +1665,27 @@ export default function App() {
                         >
                           <Moon className="w-4 h-4" />
                         </button>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                      <span className="text-sm font-bold text-natural-900">圖示風格</span>
+                      <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 bg-natural-100 border border-natural-200">
+                        <span
+                          aria-hidden
+                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-sm transition-transform duration-300"
+                          style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
+                        />
+                        {([['pro', '原始', 'pwa-192x192.png'], ['mascot', '醫療姬', 'mascot-192x192.png']] as const).map(([style, label, file]) => (
+                          <button
+                            key={style}
+                            onClick={() => setIconStyle(style)}
+                            aria-pressed={iconStyle === style}
+                            className={`relative flex-1 h-full flex items-center justify-center gap-1.5 text-xs ${iconStyle === style ? 'font-bold text-natural-900' : 'text-natural-500'}`}
+                          >
+                            <img src={`${import.meta.env.BASE_URL}icons/${file}?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                            {label}
+                          </button>
+                        ))}
                       </div>
                     </div>
                     <div className="flex items-center justify-between gap-3 px-4 py-3">
