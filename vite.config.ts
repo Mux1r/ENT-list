@@ -16,7 +16,15 @@ export default defineConfig(({mode}) => {
         registerType: 'autoUpdate',
         // manifest 有兩份（原始／醫療姬），放在 public/ 由 index.html 依圖示風格選用
         manifest: false,
-        includeAssets: ['icons/*.png'],
+        includeAssets: ['icons/*.png', 'splash.webp'],
+        workbox: {
+          // PDF 引擎不預先下載；開過一次臨床指引後就留著，離線也能看
+          runtimeCaching: [{
+            urlPattern: /\/assets\/pdf\.worker.*\.mjs$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'pdf-engine', expiration: { maxEntries: 2 } },
+          }],
+        },
       }),
     ],
     define: {
