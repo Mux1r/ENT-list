@@ -29,6 +29,8 @@ import {
   Sun
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import HomeIconGuide from './components/HomeIconGuide';
+import { installedPlatform, type IconStyle } from './homeIcon';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
   HisInpatient,
@@ -115,7 +117,7 @@ export default function App() {
     document.documentElement.classList.toggle('dark', darkMode);
     try { localStorage.setItem('ent_list_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
-  const [iconStyle, setIconStyle] = useState<'pro' | 'mascot'>(() => {
+  const [iconStyle, setIconStyle] = useState<IconStyle>(() => {
     try {
       return localStorage.getItem('ent_list_icon_style') === 'mascot' ? 'mascot' : 'pro';
     } catch {
@@ -129,7 +131,21 @@ export default function App() {
     if (fav) fav.href = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-64x64.png' : 'pwa-64x64.png'}?v=3`;
     const apple = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
     if (apple) apple.href = `${import.meta.env.BASE_URL}icons/${iconStyle === 'mascot' ? 'mascot-192x192.png' : 'apple-touch-icon-180x180.png'}?v=3`;
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    if (manifest) manifest.href = `${import.meta.env.BASE_URL}manifest${iconStyle === 'mascot' ? '-mascot' : ''}.webmanifest`;
   }, [iconStyle]);
+  // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
+  const [showIconGuide, setShowIconGuide] = useState(false);
+  const [iconGuidePlatform] = useState(installedPlatform);
+  const chooseIconStyle = (style: IconStyle) => {
+    if (style === iconStyle) return;
+    setIconStyle(style);
+    // 拿掉專用連結的參數，不然重新整理會蓋掉剛選的
+    if (new URLSearchParams(window.location.search).has('icon')) {
+      window.history.replaceState(window.history.state, '', window.location.pathname);
+    }
+    if (iconGuidePlatform && localStorage.getItem('ent_list_icon_guide_off') !== '1') setShowIconGuide(true);
+  };
   const [navOpen, setNavOpen] = useState(false);   // topbar 上直接切畫面的下拉
   const [showSchedule, setShowSchedule] = useState(false);
   // 提到 App：從排程點進病患再返回時，分頁狀態要留著
@@ -850,7 +866,7 @@ export default function App() {
             alt="Vitas"
             className="w-20 h-20 rounded-[22%] shadow-md ring-1 ring-black/5 mx-auto mb-5"
           />
-          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight">Vitas</h1>
+          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight">Vitas 查房</h1>
           <p className="text-natural-400 mb-8 text-xs">
             病房查房與病患追蹤
           </p>
@@ -953,11 +969,6 @@ export default function App() {
                   onClick={() => setNavOpen(v => !v)}
                   className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-natural-500 hover:text-sage-600 transition-colors"
                 >
-                  <img
-                    src={appIconSrc}
-                    alt="Vitas"
-                    className="w-6 h-6 rounded-[22%] shadow-2xs ring-1 ring-black/5 shrink-0"
-                  />
                   {NAV.find(n => n.key === currentView)!.label}
                   {!showSchedule && (
                     <span className="text-[10px] text-natural-300">{showDischarged ? dischargedCount : activeCount}</span>
@@ -1557,7 +1568,7 @@ export default function App() {
                     alt="Vitas"
                     className="w-8 h-8 rounded-[22%] shadow-xs ring-1 ring-black/5 shrink-0"
                   />
-                  <h1 className="text-sm font-bold text-natural-900 tracking-tight">Vitas</h1>
+                  <h1 className="text-sm font-bold text-natural-900 tracking-tight">Vitas 查房</h1>
                   <div className="ml-auto flex items-center gap-0.5">
                     <button
                       onClick={() => setDarkMode(d => !d)}
@@ -1608,7 +1619,7 @@ export default function App() {
                     <div className="flex items-center gap-1 p-0.5 rounded-lg bg-natural-100/80 border border-natural-200/70">
                       <button
                         type="button"
-                        onClick={() => setIconStyle('pro')}
+                        onClick={() => chooseIconStyle('pro')}
                         aria-pressed={iconStyle === 'pro'}
                         className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
                           iconStyle === 'pro'
@@ -1621,7 +1632,7 @@ export default function App() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setIconStyle('mascot')}
+                        onClick={() => chooseIconStyle('mascot')}
                         aria-pressed={iconStyle === 'mascot'}
                         className={`flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
                           iconStyle === 'mascot'
@@ -1634,6 +1645,17 @@ export default function App() {
                       </button>
                     </div>
                   </div>
+                  {iconGuidePlatform && (
+                    <button
+                      type="button"
+                      onClick={() => setShowIconGuide(true)}
+                      aria-haspopup="dialog"
+                      className="w-full flex items-center justify-between pb-1 text-[11px] font-bold text-natural-500 hover:text-sage-700 transition-colors"
+                    >
+                      {iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}
+                      <ChevronRight className="w-3.5 h-3.5 shrink-0" />
+                    </button>
+                  )}
                   <div className="flex items-center gap-2.5">
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="Profile" className="w-8 h-8 rounded-full border border-natural-200 shrink-0 object-cover" />
@@ -1681,6 +1703,16 @@ export default function App() {
             </>
           )}
         </AnimatePresence>
+
+        {showIconGuide && iconGuidePlatform && (
+          <HomeIconGuide
+            platform={iconGuidePlatform}
+            iconStyle={iconStyle}
+            iconSrc={appIconSrc}
+            onClose={() => setShowIconGuide(false)}
+            onLater={() => { localStorage.setItem('ent_list_icon_guide_off', '1'); setShowIconGuide(false); }}
+          />
+        )}
 
         <AnimatePresence>
           {showPatientSwitcher && (

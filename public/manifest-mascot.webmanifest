@@ -1,0 +1,30 @@
+{
+  "id": "/vitas/",
+  "name": "Vitas 查房",
+  "short_name": "Vitas 查房",
+  "description": "Ward Round Patient Management",
+  "theme_color": "#8b9d83",
+  "background_color": "#faf7f2",
+  "display": "standalone",
+  "lang": "zh-TW",
+  "start_url": "/vitas/?icon=mascot",
+  "scope": "/vitas/",
+  "icons": [
+    {
+      "src": "/vitas/icons/mascot-192x192.png?v=3",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/vitas/icons/mascot-512x512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/vitas/icons/mascot-512x512.png?v=1",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

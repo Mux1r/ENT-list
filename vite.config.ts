@@ -14,22 +14,9 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        manifest: {
-          name: 'Vitas',
-          short_name: 'Vitas',
-          description: 'Ward Round Patient Management',
-          theme_color: '#8b9d83',
-          background_color: '#faf7f2',
-          display: 'standalone',
-          start_url: '/vitas/',
-          scope: '/vitas/',
-          icons: [
-            { src: '/vitas/icons/pwa-64x64.png?v=3',              sizes: '64x64',   type: 'image/png' },
-            { src: '/vitas/icons/pwa-192x192.png?v=3',            sizes: '192x192', type: 'image/png' },
-            { src: '/vitas/icons/pwa-512x512.png?v=3',            sizes: '512x512', type: 'image/png' },
-            { src: '/vitas/icons/maskable-icon-512x512.png?v=3',  sizes: '512x512', type: 'image/png', purpose: 'maskable' },
-          ],
-        },
+        // manifest 有兩份（原始／醫療姬），放在 public/ 由 index.html 依圖示風格選用
+        manifest: false,
+        includeAssets: ['icons/*.png'],
       }),
     ],
     define: {

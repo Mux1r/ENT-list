@@ -3,8 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vitas</title>
-    <meta name="apple-mobile-web-app-title" content="Vitas" />
+    <title>Vitas 查房</title>
+    <meta name="apple-mobile-web-app-title" content="Vitas 查房" />
     <meta name="theme-color" content="#8b9d83" />
     <script>
       (function(){try{var t=localStorage.getItem('ent_list_theme');var d=t==='dark'||(!t&&window.matchMedia('(prefers-color-scheme: dark)').matches);if(d)document.documentElement.classList.add('dark');}catch(e){}})();
@@ -12,6 +12,27 @@
     <link rel="icon" href="/vitas/icons/pwa-64x64.png?v=3" type="image/png" />
     <link rel="icon" href="/vitas/icons/favicon.ico?v=3" sizes="any" />
     <link rel="apple-touch-icon" href="/vitas/icons/apple-touch-icon-180x180.png?v=3" />
+    <link rel="manifest" href="/vitas/manifest.webmanifest" />
+    <!-- 要在 React 之前同步執行：iOS 在頁面載入時就讀 manifest 與圖示。
+         分頁以網址的 ?icon= 優先；已安裝的 app 以存過的設定優先，才不會被啟動網址蓋掉 -->
+    <script id="icon-style">
+      (function () {
+        try {
+          var key = "ent_list_icon_style";
+          var params = new URLSearchParams(location.search);
+          var asked = params.get("icon");
+          var saved = localStorage.getItem(key);
+          var standalone = navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+          if ((asked === "pro" || asked === "mascot") && !(standalone && saved)) {
+            saved = asked;
+            localStorage.setItem(key, saved);
+          }
+          var mascot = saved === "mascot";
+          if (mascot) document.querySelector('link[rel="manifest"]').href = "/vitas/manifest-mascot.webmanifest";
+          if (mascot) document.querySelector('link[rel="apple-touch-icon"]').href = "/vitas/icons/mascot-192x192.png?v=3";
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

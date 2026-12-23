@@ -19,6 +19,7 @@ npx tsx src/wards.check.ts
 npx tsx src/todos.check.ts
 npx tsx src/exams.check.ts
 npx tsx src/detailSync.check.ts
+npx tsx src/homeIcon.check.ts
 npx tsx src/components/TodaySchedule.check.tsx
 npx tsx src/components/Markdown.check.tsx
 ```
