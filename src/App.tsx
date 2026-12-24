@@ -970,7 +970,6 @@ export default function App() {
       <main className="h-full flex flex-col overflow-hidden relative">
         {/* 清單捲到 top bar 上緣就淡掉，不會在卡片上方露出半截字 */}
         <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-8 z-10" />
-        <div aria-hidden="true" className="page-veil" />
         {/* 懸浮的 top bar：左邊標誌＋名稱，最右邊設定，與 Rixvia、Pheluna 同一套 */}
         <header className="glass-bar h-12 mx-2 mt-2 mb-2 md:mx-4 px-2 rounded-full flex items-center gap-1 justify-between shrink-0 z-20">
           {/* 病患內頁時右側動作靠右 */}
@@ -1121,7 +1120,7 @@ export default function App() {
               onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
               title="匯入"
               data-tour="import"
-              className="flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-full text-xs font-bold bg-sage-100 text-sage-800 hover:bg-sage-200/80 transition-colors shrink-0"
+              className="flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-full text-xs font-bold bg-sage-100/60 text-sage-800 hover:bg-sage-200/60 transition-colors shrink-0"
             >
               <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
             </button>
@@ -1410,7 +1409,7 @@ export default function App() {
                 )}
 
                 {sortedPatients.length === 0 ? (
-                  <div className="bg-white flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border py-20 text-center">
+                  <div className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border py-20 text-center">
                     <Users className="w-10 h-10 text-natural-200 mx-auto mb-3" />
                     <p className="text-natural-400 font-bold uppercase tracking-widest text-xs">尚無病患資料</p>
                   </div>
@@ -1449,7 +1448,7 @@ export default function App() {
                     };
 
                     return (
-                      <div className="bg-white flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
+                      <div className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
                         {groups.map((g, gi) => {
                           const open = isMonthOpen(g.key);
                           return (
@@ -1510,7 +1509,7 @@ export default function App() {
                     );
                   })()
                 ) : (
-                  <div className="bg-white flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
+                  <div className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
                     {sortedPatients.map((patient, i) => {
                       const isSelected = selectedIds.has(patient.id);
                       const ward = wardOf(patient.bedNumber);

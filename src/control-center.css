@@ -18,9 +18,8 @@
 }
 :root:is(.dark, [data-theme="dark"]) { --tone-l: 0.8; --tone-c: 0.11; }
 /* 頁面背景：底色 --page 加三團主題色 --wash-*，玻璃後面才有東西可以透。
-   page-glass：蓋滿畫面的設定頁；page-fade：捲到 top bar 上緣就淡掉，不露出半截字；
-   page-veil：同一組漸層淡淡鋪在清單上，清單看起來微微透光，比 top bar 實。分頁和清單各自半透明的話，接縫會露線 */
-body::before, .page-wash, .page-fade, .page-glass, .page-veil {
+   page-glass：蓋滿畫面的設定頁；page-fade：捲到 top bar 上緣就淡掉，不露出半截字 */
+body::before, .page-wash, .page-fade, .page-glass {
   background-color: var(--page);
   background-image:
     radial-gradient(85% 42% at 0% 6%, var(--wash-a), transparent),
@@ -31,13 +30,17 @@ body::before, .page-wash, .page-fade, .page-glass, .page-veil {
 body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
 .page-glass { background-color: color-mix(in srgb, var(--page) 55%, transparent); }
 .page-fade { background-size: 100% 100dvh; mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
-.page-veil { position: fixed; inset: 0; z-index: 3; opacity: 0.3; background-color: transparent; pointer-events: none; }
+/* --sheet：主畫面清單和卡片的底，半透明，比 top bar 實一點。系統開啟「降低透明度」時用實色 */
+:root { --sheet: rgb(255 255 255 / 0.5); }
+:root:is(.dark, [data-theme="dark"]) { --sheet: rgb(255 255 255 / 0.045); }
+@media (prefers-reduced-transparency: reduce) { :root:is(.dark, *) { --sheet: var(--field); } }
 /* 打字輸入的欄位：到處都是同一個實色底和框線。外面還有一層框（放大鏡、標籤）的，框加 field，裡面就不再畫一次 */
 :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea, select), .field { background-color: var(--field); border-color: var(--glass-line); }
 .field :is(input, textarea, select) { background: none; }
 /* 控制中心按鈕，底色一律是無色玻璃，--c 只給圖示。
-   big：app 的主要功能；pill：次要功能；bar：外觀；round：動作；slim：更新紀錄、意見回報 */
-.tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-modal); color: inherit; text-align: left; }
+   big：app 的主要功能；pill：次要功能；round：動作；slim：更新紀錄、意見回報 */
+:root { --glass-tile: color-mix(in srgb, var(--glass-modal) 45%, transparent); }
+.tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-tile); color: inherit; text-align: left; }
 .tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); }
 .tile-ico > svg { width: 20px; height: 20px; }
 .tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
@@ -46,10 +49,8 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 .tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; }
 .tile-big > .tile-text > b { font-size: 16px; font-weight: 600; }
 .tile-pill { height: 50px; padding: 0 8px; border-radius: 999px; }
-.tile-bar { height: 48px; justify-content: space-between; padding: 0 8px 0 16px; border-radius: 999px; font-size: 12px; font-weight: 500; }
-.tile-bar > hr { width: 1px; height: 20px; margin: 0; border: 0; background: currentColor; opacity: 0.15; }
 .tile-round { flex-direction: column; gap: 6px; border: 0; background: none; }
-.tile-round > .tile-ico { width: 52px; height: 52px; border: 0.5px solid var(--glass-line); background: var(--glass-modal); }
+.tile-round > .tile-ico { width: 52px; height: 52px; border: 0.5px solid var(--glass-line); background: var(--glass-tile); }
 .tile-round > .tile-text { max-width: 100%; font-size: 11px; font-weight: 400; }
 .tile-slim { height: 38px; justify-content: center; gap: 6px; border-radius: 999px; }
 .tile-slim > .tile-ico { width: auto; height: auto; }
@@ -58,7 +59,11 @@ button.tile { cursor: pointer; transition: opacity 0.15s; }
 button.tile:hover { border-color: var(--c); }
 button.tile:active { opacity: 0.6; }
 .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
-.tiles:has(> .tile-round) { gap: 0; }
+/* 左邊四顆圓鈕 2×2，右邊主題、圖示上下並排，切換鈕對齊圓鈕的中線 */
+.tiles-common { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 14px; }
+.look { grid-column: 3 / -1; display: flex; align-items: center; gap: 10px; height: 52px; padding-left: 14px; font-size: 11px; }
+.look > span { flex-shrink: 0; opacity: 0.65; }
+.look > .seg { flex: 1; max-width: 160px; height: 40px; }
 .seg { position: relative; display: flex; flex-shrink: 0; width: 76px; height: 32px; padding: 3px; border: 0.5px solid var(--glass-line); border-radius: 999px; background: var(--glass-in); font-size: 12px; font-weight: 600; }
 .tile-big > .seg { width: 100%; }
 .seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 1px 3px rgb(0 0 0 / 0.16); transition: transform 0.2s; }

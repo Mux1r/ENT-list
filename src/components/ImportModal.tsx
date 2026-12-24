@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import FolderShape from './FolderShape';
 import { Patient, Gender } from '../types';
 import { X, Clipboard, ImageIcon, Loader2, Check, Plus, RefreshCw, Settings2, Building2 } from 'lucide-react';
 import { motion } from 'motion/react';
@@ -220,7 +221,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
   const segmentClass = (active: boolean) =>
     `flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-bold transition-[color] duration-150 whitespace-nowrap ${
       active
-        ? 'folder-tab-active text-sage-700'
+        ? 'text-sage-700'
         : 'rounded-t-xl text-natural-400 hover:text-natural-700'
     }`;
 
@@ -230,7 +231,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
-        className="glass-modal [--surface:var(--glass-sheet)] w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
+        className="glass-modal w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
       >
         <div className="shrink-0 px-4 py-3.5 sm:px-5 flex justify-between items-center">
           <div className="flex items-center gap-2 min-w-0">
@@ -247,12 +248,14 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         </div>
 
         {/* 3 種匯入方式：與病患內頁、今日排程一致的柔和色帶＋凹圓角白底頁籤 */}
-        <div className="shrink-0 folder-tab-tray px-2.5 pt-1.5 grid grid-cols-3 gap-1">
-          <button onClick={() => setImportMode('his')} className={segmentClass(importMode === 'his')}>
+        <div className="folder flex-1 min-h-0 flex flex-col">
+        <FolderShape active={importMode} bleed />
+        <div className="shrink-0 px-2.5 pt-1.5 grid grid-cols-3 gap-1">
+          <button onClick={() => setImportMode('his')} data-folder-tab={importMode === 'his' || undefined} className={segmentClass(importMode === 'his')}>
             <Building2 className="w-3.5 h-3.5 shrink-0" />
             醫院系統
           </button>
-          <button onClick={() => setImportMode('screenshot')} className={segmentClass(importMode === 'screenshot')}>
+          <button onClick={() => setImportMode('screenshot')} data-folder-tab={importMode === 'screenshot' || undefined} className={segmentClass(importMode === 'screenshot')}>
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
             截圖
           </button>
@@ -262,7 +265,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[var(--surface)]">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {/* ── 醫院系統直接同步 ── */}
           {importMode === 'his' && (
             <div className="space-y-3.5">
@@ -577,7 +580,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         </div>
 
         {/* 固定底部操作列 */}
-        <div className="shrink-0 border-t border-natural-100 bg-[var(--surface)] px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
+        <div className="shrink-0 border-t border-natural-100 px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
           <button
             onClick={onCancel}
             className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100 transition-colors"
@@ -631,6 +634,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               )}
             </div>
           )}
+        </div>
         </div>
       </motion.div>
     </div>

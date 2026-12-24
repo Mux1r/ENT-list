@@ -1,4 +1,5 @@
 import React, { useState, useRef } from 'react';
+import FolderShape from './FolderShape';
 import { Patient, STATUS_TONE, GENDER_TEXT, relDay } from '../types';
 import { Scissors, ClipboardList, ChevronRight, ChevronLeft, Check } from 'lucide-react';
 import { format, startOfWeek, addDays } from 'date-fns';
@@ -125,15 +126,17 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
   ];
 
   return (
-        <div className="flex-1 flex flex-col sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden max-w-4xl w-full mx-auto">
+        <div className="folder flex-1 flex flex-col sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden max-w-4xl w-full mx-auto">
+          <FolderShape active={tab} bleed />
           {/* 分頁採用與病患內頁一致的柔和色帶＋凹圓角白底頁籤 */}
-          <div className="flex folder-tab-tray px-2.5 pt-1.5 gap-1">
+          <div className="flex px-2.5 pt-1.5 gap-1">
             {TABS.map(t => (
               <button
                 key={t.key}
                 onClick={() => onTabChange(t.key)}
+                data-folder-tab={tab === t.key || undefined}
                 className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider transition-[color] duration-150 ${
-                  tab === t.key ? 'folder-tab-active text-sage-700' : 'rounded-t-xl text-natural-400 hover:text-natural-700'
+                  tab === t.key ? 'text-sage-700' : 'rounded-t-xl text-natural-400 hover:text-natural-700'
                 }`}
               >
                 {t.icon}
@@ -143,11 +146,11 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
             ))}
           </div>
 
-          <div className="flex-1 bg-white">
+          <div className="flex-1">
           {/* 日期只有手術用得到，待辦是不分天的累積清單 */}
           {tab === 'op' && (<>
           {/* 週切換 */}
-          <div className="flex items-center justify-between px-3 sm:px-5 pt-2.5 bg-white">
+          <div className="flex items-center justify-between px-3 sm:px-5 pt-2.5">
             <button onClick={() => goWeek(-1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
               <ChevronLeft className="w-4 h-4" />
             </button>
@@ -165,7 +168,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
           </div>
 
           {/* 一週七點 */}
-          <div className="flex justify-between gap-0.5 sm:gap-1 px-2 sm:px-4 pt-2 pb-3.5 border-b border-natural-100 bg-white">
+          <div className="flex justify-between gap-0.5 sm:gap-1 px-2 sm:px-4 pt-2 pb-3.5 border-b border-natural-100">
             {week.map(({ day, ops }) => {
               const isPicked = day === pickedDay;
               return (

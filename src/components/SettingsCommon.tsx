@@ -24,35 +24,35 @@ interface Props {
 export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied, onShare, installed, onInstall, onTour, onChangelog, onFeedback, children }: Props) {
   return (
     <>
-      <div className="tile tile-bar">
-        主題
-        <Segment
-          label="主題"
-          value={dark ? 'dark' : 'light'}
-          onChange={mode => onDark(mode === 'dark')}
-          options={[
-            { value: 'light', label: '淺色', content: <Sun />, tone: 'primary' },
-            { value: 'dark', label: '深色', content: <Moon />, tone: 'primary' },
-          ]}
-        />
-        <hr aria-hidden="true" />
-        圖示
-        <Segment
-          label="圖示"
-          value={mascot ? 'mascot' : 'pro'}
-          onChange={style => onMascot(style === 'mascot')}
-          options={[
-            { value: 'pro', label: '原始', content: <BrandMark mascot={false} />, tone: 'primary' },
-            { value: 'mascot', label: '醫療姬', content: <BrandMark mascot />, tone: 'primary' },
-          ]}
-        />
-      </div>
-
-      <div className="tiles">
+      <div className="tiles-common">
         <ControlTile kind="round" tone="blue" icon={<Share2 />} label={copied ? '已複製' : '分享網址'} onClick={onShare} />
         <ControlTile kind="round" tone="green" icon={<Smartphone />} label={installed ? '更換圖示' : '安裝 App'} onClick={onInstall} />
+        <div className="look">
+          <span>主題</span>
+          <Segment
+            label="主題"
+            value={dark ? 'dark' : 'light'}
+            onChange={mode => onDark(mode === 'dark')}
+            options={[
+              { value: 'light', label: '淺色', content: <Sun />, tone: 'primary' },
+              { value: 'dark', label: '深色', content: <Moon />, tone: 'primary' },
+            ]}
+          />
+        </div>
         <ControlTile kind="round" tone="cyan" icon={<RotateCw />} label="重新整理" onClick={() => window.location.reload()} />
         {onTour && <ControlTile kind="round" tone="orange" icon={<CircleQuestionMark />} label="使用教學" onClick={onTour} />}
+        <div className="look">
+          <span>圖示</span>
+          <Segment
+            label="圖示"
+            value={mascot ? 'mascot' : 'pro'}
+            onChange={style => onMascot(style === 'mascot')}
+            options={[
+              { value: 'pro', label: '原始', content: <BrandMark mascot={false} />, tone: 'primary' },
+              { value: 'mascot', label: '醫療姬', content: <BrandMark mascot />, tone: 'primary' },
+            ]}
+          />
+        </div>
       </div>
 
       <div className="tiles">

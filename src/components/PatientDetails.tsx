@@ -1,4 +1,5 @@
 ﻿import React, { useState, useRef, useEffect } from 'react';
+import FolderShape from './FolderShape';
 import {
   ClipboardList,
   DoorOpen,
@@ -803,7 +804,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   };
   // ───────────────────────────────────────────────────────────────
 
-  const tabCardClass = `bg-white overflow-hidden transition-colors duration-200 ${
+  const tabCardClass = `overflow-hidden transition-colors duration-200 ${
     editData ? 'bg-sage-50/20' : ''
   }`;
 
@@ -813,7 +814,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
     return (
       <>
         {/* 左右兩側固定寬度且按鈕固定 h-8，切換編輯模式零高度跳動 */}
-        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData && !hideEditToggle ? 'bg-sage-50/60' : 'bg-white'}`}>
+        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData && !hideEditToggle ? 'bg-sage-50/60' : ''}`}>
           <div className="w-16 shrink-0 flex items-center">
             {!hideEditToggle && (
               <button
@@ -1250,7 +1251,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       </div>
 
       {/* ═══ Tabs：頁籤底槽與上方病患摘要同色無縫銜接，選中頁籤＋內容區連成抬升表面 ═══ */}
-      <div className="flex folder-tab-tray px-2.5 pt-1 gap-1">
+      <div className="folder flex-1 flex flex-col">
+      <FolderShape active={activeTab} bleed />
+      <div className="flex px-2.5 pt-1 gap-1">
         {TABS.map(t => {
           const badge = t.badge?.(patient) || '';
           const active = activeTab === t.key;
@@ -1260,9 +1263,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               onClick={() => setActiveTab(t.key)}
               title={t.label}
               aria-label={t.label}
+              data-folder-tab={active || undefined}
               className={`relative flex-1 flex items-center justify-center py-2.5 transition-[color] duration-150 ${
                 active
-                  ? 'folder-tab-active text-sage-700'
+                  ? 'text-sage-700'
                   : 'rounded-t-xl text-natural-400 hover:text-natural-700'
               }`}
             >
@@ -1276,7 +1280,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           );
         })}
       </div>
-      <div className="flex-1 flex flex-col bg-white">
+      <div className="flex-1 flex flex-col">
         {/* ── 交班報告 ── */}
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>
@@ -1999,6 +2003,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
         )}
 
       </div>
+      </div>
 
       {/* JSON Import Modal */}
       {jsonOpen && (
@@ -2631,8 +2636,8 @@ const TodoReorderRow: React.FC<{
         damping: 44,
         mass: 0.55,
       }}
-      className={`relative flex gap-2 items-start min-h-[42px] py-2 rounded-lg bg-white group/item transition-shadow duration-100 ${
-        dragging ? 'z-20 shadow-md ring-1 ring-sage-300/80 select-none' : 'z-0 shadow-none'
+      className={`relative flex gap-2 items-start min-h-[42px] py-2 rounded-lg group/item transition-shadow duration-100 ${
+        dragging ? 'z-20 bg-[var(--surface)] shadow-md ring-1 ring-sage-300/80 select-none' : 'z-0 shadow-none'
       }`}
     >
       {/* 拖曳手把：僅編輯模式平滑展開，支援觸控與滑鼠上下拖曳且不選取文字 */}
