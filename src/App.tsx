@@ -30,6 +30,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import BrandMark from './components/BrandMark';
 import SettingsCommon from './components/SettingsCommon';
+import switchTheme from './switchTheme';
 import ControlTile from './components/ControlTile';
 import Feedback from './components/Feedback';
 import HomeIconGuide from './components/HomeIconGuide';
@@ -131,7 +132,7 @@ export default function App() {
     }
   });
   useEffect(() => {
-    document.documentElement.classList.toggle('dark', darkMode);
+    switchTheme(() => document.documentElement.classList.toggle('dark', darkMode));
     try { localStorage.setItem('ent_list_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
   const [iconStyle, setIconStyle] = useState<IconStyle>(() => {
@@ -196,7 +197,6 @@ export default function App() {
     if (outcome === 'accepted') setDeferredPrompt(null);
   };
   const chooseIconStyle = (style: IconStyle) => {
-    if (style === iconStyle) return;
     setIconStyle(style);
     // 拿掉專用連結的參數，不然重新整理會蓋掉剛選的
     if (new URLSearchParams(window.location.search).has('icon')) {

@@ -28,6 +28,7 @@ button.tile:active { opacity: 0.6; }
 .tile-big > .seg { width: 100%; }
 .seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 1px 3px rgb(0 0 0 / 0.16); transition: transform 0.2s; }
 .seg:has(> :last-child[aria-pressed="true"])::before { transform: translateX(100%); }
-.seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; cursor: pointer; }
+.seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; cursor: pointer; transition: none; }
 .seg > button[aria-pressed="true"] { color: var(--c); opacity: 1; }
 .seg > button > svg { width: 17px; height: 17px; }
+.theme-switching *, .theme-switching *::after, .theme-switching *:not(.seg)::before { transition: none !important; }
