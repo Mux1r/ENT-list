@@ -374,6 +374,7 @@ export default function App() {
     { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-4 h-4 shrink-0" />, count: dischargedCount, tone: 'clay' },
     { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-4 h-4 shrink-0" />, tone: 'blush' },
   ] as { key: string; label: string; icon: React.ReactNode; count?: number; tone: string }[];
+  const current = NAV.find(n => n.key === currentView)!;
   const goNav = (key: string) => {
     setNavOpen(false);
     setShowSidebar(false);
@@ -925,20 +926,18 @@ export default function App() {
                 title="切換功能"
                 aria-haspopup="menu"
                 aria-expanded={navOpen}
-                className="flex items-center gap-1.5 h-9 px-1.5 rounded-lg text-natural-900 hover:bg-natural-100 transition-colors whitespace-nowrap"
+                className="group flex items-center gap-1.5 h-9 pl-1.5 text-natural-900 whitespace-nowrap"
               >
                 <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-sage-600" />
                 <span className="text-sm font-extrabold">Vitas</span>
                 {!selectedPatientId && (
-                  <>
-                    <span aria-hidden className="h-4 w-px mx-0.5 bg-natural-200 shrink-0" />
-                    <span className="text-[13px] font-bold text-natural-600">{NAV.find(n => n.key === currentView)!.label}</span>
-                    {!showSchedule && (
-                      <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{showDischarged ? dischargedCount : activeCount}</span>
-                    )}
-                  </>
+                  <span className="flex items-center gap-1.5 h-8 px-2.5 max-[350px]:px-2 ml-1 rounded-lg bg-natural-100/60 group-hover:bg-natural-100 transition-colors text-[13px] font-bold text-natural-700">
+                    <span className="max-[380px]:hidden" style={{ color: `var(--color-${current.tone}-600)` }}>{current.icon}</span>
+                    {current.label}
+                    {current.count !== undefined && <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{current.count}</span>}
+                    <ChevronDown className={`max-[350px]:hidden w-3.5 h-3.5 shrink-0 text-natural-400 transition-transform ${navOpen ? 'rotate-180' : ''}`} />
+                  </span>
                 )}
-                <ChevronDown className={`max-[350px]:hidden w-3.5 h-3.5 shrink-0 text-natural-400 transition-transform ${navOpen ? 'rotate-180' : ''}`} />
               </button>
               {navOpen && (
                 <>
@@ -968,23 +967,21 @@ export default function App() {
             </div>
             {selectedPatientId && (
               <>
-                <span aria-hidden className="h-4 w-px mx-0.5 bg-natural-200 shrink-0" />
-                <button
-                  onClick={() => setSelectedPatientId(null)}
-                  title="返回列表"
-                  className="flex items-center gap-1 h-8 px-2 rounded-lg text-xs font-bold text-natural-500 hover:text-natural-800 hover:bg-natural-100 transition-colors"
-                >
-                  <ChevronRight className="w-4 h-4 rotate-180" />
-                  <span className="hidden sm:inline">返回</span>
-                </button>
-                <button
-                  onClick={() => setShowPatientSwitcher(true)}
-                  title="切換病患"
-                  className={`${editHeader ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 h-8 px-2 rounded-lg text-xs font-bold text-natural-500 hover:text-natural-800 hover:bg-natural-100 transition-colors`}
-                >
-                  <Users className="w-4 h-4" />
-                  <span className="hidden sm:inline">切換</span>
-                </button>
+                {/* 病患內頁：同一個位置換成返回和切換病患 */}
+                <div className="flex items-center h-8 ml-1 rounded-lg bg-natural-100/60 text-xs font-bold text-natural-600 shrink-0">
+                  <button onClick={() => setSelectedPatientId(null)} title="返回列表" className="flex items-center gap-1 h-8 px-2.5 rounded-lg hover:bg-natural-100 hover:text-natural-900 transition-colors">
+                    <ChevronRight className="w-4 h-4 rotate-180" />
+                    <span className="hidden sm:inline">返回</span>
+                  </button>
+                  <button
+                    onClick={() => setShowPatientSwitcher(true)}
+                    title="切換病患"
+                    className={`${editHeader ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 h-8 px-2.5 rounded-lg hover:bg-natural-100 hover:text-natural-900 transition-colors`}
+                  >
+                    <Users className="w-4 h-4" />
+                    <span className="hidden sm:inline">切換</span>
+                  </button>
+                </div>
 
                 <div className="flex items-center gap-0.5 ml-auto">
                   {selectedPatient && (
