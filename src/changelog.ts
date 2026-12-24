@@ -1,8 +1,8 @@
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
-    version: '1.12.0',
+    version: '1.12.1',
     date: '2026-12-24',
-    items: ['設定重新排版：重要的放大並排，常用的放中間。', '設定裡新增「分享網址」和「意見回報」。'],
+    items: ['設定改成像手機控制中心的膠囊按鈕，每個功能各有顏色，一頁就看得完。', '設定裡新增「分享網址」和「意見回報」。'],
   },
   {
     version: '1.11.9',

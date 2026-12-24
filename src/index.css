@@ -318,6 +318,37 @@ textarea:not([readonly]):not(:disabled),
   --tone: var(--glass-modal);
   @apply glass;
 }
+/* 設定頁的控制中心按鈕（四個 app 同一套）：膠囊形，--c 是這個功能的顏色 */
+@utility tile {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  height: 42px;
+  padding: 0 6px;
+  border: 0.5px solid var(--glass-line);
+  border-radius: 999px;
+  background-color: var(--glass-modal);
+  text-align: left;
+}
+@utility tile-lg {
+  height: 50px;
+  gap: 8px;
+}
+@utility tile-ico {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  color: var(--c);
+  background-color: color-mix(in srgb, var(--c) 16%, transparent);
+}
+button.tile { cursor: pointer; }
+button.tile:hover { border-color: var(--c); }
+button.tile:active { background-color: color-mix(in srgb, var(--c) 16%, var(--glass-modal)); }
+
 /* top bar 的玻璃做在 ::before：自己有 backdrop-filter 的話，裡面的選單就模糊不到頁面 */
 @utility glass-bar {
   --color-natural-100: var(--glass-in);
@@ -359,7 +390,6 @@ html.dark .menu-backdrop { background-color: rgba(28, 28, 25, 0.3); }
 
 @utility menu-line {
   border-color: rgba(213, 203, 189, 0.7);
-  & > * { border-color: inherit; }
 }
 html.dark .menu-line { border-color: rgba(255, 255, 255, 0.1); }
 
@@ -371,18 +401,6 @@ html.dark .menu-line { border-color: rgba(255, 255, 255, 0.1); }
 html.dark .menu-card {
   border-color: rgba(255, 255, 255, 0.1);
   background-color: rgba(255, 255, 255, 0.05);
-}
-
-/* 設定清單的一列：有沒有切換鈕，高度都一樣 */
-@utility menu-row {
-  display: flex;
-  width: 100%;
-  min-height: 3.5rem;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  padding: 0.5rem 1rem;
-  text-align: left;
 }
 
 @utility menu-track {
