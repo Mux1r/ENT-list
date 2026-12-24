@@ -107,13 +107,15 @@ const STORAGE_KEY = 'ent_his_config';
 const MIGRATED_CLUSTER_KEY = 'ent_his_migrated_cluster_v1';
 
 export const HIS_CLUSTER_URL = 'https://mux1r.github.io/his-bridge';
-export const HIS_CLUSTER_NODES = [
+// 測試版用的模擬 Bridge，由啟動測試伺服器的環境變數指定；設了就只連它，正式 build 沒有
+const MOCK_BRIDGE: string = (import.meta.env?.DEV && import.meta.env.VITE_HIS_MOCK) || '';
+export const HIS_CLUSTER_NODES = MOCK_BRIDGE ? [MOCK_BRIDGE] : [
   'https://wpb005.tail54a813.ts.net',
   'https://wpb128.tail54a813.ts.net',
   'https://wpb265.tail54a813.ts.net',
   'https://wpi018.tail54a813.ts.net',
 ];
-const LOCAL_BRIDGE_NODE = 'http://127.0.0.1:8080';
+const LOCAL_BRIDGE_NODE = MOCK_BRIDGE || 'http://127.0.0.1:8080';
 const SINGLE_NODE_URLS = new Set(HIS_CLUSTER_NODES.map(u => u.toLowerCase()));
 
 export const DEFAULT_HIS_CONFIG: HisConfig = {
