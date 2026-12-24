@@ -25,18 +25,11 @@ import {
   Scissors,
   X,
   RefreshCw,
-  Smartphone,
   RotateCcw,
-  Moon,
-  Sun,
-  Sparkles,
-  History,
-  Share2,
-  MessageSquareWarning
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import BrandMark from './components/BrandMark';
-import Segment from './components/Segment';
+import SettingsCommon from './components/SettingsCommon';
 import ControlTile from './components/ControlTile';
 import Feedback from './components/Feedback';
 import HomeIconGuide from './components/HomeIconGuide';
@@ -1718,53 +1711,28 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* 以下四個 app 都相同：外觀、動作、紀錄與回報 */}
-                  <div className="tile h-12 px-4 rounded-full justify-between">
-                    <span className="text-xs font-medium">主題</span>
-                    <Segment
-                      label="主題"
-                      value={darkMode ? 'dark' : 'light'}
-                      onChange={mode => setDarkMode(mode === 'dark')}
-                      options={[
-                        { value: 'light', label: '淺色', content: <Sun className="w-4 h-4" />, activeClass: 'text-amber-500' },
-                        { value: 'dark', label: '深色', content: <Moon className="w-4 h-4" />, activeClass: 'text-indigo-400' },
-                      ]}
-                    />
-                    <span className="w-px h-5 bg-current opacity-15" />
-                    <span className="text-xs font-medium">圖示</span>
-                    <Segment
-                      label="圖示"
-                      value={iconStyle}
-                      onChange={chooseIconStyle}
-                      options={[
-                        { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-[18px] h-[18px]" />, activeClass: 'text-sage-600' },
-                        { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-[18px] h-[18px]" />, activeClass: 'text-pink-500' },
-                      ]}
-                    />
-                  </div>
-
-                  <div className="grid grid-flow-col auto-cols-fr">
-                    <ControlTile kind="round" icon={<Share2 size={20} />} color="#3b82f6" label={copiedLink ? '已複製' : '分享網址'} onClick={shareApp} />
-                    {iconGuidePlatform ? (
-                      <ControlTile kind="round" icon={<Smartphone size={20} />} color="#22a55b" label="更換圖示" aria-haspopup="dialog" onClick={() => setShowIconGuide(true)} />
-                    ) : (
-                      <ControlTile kind="round" icon={<Smartphone size={20} />} color="#22a55b" label="安裝 App" onClick={() => { setShowSidebar(false); handleInstallApp(); }} />
-                    )}
-                    <ControlTile kind="round" icon={<RefreshCw size={20} />} color="#06a3b7" label="重新整理" onClick={() => window.location.reload()} />
-                    <ControlTile kind="round" icon={<Sparkles size={20} />} color="#f59e0b" label="使用教學" onClick={() => {
+                  {/* 四個 app 都相同 */}
+                  <SettingsCommon
+                    dark={darkMode}
+                    onDark={setDarkMode}
+                    mascot={iconStyle === 'mascot'}
+                    onMascot={mascot => chooseIconStyle(mascot ? 'mascot' : 'pro')}
+                    copied={copiedLink}
+                    onShare={shareApp}
+                    installed={!!iconGuidePlatform}
+                    onInstall={() => (iconGuidePlatform ? setShowIconGuide(true) : (setShowSidebar(false), handleInstallApp()))}
+                    onTour={() => {
                       setShowSidebar(false);
                       setSelectedPatientId(null);
                       setShowSchedule(false);
                       setShowGuide(false);
                       setTimeout(() => setShowTour(true), 120);
-                    }} />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2.5">
-                    <ControlTile kind="slim" icon={<History size={15} />} color="#8b5cf6" label="更新紀錄" aria-haspopup="dialog" onClick={() => { setShowSidebar(false); setShowChangelog(true); }} />
-                    <ControlTile kind="slim" icon={<MessageSquareWarning size={15} />} color="#f43f5e" label="意見回報" aria-haspopup="dialog" onClick={() => setShowFeedback(true)} />
-                    {isDevUser && <ControlTile kind="slim" className="col-span-2" icon={<RotateCcw size={15} />} color="#78716c" label="重設假資料" onClick={handleDevReset} />}
-                  </div>
+                    }}
+                    onChangelog={() => { setShowSidebar(false); setShowChangelog(true); }}
+                    onFeedback={() => setShowFeedback(true)}
+                  >
+                    {isDevUser && <ControlTile kind="slim" className="w-full" tone="gray" icon={<RotateCcw />} label="重設假資料" onClick={handleDevReset} />}
+                  </SettingsCommon>
 
                   {/* 關於 */}
                   <p className="pt-1 flex items-center justify-center gap-1.5 text-[11px] text-natural-500">

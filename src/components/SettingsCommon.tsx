@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react';
+import { History, MessageSquareWarning, Moon, RotateCw, Share2, Smartphone, Sparkles, Sun } from 'lucide-react';
+import BrandMark from './BrandMark';
+import ControlTile from './ControlTile';
+import Segment from './Segment';
+
+interface Props {
+  dark: boolean;
+  onDark: (dark: boolean) => void;
+  mascot: boolean;
+  onMascot: (mascot: boolean) => void;
+  copied?: boolean;
+  onShare: () => void;
+  /** 已經是主畫面 app：安裝改成更換圖示 */
+  installed: boolean;
+  onInstall: () => void;
+  onTour?: () => void;
+  onChangelog: () => void;
+  onFeedback: () => void;
+  children?: ReactNode;
+}
+
+/** 設定頁下半段：外觀、動作、紀錄與回報。Rixvia、Pheluna、Vitas 用同一份，改了要三邊一起改。 */
+export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied, onShare, installed, onInstall, onTour, onChangelog, onFeedback, children }: Props) {
+  return (
+    <>
+      <div className="tile tile-bar">
+        主題
+        <Segment
+          label="主題"
+          value={dark ? 'dark' : 'light'}
+          onChange={mode => onDark(mode === 'dark')}
+          options={[
+            { value: 'light', label: '淺色', content: <Sun />, tone: 'amber' },
+            { value: 'dark', label: '深色', content: <Moon />, tone: 'primary' },
+          ]}
+        />
+        <hr aria-hidden="true" />
+        圖示
+        <Segment
+          label="圖示"
+          value={mascot ? 'mascot' : 'pro'}
+          onChange={style => onMascot(style === 'mascot')}
+          options={[
+            { value: 'pro', label: '原始', content: <BrandMark mascot={false} />, tone: 'primary' },
+            { value: 'mascot', label: '醫療姬', content: <BrandMark mascot />, tone: 'primary' },
+          ]}
+        />
+      </div>
+
+      <div className="tiles">
+        <ControlTile kind="round" tone="blue" icon={<Share2 />} label={copied ? '已複製' : '分享網址'} onClick={onShare} />
+        <ControlTile kind="round" tone="green" icon={<Smartphone />} label={installed ? '更換圖示' : '安裝 App'} onClick={onInstall} />
+        <ControlTile kind="round" tone="cyan" icon={<RotateCw />} label="重新整理" onClick={() => window.location.reload()} />
+        {onTour && <ControlTile kind="round" tone="amber" icon={<Sparkles />} label="使用教學" onClick={onTour} />}
+      </div>
+
+      <div className="tiles">
+        <ControlTile kind="slim" tone="violet" icon={<History />} label="更新紀錄" aria-haspopup="dialog" onClick={onChangelog} />
+        <ControlTile kind="slim" tone="rose" icon={<MessageSquareWarning />} label="意見回報" aria-haspopup="dialog" onClick={onFeedback} />
+      </div>
+      {children}
+    </>
+  );
+}

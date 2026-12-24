@@ -1,5 +1,6 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
+@import "./control-center.css" layer(components);
 /* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
   font-family: "HospitalEUDC";
@@ -101,6 +102,16 @@
   --glass-sheet: rgb(255 255 255 / 0.6);
   --glass-shadow: 0 6px 20px -10px rgb(42 40 36 / 0.18);
   --scrim: rgb(30 28 25 / 0.2);
+  /* 設定頁按鈕的顏色：從這個 app 的配色取，不用外來的鮮豔色 */
+  --seg-thumb: #fff;
+  --tone-primary: var(--color-sage-600);
+  --tone-blue: var(--color-clinical-500);
+  --tone-green: var(--color-sage-500);
+  --tone-cyan: #5f8d89;
+  --tone-amber: var(--color-clay-500);
+  --tone-violet: #83789b;
+  --tone-rose: var(--color-terracotta-500);
+  --tone-gray: var(--color-natural-400);
 }
 
 /* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（#1c1c19）＋ 暖灰石抬升主表面（#272723） */
@@ -120,6 +131,9 @@ html.dark {
   --glass-sheet: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
+  --seg-thumb: #4a4a42;
+  --tone-cyan: #8cb8b3;
+  --tone-violet: #b0a7c4;
 
   --color-natural-50: #20201d;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 #272723 略亮，才不會變成黑線 */
@@ -318,27 +332,6 @@ textarea:not([readonly]):not(:disabled),
   --tone: var(--glass-modal);
   @apply glass;
 }
-@layer components {
-  /* 設定頁的控制中心按鈕（四個 app 同一套），--c 是這個功能的顏色。
-     big：app 的主要功能；pill：次要功能；round：動作；slim：更新紀錄、意見回報 */
-  .tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-modal); color: inherit; text-align: left; }
-  .tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
-  .tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
-  .tile-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
-  .tile-text > small { font-size: 11px; font-weight: 400; opacity: 0.6; }
-  .tile-pill { height: 50px; padding: 0 8px; border-radius: 999px; }
-  .tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; background: color-mix(in srgb, var(--c) 9%, var(--glass-modal)); }
-  .tile-big > .tile-text > b { font-size: 16px; font-weight: 600; }
-  .tile-round { flex-direction: column; gap: 6px; border: 0; background: none; }
-  .tile-round > .tile-ico { width: 52px; height: 52px; }
-  .tile-round > .tile-text { max-width: 100%; font-size: 11px; font-weight: 400; }
-  .tile-slim { height: 38px; justify-content: center; gap: 6px; border-radius: 999px; }
-  .tile-slim > .tile-ico { width: auto; height: auto; background: none; }
-  button.tile { cursor: pointer; transition: opacity 0.15s; }
-  button.tile:hover { border-color: var(--c); }
-  button.tile:active { opacity: 0.6; }
-}
-
 /* top bar 的玻璃做在 ::before：自己有 backdrop-filter 的話，裡面的選單就模糊不到頁面 */
 @utility glass-bar {
   --color-natural-100: var(--glass-in);
@@ -400,15 +393,6 @@ html.dark .menu-card {
 html.dark .menu-track {
   border-color: rgba(255, 255, 255, 0.1);
   background-color: rgba(255, 255, 255, 0.05);
-}
-
-@utility menu-thumb {
-  border: 1px solid rgba(213, 203, 189, 0.7);
-  background-color: #ffffff;
-}
-html.dark .menu-thumb {
-  border-color: rgba(255, 255, 255, 0.1);
-  background-color: #42423b;
 }
 
 /* iPhone 的日期欄有自己的最小寬度，會撐出畫面 */

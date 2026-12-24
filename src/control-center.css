@@ -1,0 +1,33 @@
+/* 設定頁的控制中心元件。Rixvia、Pheluna、Vitas、Synaphis 四個 app 用同一份，改了要四邊一起改。
+   顏色由各 app 自己定義 --tone-*、--seg-thumb、--glass-*；--c 是這顆按鈕的顏色。
+   big：app 的主要功能；pill：次要功能；bar：外觀；round：動作；slim：更新紀錄、意見回報 */
+.tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-modal); color: inherit; text-align: left; }
+.tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 24%, transparent); }
+.tile-ico > svg { width: 18px; height: 18px; }
+.tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
+.tile-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+.tile-text > small { font-size: 11px; font-weight: 400; opacity: 0.6; }
+.tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; background: color-mix(in srgb, var(--c) 15%, var(--glass-modal)); }
+.tile-big > .tile-text > b { font-size: 16px; font-weight: 600; }
+.tile-pill { height: 50px; padding: 0 8px; border-radius: 999px; }
+.tile-bar { height: 48px; justify-content: space-between; padding: 0 8px 0 16px; border-radius: 999px; font-size: 12px; font-weight: 500; }
+.tile-bar > hr { width: 1px; height: 20px; margin: 0; border: 0; background: currentColor; opacity: 0.15; }
+.tile-round { flex-direction: column; gap: 6px; border: 0; background: none; }
+.tile-round > .tile-ico { width: 52px; height: 52px; }
+.tile-round > .tile-ico > svg { width: 20px; height: 20px; }
+.tile-round > .tile-text { max-width: 100%; font-size: 11px; font-weight: 400; }
+.tile-slim { height: 38px; justify-content: center; gap: 6px; border-radius: 999px; }
+.tile-slim > .tile-ico { width: auto; height: auto; background: none; }
+.tile-slim > .tile-ico > svg { width: 15px; height: 15px; }
+button.tile { cursor: pointer; transition: opacity 0.15s; }
+button.tile:hover { border-color: var(--c); }
+button.tile:active { opacity: 0.6; }
+.tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+.tiles:has(> .tile-round) { gap: 0; }
+.seg { position: relative; display: flex; flex-shrink: 0; width: 76px; height: 32px; padding: 3px; border: 0.5px solid var(--glass-line); border-radius: 999px; background: var(--glass-in); font-size: 12px; font-weight: 600; }
+.tile-big > .seg { width: 100%; }
+.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 1px 3px rgb(0 0 0 / 0.16); transition: transform 0.2s; }
+.seg:has(> :last-child[aria-pressed="true"])::before { transform: translateX(100%); }
+.seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; cursor: pointer; }
+.seg > button[aria-pressed="true"] { color: var(--c); opacity: 1; }
+.seg > button > svg { width: 17px; height: 17px; }
