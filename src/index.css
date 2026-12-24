@@ -91,7 +91,6 @@
   --surface: #ffffff;
   --lift-line: #dddcd6;
   --lift-shadow: rgb(34 34 27 / 0.16);
-  --tab-tray: var(--chrome);
   color-scheme: light;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
@@ -102,16 +101,12 @@
   --glass-sheet: rgb(255 255 255 / 0.6);
   --glass-shadow: 0 6px 20px -10px rgb(42 40 36 / 0.18);
   --scrim: rgb(30 28 25 / 0.2);
-  /* 設定頁按鈕的顏色：從這個 app 的配色取，不用外來的鮮豔色 */
   --seg-thumb: #fff;
-  --tone-primary: var(--color-sage-600);
-  --tone-blue: var(--color-clinical-500);
-  --tone-green: var(--color-sage-500);
-  --tone-cyan: #5f8d89;
-  --tone-amber: var(--color-clay-500);
-  --tone-violet: #83789b;
-  --tone-rose: var(--color-terracotta-500);
-  --tone-gray: var(--color-natural-400);
+  --page: var(--chrome);
+  --wash-a: color-mix(in srgb, #93c083 34%, transparent);
+  --wash-b: color-mix(in srgb, #ee9a7c 24%, transparent);
+  --wash-c: color-mix(in srgb, #e2bd74 24%, transparent);
+  --tone-hue: 138;
 }
 
 /* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（#1c1c19）＋ 暖灰石抬升主表面（#272723） */
@@ -120,7 +115,6 @@ html.dark {
   --surface: #272723;
   --lift-line: #484842;
   --lift-shadow: rgb(0 0 0 / 0.55);
-  --tab-tray: var(--chrome);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
   --glass-pop: rgb(48 48 43 / 0.42);
@@ -132,8 +126,10 @@ html.dark {
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
   --seg-thumb: #4a4a42;
-  --tone-cyan: #8cb8b3;
-  --tone-violet: #b0a7c4;
+  --page: var(--chrome);
+  --wash-a: color-mix(in srgb, #77a86c 24%, transparent);
+  --wash-b: color-mix(in srgb, #c4745a 20%, transparent);
+  --wash-c: color-mix(in srgb, #b08c48 16%, transparent);
 
   --color-natural-50: #20201d;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 #272723 略亮，才不會變成黑線 */
@@ -225,7 +221,7 @@ html.dark .bg-blush-500 {
 }
 
 body {
-  @apply bg-natural-50 text-natural-600 font-sans antialiased select-none;
+  @apply bg-[var(--page)] text-natural-600 font-sans antialiased select-none;
 }
 
 input:not([readonly]):not(:disabled),
@@ -244,14 +240,8 @@ textarea:not([readonly]):not(:disabled),
   scrollbar-width: none;
 }
 
-/* 框架底層（Topbar、病患摘要頭、頁籤底槽、側邊欄）統一色，與抬升主表面形成明確兩層層次 */
-@utility bg-chrome {
-  background-color: var(--chrome);
-}
-
 /* 頁籤底槽色帶：底部畫 1px 細線，作用中分頁坐在上面遮住正下方的線 */
 @utility folder-tab-tray {
-  background-color: var(--tab-tray);
   position: relative;
   z-index: 2;
   box-shadow: inset 0 -1px 0 var(--lift-line);
@@ -361,10 +351,8 @@ textarea:not([readonly]):not(:disabled),
 
 /* 選單：框線、透明度、尺寸與 Rixvia、Pheluna 的設定頁相同（無色霧面玻璃、細框線、沒有陰影） */
 @utility menu-backdrop {
-  background-color: rgba(255, 255, 255, 0.3);
-  backdrop-filter: blur(12px);
+  backdrop-filter: blur(24px);
 }
-html.dark .menu-backdrop { background-color: rgba(28, 28, 25, 0.3); }
 .menu-backdrop, [aria-labelledby="home-icon-title"] {
   --font-weight-medium: 500;
   --font-weight-semibold: 600;

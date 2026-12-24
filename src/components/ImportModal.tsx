@@ -230,7 +230,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
-        className="glass-modal [--surface:var(--glass-sheet)] [--tab-tray:transparent] w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
+        className="glass-modal [--surface:var(--glass-sheet)] w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
       >
         <div className="shrink-0 px-4 py-3.5 sm:px-5 flex justify-between items-center">
           <div className="flex items-center gap-2 min-w-0">

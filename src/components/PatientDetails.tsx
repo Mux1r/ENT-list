@@ -918,11 +918,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   };
 
   return (
-    <div className="text-natural-600 bg-white flex-1 sm:flex-none flex flex-col sm:rounded-2xl sm:border sm:border-natural-200 sm:overflow-hidden">
-      {/* Patient Header Section：與 Topbar 及頁籤底槽同屬底層框架（bg-chrome），讓下方選中分頁與內容區自然浮起 */}
+    <div className="text-natural-600 flex-1 sm:flex-none flex flex-col sm:rounded-2xl sm:border sm:border-natural-200 sm:overflow-hidden">
+      {/* Patient Header Section：與 Topbar 及頁籤底槽直接露出頁面背景，讓下方選中分頁與內容區自然浮起 */}
       <div
         className={`px-4 sm:px-6 pt-3.5 pb-3.5 transition-colors duration-200 ease-out ${
-          editHeader ? 'bg-sage-50/45' : 'bg-chrome'
+          editHeader ? 'bg-sage-50/45' : ''
         }`}
       >
         {/* Row 1: 床號 · 姓名 · 年齡 ｜ 右側（檢視：去膠囊語意文字；編輯：男/女） */}
@@ -1250,34 +1250,33 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       </div>
 
       {/* ═══ Tabs：頁籤底槽與上方病患摘要同色無縫銜接，選中頁籤＋內容區連成抬升表面 ═══ */}
+      <div className="flex folder-tab-tray px-2.5 pt-1 gap-1">
+        {TABS.map(t => {
+          const badge = t.badge?.(patient) || '';
+          const active = activeTab === t.key;
+          return (
+            <button
+              key={t.key}
+              onClick={() => setActiveTab(t.key)}
+              title={t.label}
+              aria-label={t.label}
+              className={`relative flex-1 flex items-center justify-center py-2.5 transition-[color] duration-150 ${
+                active
+                  ? 'folder-tab-active text-sage-700'
+                  : 'rounded-t-xl text-natural-400 hover:text-natural-700'
+              }`}
+            >
+              {t.icon}
+              {badge !== '' && (
+                <span className={`absolute top-1 right-1/2 -mr-4 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${t.tone}`}>
+                  {badge}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </div>
       <div className="flex-1 flex flex-col bg-white">
-        <div className="flex folder-tab-tray px-2.5 pt-1 gap-1">
-          {TABS.map(t => {
-            const badge = t.badge?.(patient) || '';
-            const active = activeTab === t.key;
-            return (
-              <button
-                key={t.key}
-                onClick={() => setActiveTab(t.key)}
-                title={t.label}
-                aria-label={t.label}
-                className={`relative flex-1 flex items-center justify-center py-2.5 transition-[color] duration-150 ${
-                  active
-                    ? 'folder-tab-active text-sage-700'
-                    : 'rounded-t-xl text-natural-400 hover:text-natural-700'
-                }`}
-              >
-                {t.icon}
-                {badge !== '' && (
-                  <span className={`absolute top-1 right-1/2 -mr-4 min-w-[15px] h-[15px] px-1 rounded-full text-[9px] font-bold flex items-center justify-center ${t.tone}`}>
-                    {badge}
-                  </span>
-                )}
-              </button>
-            );
-          })}
-        </div>
-
         {/* ── 交班報告 ── */}
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>

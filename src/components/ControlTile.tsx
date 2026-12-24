@@ -1,8 +1,8 @@
 import type { ButtonHTMLAttributes, CSSProperties, ReactNode } from 'react';
 
-export type Tone = 'primary' | 'blue' | 'green' | 'cyan' | 'amber' | 'violet' | 'rose' | 'gray';
+export type Tone = 'primary' | 'rose' | 'orange' | 'gold' | 'lime' | 'green' | 'teal' | 'cyan' | 'blue' | 'indigo' | 'violet' | 'pink';
 
-/** 把顏色名換成這個 app 的配色（--tone-* 定義在 index.css） */
+/** 顏色定義在 control-center.css 的 --tone-* */
 export const toneStyle = (tone: Tone) => ({ '--c': `var(--tone-${tone})` }) as CSSProperties;
 
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {

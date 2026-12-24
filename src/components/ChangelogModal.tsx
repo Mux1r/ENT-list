@@ -1,4 +1,4 @@
-import { ChevronRight, Sparkles, X } from 'lucide-react';
+import { ChevronRight, CircleQuestionMark, X } from 'lucide-react';
 import { CHANGELOG } from '../changelog';
 
 interface Props {
@@ -49,7 +49,7 @@ export default function ChangelogModal({ onClose, onStartTour }: Props) {
               onClick={onStartTour}
               className="w-full flex items-center gap-2 h-11 px-4 rounded-2xl bg-sage-500 text-white hover:bg-sage-600 cursor-pointer"
             >
-              <Sparkles className="w-4 h-4 shrink-0" />
+              <CircleQuestionMark className="w-4 h-4 shrink-0" />
               <span className="text-sm font-bold flex-1 text-left">使用教學</span>
               <ChevronRight className="w-4 h-4 shrink-0" />
             </button>

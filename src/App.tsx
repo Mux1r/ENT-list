@@ -925,7 +925,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="h-screen flex items-center justify-center bg-natural-50">
+      <div className="h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 text-sage-500 animate-spin" />
       </div>
     );
@@ -933,7 +933,7 @@ export default function App() {
 
   if (!user) {
     return (
-      <div className="h-dvh flex flex-col items-center justify-center bg-natural-50 p-6">
+      <div className="h-dvh flex flex-col items-center justify-center p-6">
         <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
           <img
             src={appIconSrc}
@@ -965,11 +965,11 @@ export default function App() {
   }
 
   return (
-    <div className="h-dvh bg-chrome overflow-hidden font-sans text-natural-600">
+    <div className="h-dvh overflow-hidden font-sans text-natural-600">
       {/* Main Content */}
       <main className="h-full flex flex-col overflow-hidden relative">
         {/* 清單捲到 top bar 上緣就淡掉，不會在卡片上方露出半截字 */}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-8 z-10 pointer-events-none bg-linear-to-b from-[var(--chrome)] from-20% to-transparent" />
+        <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-8 z-10" />
         {/* 懸浮的 top bar：左邊標誌＋名稱，最右邊設定，與 Rixvia、Pheluna 同一套 */}
         <header className="glass-bar h-12 mx-2 mt-2 mb-2 md:mx-4 px-2 rounded-full flex items-center gap-1 justify-between shrink-0 z-20">
           {/* 病患內頁時右側動作靠右 */}
@@ -1353,7 +1353,7 @@ export default function App() {
         )}
 
         {/* 上方沒有編輯列或復原列時，清單往上墊到 top bar 後面，才會從玻璃底下捲過 */}
-        <div className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-chrome ${
+        <div className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain ${
           isEditMode || undoStatus ? 'p-0 sm:p-6 lg:p-8' : '-mt-16 pt-16 sm:px-6 sm:pt-22 sm:pb-6 lg:px-8 lg:pt-24 lg:pb-8'
         }`}>
           <AnimatePresence mode="wait">
@@ -1668,7 +1668,7 @@ export default function App() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: 24 }}
               transition={{ type: 'spring', damping: 32, stiffness: 300 }}
-              className="fixed inset-0 z-50 flex flex-col menu-backdrop pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+              className="fixed inset-0 z-50 flex flex-col page-glass menu-backdrop pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             >
               <div className="shrink-0 border-b menu-line">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
@@ -1731,7 +1731,7 @@ export default function App() {
                     onChangelog={() => { setShowSidebar(false); setShowChangelog(true); }}
                     onFeedback={() => setShowFeedback(true)}
                   >
-                    {isDevUser && <ControlTile kind="slim" className="w-full" tone="gray" icon={<RotateCcw />} label="重設假資料" onClick={handleDevReset} />}
+                    {isDevUser && <ControlTile kind="slim" className="w-full" tone="primary" icon={<RotateCcw />} label="重設假資料" onClick={handleDevReset} />}
                   </SettingsCommon>
 
                   {/* 關於 */}

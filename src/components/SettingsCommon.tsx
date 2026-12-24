@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { History, MessageSquareWarning, Moon, RotateCw, Share2, Smartphone, Sparkles, Sun } from 'lucide-react';
+import { CircleQuestionMark, History, MailQuestionMark, Moon, RotateCw, Share2, Smartphone, Sun } from 'lucide-react';
 import BrandMark from './BrandMark';
 import ControlTile from './ControlTile';
 import Segment from './Segment';
@@ -31,7 +31,7 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
           value={dark ? 'dark' : 'light'}
           onChange={mode => onDark(mode === 'dark')}
           options={[
-            { value: 'light', label: '淺色', content: <Sun />, tone: 'amber' },
+            { value: 'light', label: '淺色', content: <Sun />, tone: 'primary' },
             { value: 'dark', label: '深色', content: <Moon />, tone: 'primary' },
           ]}
         />
@@ -52,12 +52,12 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
         <ControlTile kind="round" tone="blue" icon={<Share2 />} label={copied ? '已複製' : '分享網址'} onClick={onShare} />
         <ControlTile kind="round" tone="green" icon={<Smartphone />} label={installed ? '更換圖示' : '安裝 App'} onClick={onInstall} />
         <ControlTile kind="round" tone="cyan" icon={<RotateCw />} label="重新整理" onClick={() => window.location.reload()} />
-        {onTour && <ControlTile kind="round" tone="amber" icon={<Sparkles />} label="使用教學" onClick={onTour} />}
+        {onTour && <ControlTile kind="round" tone="orange" icon={<CircleQuestionMark />} label="使用教學" onClick={onTour} />}
       </div>
 
       <div className="tiles">
         <ControlTile kind="slim" tone="violet" icon={<History />} label="更新紀錄" aria-haspopup="dialog" onClick={onChangelog} />
-        <ControlTile kind="slim" tone="rose" icon={<MessageSquareWarning />} label="意見回報" aria-haspopup="dialog" onClick={onFeedback} />
+        <ControlTile kind="slim" tone="rose" icon={<MailQuestionMark />} label="意見回報" aria-haspopup="dialog" onClick={onFeedback} />
       </div>
       {children}
     </>

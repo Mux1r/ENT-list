@@ -1,5 +1,36 @@
-/* 設定頁的控制中心元件。Rixvia、Pheluna、Vitas、Synaphis 四個 app 用同一份，改了要四邊一起改。
-   顏色由各 app 自己定義 --tone-*、--seg-thumb、--glass-*；--c 是這顆按鈕的顏色。
+/* 頁面背景和設定頁的控制中心元件。Rixvia、Pheluna、Vitas、Synaphis 四個 app 用同一份，改了要四邊一起改。
+   各 app 自己定義 --page、--wash-*、--tone-hue、--seg-thumb、--glass-* */
+/* 顏色：四個 app 同一個亮度、一個功能一個色相，不重複。--tone-hue 是這個 app 的主色 */
+:root {
+  --tone-l: 0.66; --tone-c: 0.13;
+  --tone-primary: oklch(var(--tone-l) var(--tone-c) var(--tone-hue));
+  --tone-rose: oklch(var(--tone-l) var(--tone-c) 12);
+  --tone-orange: oklch(calc(var(--tone-l) + 0.03) var(--tone-c) 52);
+  --tone-gold: oklch(calc(var(--tone-l) + 0.07) var(--tone-c) 88);
+  --tone-lime: oklch(calc(var(--tone-l) + 0.03) var(--tone-c) 126);
+  --tone-green: oklch(var(--tone-l) var(--tone-c) 155);
+  --tone-teal: oklch(var(--tone-l) var(--tone-c) 182);
+  --tone-cyan: oklch(var(--tone-l) var(--tone-c) 215);
+  --tone-blue: oklch(var(--tone-l) var(--tone-c) 246);
+  --tone-indigo: oklch(var(--tone-l) var(--tone-c) 274);
+  --tone-violet: oklch(var(--tone-l) var(--tone-c) 304);
+  --tone-pink: oklch(var(--tone-l) var(--tone-c) 342);
+}
+:root:is(.dark, [data-theme="dark"]) { --tone-l: 0.8; --tone-c: 0.11; }
+/* 頁面背景：底色 --page 加三團主題色 --wash-*，玻璃後面才有東西可以透。
+   page-glass：蓋滿畫面的設定頁；page-fade：捲到 top bar 上緣就淡掉，不露出半截字 */
+body::before, .page-wash, .page-fade, .page-glass {
+  background-color: var(--page);
+  background-image:
+    radial-gradient(85% 42% at 0% 6%, var(--wash-a), transparent),
+    radial-gradient(80% 42% at 100% 48%, var(--wash-b), transparent),
+    radial-gradient(90% 40% at 10% 100%, var(--wash-c), transparent);
+  background-repeat: no-repeat;
+}
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+.page-glass { background-color: color-mix(in srgb, var(--page) 55%, transparent); }
+.page-fade { background-size: 100% 100dvh; mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
+/* 控制中心按鈕，--c 是這顆按鈕的顏色。
    big：app 的主要功能；pill：次要功能；bar：外觀；round：動作；slim：更新紀錄、意見回報 */
 .tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-modal); color: inherit; text-align: left; }
 .tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 24%, transparent); }
@@ -7,7 +38,7 @@
 .tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
 .tile-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
 .tile-text > small { font-size: 11px; font-weight: 400; opacity: 0.6; }
-.tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; background: color-mix(in srgb, var(--c) 15%, var(--glass-modal)); }
+.tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; }
 .tile-big > .tile-text > b { font-size: 16px; font-weight: 600; }
 .tile-pill { height: 50px; padding: 0 8px; border-radius: 999px; }
 .tile-bar { height: 48px; justify-content: space-between; padding: 0 8px 0 16px; border-radius: 999px; font-size: 12px; font-weight: 500; }
