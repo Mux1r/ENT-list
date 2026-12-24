@@ -30,10 +30,14 @@ import {
   Moon,
   Sun,
   Sparkles,
-  History
+  History,
+  Share2,
+  MessageSquareWarning
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import BrandMark from './components/BrandMark';
+import Segment from './components/Segment';
+import Feedback from './components/Feedback';
 import HomeIconGuide from './components/HomeIconGuide';
 import InstallPrompt, { InstallGuideModal, isAppStandalone } from './components/InstallPrompt';
 import Tour, { type TourStep } from './components/Tour';
@@ -57,7 +61,7 @@ const VITAS_TOUR_STEPS: TourStep[] = [
   { target: 'nav', title: '切換功能', body: '在病患列表、今日排程與臨床指引之間切換。' },
   { target: 'import', title: '匯入病患', body: '可從醫院系統同步名單、截圖辨識，或手動新增病患。' },
   { target: 'sort', title: '排序與編輯', body: '調整病患排列順序，或點旁邊的鉛筆批次整理名單。' },
-  { target: 'settings', title: '設定', body: '外觀、圖示風格、安裝 App、使用教學與更新紀錄都在這裡。' },
+  { target: 'settings', title: '設定', body: '主題、圖示、使用教學、更新紀錄和意見回報都在這裡。' },
 ];
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
@@ -161,6 +165,23 @@ export default function App() {
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showChangelog, setShowChangelog] = useState(false);
+  const [showFeedback, setShowFeedback] = useState(false);
+  // 手機開系統分享選單，電腦直接複製；只給首頁網址，不帶參數
+  const [copiedLink, setCopiedLink] = useState(false);
+  const shareApp = async () => {
+    const url = new URL('./', window.location.href).href;
+    if (navigator.share && window.matchMedia('(pointer: coarse)').matches) {
+      await navigator.share({ title: 'Vitas 查房', url }).catch(() => {}); // 使用者自己取消
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedLink(true);
+      setTimeout(() => setCopiedLink(false), 2000);
+    } catch {
+      window.prompt('請手動複製網址', url);
+    }
+  };
 
   useEffect(() => {
     const onPrompt = (e: Event) => {
@@ -1696,62 +1717,45 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* 設定：一組分隔列表 */}
-                  <div className="menu-card divide-y menu-line">
-                    <div className="menu-row">
-                      <span className="text-sm font-bold text-natural-900">外觀</span>
-                      <div className="relative w-32 h-10 p-1 rounded-xl flex items-center gap-1 menu-track">
-                        <span
-                          aria-hidden
-                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-md transition-transform duration-300"
-                          style={{ transform: darkMode ? 'translateX(calc(100% + 4px))' : 'none' }}
-                        />
-                        <button
-                          onClick={() => setDarkMode(false)}
-                          aria-label="淺色"
-                          aria-pressed={!darkMode}
-                          className={`relative flex-1 h-full flex items-center justify-center ${darkMode ? 'text-natural-400' : 'text-clay-600'}`}
-                        >
-                          <Sun className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => setDarkMode(true)}
-                          aria-label="深色"
-                          aria-pressed={darkMode}
-                          className={`relative flex-1 h-full flex items-center justify-center ${darkMode ? 'text-sage-700' : 'text-natural-400'}`}
-                        >
-                          <Moon className="w-4 h-4" />
-                        </button>
-                      </div>
+                  {/* 以下四個 app 都相同：主題與圖示、常用動作、更新紀錄與意見回報 */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="menu-card p-3 space-y-2.5">
+                      <span className="block px-1 text-sm font-bold text-natural-900">主題</span>
+                      <Segment
+                        label="主題"
+                        value={darkMode ? 'dark' : 'light'}
+                        onChange={mode => setDarkMode(mode === 'dark')}
+                        options={[
+                          { value: 'light', label: '淺色', content: <Sun className="w-4 h-4" />, activeClass: 'text-clay-600' },
+                          { value: 'dark', label: '深色', content: <Moon className="w-4 h-4" />, activeClass: 'text-sage-700' },
+                        ]}
+                      />
                     </div>
-                    <div className="menu-row">
-                      <span className="text-sm font-bold text-natural-900">圖示風格</span>
-                      <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 menu-track">
-                        <span
-                          aria-hidden
-                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-md transition-transform duration-300"
-                          style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
-                        />
-                        {([['pro', '原始'], ['mascot', '醫療姬']] as const).map(([style, label]) => (
-                          <button
-                            key={style}
-                            onClick={() => chooseIconStyle(style)}
-                            aria-pressed={iconStyle === style}
-                            className={`relative flex-1 h-full flex items-center justify-center gap-1.5 text-xs font-bold ${iconStyle === style ? 'text-natural-900' : 'text-natural-500'}`}
-                          >
-                            <BrandMark mascot={style === 'mascot'} className="w-[18px] h-[18px] shrink-0" />
-                            {label}
-                          </button>
-                        ))}
-                      </div>
+                    <div className="menu-card p-3 space-y-2.5">
+                      <span className="block px-1 text-sm font-bold text-natural-900">圖示</span>
+                      <Segment
+                        label="圖示"
+                        value={iconStyle}
+                        onChange={chooseIconStyle}
+                        options={[
+                          { value: 'pro', label: '原始', content: <BrandMark mascot={false} className="w-5 h-5" /> },
+                          { value: 'mascot', label: '醫療姬', content: <BrandMark mascot className="w-5 h-5" /> },
+                        ]}
+                      />
                     </div>
-                    {iconGuidePlatform && (
+                  </div>
+
+                  <div className="menu-card menu-line grid grid-cols-2 [&>*:nth-child(even)]:border-l [&>*:nth-child(n+3)]:border-t [&>*:last-child:nth-child(odd)]:col-span-2">
+                    <button onClick={shareApp} className="menu-row">
+                      <span className="text-sm font-bold text-natural-900" aria-live="polite">{copiedLink ? '已複製' : '分享網址'}</span>
+                      <Share2 className="w-4 h-4 text-sage-600 shrink-0" />
+                    </button>
+                    {iconGuidePlatform ? (
                       <button onClick={() => setShowIconGuide(true)} aria-haspopup="dialog" className="menu-row">
-                        <span className="text-sm font-bold text-natural-900">{iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</span>
+                        <span className="text-sm font-bold text-natural-900">更換圖示</span>
                         <Smartphone className="w-4 h-4 text-sage-600 shrink-0" />
                       </button>
-                    )}
-                    {!isStandalone && (
+                    ) : (
                       <button onClick={() => { setShowSidebar(false); handleInstallApp(); }} className="menu-row">
                         <span className="text-sm font-bold text-natural-900">安裝 App</span>
                         <Smartphone className="w-4 h-4 text-sage-600 shrink-0" />
@@ -1770,10 +1774,6 @@ export default function App() {
                       <span className="text-sm font-bold text-natural-900">使用教學</span>
                       <Sparkles className="w-4 h-4 text-sage-600 shrink-0" />
                     </button>
-                    <button onClick={() => { setShowSidebar(false); setShowChangelog(true); }} aria-haspopup="dialog" className="menu-row">
-                      <span className="text-sm font-bold text-natural-900">更新紀錄</span>
-                      <History className="w-4 h-4 text-sage-600 shrink-0" />
-                    </button>
                     <button onClick={() => window.location.reload()} className="menu-row">
                       <span className="text-sm font-bold text-natural-900">重新整理</span>
                       <RefreshCw className="w-4 h-4 text-sage-600 shrink-0" />
@@ -1786,8 +1786,19 @@ export default function App() {
                     )}
                   </div>
 
+                  <div className="flex justify-center gap-2 text-xs font-medium text-natural-500">
+                    <button onClick={() => { setShowSidebar(false); setShowChangelog(true); }} aria-haspopup="dialog" className="h-10 px-3 flex items-center gap-1.5 hover:text-sage-600">
+                      <History className="w-4 h-4" />
+                      更新紀錄
+                    </button>
+                    <button onClick={() => setShowFeedback(true)} aria-haspopup="dialog" className="h-10 px-3 flex items-center gap-1.5 hover:text-sage-600">
+                      <MessageSquareWarning className="w-4 h-4" />
+                      意見回報
+                    </button>
+                  </div>
+
                   {/* 關於 */}
-                  <div className="flex flex-col items-center pt-4">
+                  <div className="flex flex-col items-center">
                     <BrandMark mascot={iconStyle === 'mascot'} className="w-12 h-12 text-sage-600" />
                     <p className="text-sm font-bold mt-2.5 text-natural-900"><span className="text-sage-600">Vita</span>s 查房</p>
                   </div>
@@ -1807,6 +1818,8 @@ export default function App() {
             onLater={() => { localStorage.setItem('ent_list_icon_guide_off', '1'); setShowIconGuide(false); }}
           />
         )}
+
+        {showFeedback && <Feedback email={isDevUser ? undefined : user.email || undefined} onClose={() => setShowFeedback(false)} />}
 
         {showChangelog && (
           <ChangelogModal
