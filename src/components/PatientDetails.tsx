@@ -8,7 +8,6 @@ import {
   Clock,
   Trash2,
   X,
-  ChevronUp,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -131,7 +130,6 @@ interface PatientDetailsProps {
   onUpdate: (patient: Patient) => void;
   /** 改狀態走 App 那條：準出院會順手問預計出院日、出院會給復原提示 */
   onStatusChange: (patient: Patient, status: Patient['status']) => void;
-  onDelete: (id: string) => void;
   /** 由 App topbar 切換基本資料原地編輯 */
   editHeader: boolean;
   jsonOpen: boolean;
@@ -171,7 +169,7 @@ function LiveInput({ value, onChange, onEnter, autoFocus, className, placeholder
   );
 }
 
-export default function PatientDetails({ patient, onUpdate, onStatusChange, onDelete, editHeader, jsonOpen, onOpenJson, onCloseJson, otherStays, onOpenStay }: PatientDetailsProps) {
+export default function PatientDetails({ patient, onUpdate, onStatusChange, editHeader, jsonOpen, onOpenJson, onCloseJson, otherStays, onOpenStay }: PatientDetailsProps) {
   const [showStays, setShowStays] = useState(false);
   const [showProblems, setShowProblems] = useState(false);
   const [copiedProbIdx, setCopiedProbIdx] = useState<number | null>(null);
@@ -2578,7 +2576,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       {/* ── 操作提示 Toast ── */}
       <AnimatePresence>
         {actionToast && (
-          <motion.div {...anim.toast}
+          <motion.div {...anim.rise}
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-natural-900/90 text-white text-xs font-bold shadow-md flex items-center gap-1.5 pointer-events-none"
           >
             <CheckIcon className="w-3.5 h-3.5 text-sage-400" />

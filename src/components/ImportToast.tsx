@@ -18,7 +18,7 @@ export default function ImportToast({ summary, note, sync, onUndo, onRetry, onCl
   const running = !!sync?.running;
   const failed = running ? [] : sync?.failedNames ?? [];
   return (
-    <motion.div {...anim.toast}
+    <motion.div {...anim.rise}
       role="status"
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-40 mx-auto max-w-md glass-modal rounded-2xl overflow-hidden"
     >

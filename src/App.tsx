@@ -1,8 +1,6 @@
 import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import {
   Users,
-  Plus,
-  Ear,
   ClipboardList,
   ChevronLeft,
   ChevronRight,
@@ -39,7 +37,7 @@ import InstallPrompt, { InstallGuideModal, isAppStandalone } from './components/
 import Tour, { type TourStep } from './components/Tour';
 import ChangelogModal from './components/ChangelogModal';
 import { installedPlatform, type IconStyle } from './homeIcon';
-import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
+import { Patient, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
   HisInpatient,
   loadHisConfig,
@@ -69,7 +67,6 @@ import TodaySchedule from './components/TodaySchedule';
 import { db, auth, loginWithGoogle, logout } from './lib/firebase';
 import {
   collection,
-  addDoc,
   updateDoc,
   deleteDoc,
   doc,
@@ -978,7 +975,7 @@ export default function App() {
             {!selectedPatientId && (
             <div className="flex items-center shrink-0 turn turn-back">
             <span className="flex items-center gap-1.5 pl-1.5 text-sm font-extrabold text-natural-900">
-              <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-sage-600 max-[350px]:hidden" />
+              <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-sage-600 max-[350px]:hidden" />
               <span><span className="text-sage-600">Vita</span>s</span>
             </span>
             <div className="relative" onKeyDown={e => { if (e.key === 'Escape') setNavOpen(false); }}>
@@ -1632,7 +1629,6 @@ export default function App() {
                   patient={selectedPatient}
                   onUpdate={handleUpdatePatient}
                   onStatusChange={handleStatusChange}
-                  onDelete={handleDeletePatient}
                   editHeader={editHeader}
                   jsonOpen={jsonOpen}
                   onOpenJson={() => setJsonOpen(true)}
@@ -1661,12 +1657,12 @@ export default function App() {
               role="dialog"
               aria-modal="true"
               aria-labelledby="menu-title"
-              className="fixed inset-0 z-50 flex flex-col page-glass menu-backdrop pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+              className="fixed inset-0 z-50 flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="shrink-0 border-b menu-line">
+              <div className="shrink-0 border-b border-[var(--glass-line)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-sage-600" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-9 h-9 shrink-0 text-sage-600" />
                     <div>
                       <h2 id="menu-title" className="text-base font-bold leading-tight text-natural-900">設定</h2>
                       <p className="text-[11px] text-natural-500">Vitas</p>
@@ -1729,7 +1725,7 @@ export default function App() {
 
                   {/* 關於 */}
                   <p className="pt-1 flex items-center justify-center gap-1.5 text-[11px] text-natural-500">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 text-sage-600" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5 text-sage-600" />
                     <span className="text-xs font-bold text-natural-900"><span className="text-sage-600">Vita</span>s 查房</span>
                     v{__APP_VERSION__}
                   </p>

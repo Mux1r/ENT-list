@@ -15,7 +15,6 @@
 
 @theme {
   --font-sans: "HospitalEUDC", "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: var(--font-sans);
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
   --font-mono: var(--font-sans);
   --font-mono--font-feature-settings: "tnum";
@@ -51,7 +50,6 @@
   --color-terracotta-50: #fcf2ee;
   --color-terracotta-100: #f5ded6;
   --color-terracotta-200: #ecc0b1;
-  --color-terracotta-400: #db8970;
   --color-terracotta-500: #bf5d40;
   --color-terracotta-600: #b75b3f;
   --color-terracotta-700: #984932;
@@ -61,14 +59,12 @@
   --color-clay-50: #faf2e9;
   --color-clay-100: #f0decb;
   --color-clay-200: #e2c5a6;
-  --color-clay-300: #d5b494;
-  --color-clay-400: #c7a07e;
   --color-clay-500: #96694a;
   --color-clay-600: #875e41;
   --color-clay-700: #7a563b;
   --color-clay-800: #5f422d;
 
-  /* 莫蘭迪藍（男）＋ 莫蘭迪紅（女） */
+  /* 莫蘭迪藍（男）＋ 藕紫（女） */
   --color-clinical-50: #edf2f6;
   --color-clinical-100: #d4dfe8;
   --color-clinical-500: #5c7990;
@@ -78,14 +74,12 @@
   /* 待辦提醒 */
   --color-honey: #d6a64c;
   --color-honey-ink: #33240a;
-  --color-blush-50: #f7f1f6;
-  --color-blush-100: #e6d9e3;
   --color-blush-500: #a67c9c;
   --color-blush-600: #855c7d;
 }
 
 :root {
-  --chrome: #fbfcfa;
+  --chrome: #fcfaf7;
   --surface: #ffffff;
   --lift-shadow: rgb(28 26 28 / 0.05);
   color-scheme: light;
@@ -99,34 +93,30 @@
   --scrim: rgb(24 22 24 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --edge: #eff7ef;
   --main: #4f7c56;
-  --wash-a: color-mix(in srgb, #95d8a4 26%, transparent);
-  --wash-b: color-mix(in srgb, #95d8a4 26%, transparent);
-  --wash-c: transparent;
+  --wash-a: color-mix(in srgb, #f5c898 38%, transparent);
+  --wash-b: color-mix(in srgb, #a9cfa6 20%, transparent);
   --tone-hue: 138;
 }
 
 /* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（--chrome）＋ 暖灰石抬升主表面（--surface） */
 html.dark {
-  --chrome: #101212;
-  --surface: #1e2120;
+  --chrome: #101213;
+  --surface: #1f2122;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(37 41 38 / 0.42);
-  --glass-modal: rgb(37 41 38 / 0.5);
+  --glass-pop: rgb(38 41 42 / 0.42);
+  --glass-modal: rgb(38 41 42 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --field: #161a17;
+  --field: #17191a;
   --page: var(--chrome);
-  --edge: #161b19;
-  --wash-a: color-mix(in srgb, #5f9a78 20%, transparent);
-  --wash-b: color-mix(in srgb, #5f9a78 27%, transparent);
-  --wash-c: transparent;
+  --wash-a: color-mix(in srgb, #ecdccb 9%, transparent);
+  --wash-b: color-mix(in srgb, #9db8a8 8%, transparent);
 
   --color-natural-50: #221f1f;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
@@ -153,7 +143,6 @@ html.dark {
   --color-terracotta-50: #332724;
   --color-terracotta-100: #42312d;
   --color-terracotta-200: #57403b;
-  --color-terracotta-400: #be867a;
   --color-terracotta-500: #c88d80;
   --color-terracotta-600: #d39b8e;
   --color-terracotta-700: #deb0a5;
@@ -162,8 +151,6 @@ html.dark {
   --color-clay-50: #312c24;
   --color-clay-100: #3d362c;
   --color-clay-200: #524739;
-  --color-clay-300: #695b49;
-  --color-clay-400: #9c886c;
   --color-clay-500: #b39a78;
   --color-clay-600: #c2a987;
   --color-clay-700: #d0b999;
@@ -175,8 +162,6 @@ html.dark {
   --color-clinical-600: #96b4cc;
   --color-clinical-700: #acc5da;
 
-  --color-blush-50: #302a2f;
-  --color-blush-100: #3d333b;
   --color-blush-500: #bd97b4;
   --color-blush-600: #cba7c2;
 }
@@ -206,8 +191,7 @@ html.dark .bg-terracotta-500 {
 html.dark .hover\:bg-terracotta-600:hover {
   background-color: #8f4c3c !important;
 }
-html.dark .bg-clay-500,
-html.dark .bg-clay-600 {
+html.dark .bg-clay-500 {
   background-color: #8c704c !important;
 }
 html.dark .bg-clinical-600 {
@@ -227,7 +211,6 @@ textarea:not([readonly]):not(:disabled),
   user-select: text;
   -webkit-user-select: text;
 }
-
 
 @utility no-scrollbar {
   &::-webkit-scrollbar {
@@ -266,7 +249,6 @@ textarea:not([readonly]):not(:disabled),
   }
 }
 
-
 /* 玻璃：top bar、選單、彈窗共用（與 Rixvia、Pheluna、Synaphis 同一套）。無色，越上層越實 */
 /* backdrop-filter 只寫標準語法，-webkit- 由建置工具補；兩個都寫的話，標準那行會在正式版被刪掉 */
 @utility glass {
@@ -296,7 +278,6 @@ textarea:not([readonly]):not(:disabled),
   }
 }
 @utility scrim { background-color: var(--scrim); }
-/* 名稱和功能之間的細線，兩端淡出 */
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
   height: 32px;
@@ -307,35 +288,25 @@ textarea:not([readonly]):not(:disabled),
   &:active { opacity: 0.6; }
 }
 
-/* 選單：框線、透明度、尺寸與 Rixvia、Pheluna 的設定頁相同（無色霧面玻璃、細框線、沒有陰影） */
-@utility menu-backdrop {
-  backdrop-filter: blur(24px);
-}
-.menu-backdrop, [aria-labelledby="home-icon-title"] {
+/* 設定頁和換圖示說明用一般粗細，和 Rixvia、Pheluna 相同 */
+.page-glass, [aria-labelledby="home-icon-title"] {
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
 }
-
-@utility menu-line {
-  border-color: rgba(213, 203, 189, 0.7);
-}
-html.dark .menu-line { border-color: rgba(255, 255, 255, 0.1); }
-
 @utility menu-card {
   border-radius: 1rem;
-  border: 1px solid rgba(213, 203, 189, 0.7);
-  background-color: rgba(255, 255, 255, 0.6);
-}
-html.dark .menu-card {
-  border-color: rgba(255, 255, 255, 0.1);
-  background-color: rgba(255, 255, 255, 0.05);
+  border: 0.5px solid var(--glass-line);
+  background-color: var(--glass-tile);
 }
 
 /* iPhone 的日期欄有自己的最小寬度，會撐出畫面 */
 @supports (-webkit-touch-callout: none) {
   input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
 }
+
+.brand-mark { background-image: url("/icons/brand-mark-light.svg"); }
+html.dark .brand-mark { background-image: url("/icons/brand-mark-dark.svg"); }
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }

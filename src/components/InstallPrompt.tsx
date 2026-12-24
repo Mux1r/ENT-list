@@ -79,7 +79,7 @@ export default function InstallPrompt({
   return (
     <AnimatePresence>
       {visible && (
-        <motion.div {...anim.toast}
+        <motion.div {...anim.rise}
           role="region"
           aria-label="安裝提醒"
           className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:w-[360px] z-[90] glass-modal rounded-2xl p-3.5 flex items-center gap-3 text-natural-900"

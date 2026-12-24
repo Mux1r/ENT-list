@@ -1,5 +1,5 @@
 /* 頁面背景和設定頁的控制中心元件。Rixvia、Pheluna、Vitas、Synaphis 四個 app 用同一份，改了要四邊一起改。
-   各 app 自己定義 --page、--wash-*、--field、--tone-hue、--glass-* */
+   各 app 自己定義 --page、--wash-a、--wash-b、--field、--tone-hue、--glass-* */
 /* 顏色：四個 app 同一個亮度、一個功能一個色相，不重複。--tone-hue 是這個 app 的主色 */
 :root {
   --tone-l: 0.66; --tone-c: 0.13;
@@ -17,22 +17,22 @@
   --tone-pink: oklch(var(--tone-l) var(--tone-c) 342);
 }
 :root:is(.dark, [data-theme="dark"]) { --tone-l: 0.8; --tone-c: 0.11; }
-/* 頁面背景：底色 --page 加三團主題色 --wash-*，玻璃後面才有東西可以透。
-   畫在 body 上，不用 fixed：手機網址列收起來或浮在畫面上時，fixed 的背景蓋不到那裡。
-   上下緣都收成 --edge，手機網址列和狀態列後面接的就是這個顏色；整頁會捲動的 app 用 --page-h 一屏一屏重複，也看不到接縫。
-   page-glass：蓋滿畫面的設定頁；page-fade：捲到 top bar 上緣就淡掉，不露出半截字 */
-body, .page-wash, .page-glass {
-  --wash:
-    linear-gradient(var(--edge), transparent 12%, transparent 88%, var(--edge)),
-    radial-gradient(85% 42% at 0% 6%, var(--wash-a), transparent),
-    radial-gradient(80% 42% at 100% 48%, var(--wash-b), transparent),
-    radial-gradient(90% 40% at 10% 100%, var(--wash-c), transparent);
-  background-image: var(--wash);
+/* 頁面背景：底色 --page，左上角一暖一冷兩團淡色（--wash-a 在標誌後面，--wash-b 在名稱和右邊），往下到內容區就淡完。
+   最上緣先收回 --page，手機狀態列和網址列才接得起來。
+   page-wash：再疊一層背景；page-glass：蓋滿畫面的設定頁；page-fade：捲到 top bar 上緣就淡掉，不露出半截字 */
+body { background: var(--page); }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body::before, .page-wash, .page-glass {
+  background-image:
+    linear-gradient(var(--page), transparent 2.5rem),
+    radial-gradient(14rem 16rem at 0 1rem, var(--wash-a), transparent),
+    radial-gradient(24rem 18rem at 15rem 0, var(--wash-b), transparent);
 }
-body { background-color: var(--edge); background-image: var(--wash), linear-gradient(var(--page) 0 0); background-size: 100% var(--page-h, 100%); }
 .page-wash { background-color: var(--page); }
 .page-glass { background-color: color-mix(in srgb, var(--page) 55%, transparent); }
-.page-fade { background: linear-gradient(var(--edge) 20%, transparent); pointer-events: none; }
+.page-fade { background: linear-gradient(var(--page) 20%, transparent); pointer-events: none; }
+/* 原始版標誌：彩色 SVG，淺色、深色各一張，圖檔由各 app 指定 */
+.brand-mark { display: block; background: center / contain no-repeat; }
 /* --sheet：主畫面清單、卡片和搜尋框的底，六成實，只微微透出背景。系統開啟「降低透明度」時用實色 */
 :root { --sheet: color-mix(in srgb, var(--surface) 62%, transparent); --seg-thumb: rgb(255 255 255 / 0.62); }
 :root:is(.dark, [data-theme="dark"]) { --seg-thumb: rgb(255 255 255 / 0.13); }
@@ -87,4 +87,5 @@ button.tile:active { opacity: 0.6; }
 .seg > button[aria-pressed="true"] { color: var(--c); opacity: 1; }
 .seg > button[aria-pressed="true"]:not(:has(svg)) { color: color-mix(in oklab, var(--c) 60%, currentColor); } /* 文字比圖示細，要深一點 */
 .seg > button > svg { width: 17px; height: 17px; color: var(--c); }
+.seg > button > .brand-mark { width: 24px; height: 24px; }
 .theme-switching *, .theme-switching *::after, .theme-switching *:not(.seg)::before { transition: none !important; }
