@@ -343,6 +343,8 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       type="password"
                       inputMode="numeric"
                       autoComplete="off"
+                      /* 只用系統字型：Safari 以 U+F79A 畫密碼圓點，會被醫院造字字型的空白字蓋掉 */
+                      style={{ fontFamily: 'system-ui, sans-serif' }}
                       defaultValue={hisCfg.pin}
                       onBlur={(e) => {
                         const pin = e.target.value.trim();
@@ -354,7 +356,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                       placeholder="有開 Tailscale 可以不填"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-natural-200 bg-white text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
                   </div>
                   <label className="flex flex-row-reverse items-center justify-between gap-3 py-3 cursor-pointer">
