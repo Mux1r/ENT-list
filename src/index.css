@@ -270,36 +270,65 @@ html.dark .glass-chrome {
   box-shadow: 12px 0 40px -10px rgba(0, 0, 0, 0.6);
 }
 
-/* 選單面板：不帶顏色的霧面玻璃，與 Pheluna、Rixvia 的設定頁相同 */
+/* 選單：框線、透明度、尺寸與 Rixvia、Pheluna 的設定頁相同（無色霧面玻璃、細框線、沒有陰影） */
 @utility menu-backdrop {
-  background-color: rgba(250, 247, 242, 0.3);
+  background-color: rgba(255, 255, 255, 0.3);
   backdrop-filter: blur(12px);
 }
 html.dark .menu-backdrop { background-color: rgba(28, 28, 25, 0.3); }
 
-/* 玻璃卡片：半透明底、上緣一道亮邊、很淺的陰影 */
+@utility menu-line {
+  border-color: rgba(213, 203, 189, 0.7);
+  & > * { border-color: inherit; }
+}
+html.dark .menu-line { border-color: rgba(255, 255, 255, 0.1); }
+
 @utility menu-card {
-  border-radius: 1.125rem;
-  border: 1px solid rgba(255, 255, 255, 0.75);
-  background-color: rgba(255, 255, 255, 0.55);
-  box-shadow: 0 8px 24px -12px rgba(60, 50, 40, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  border-radius: 1rem;
+  border: 1px solid rgba(213, 203, 189, 0.7);
+  background-color: rgba(255, 255, 255, 0.6);
 }
 html.dark .menu-card {
-  border-color: rgba(255, 255, 255, 0.09);
-  background-color: rgba(255, 255, 255, 0.055);
-  box-shadow: 0 10px 28px -14px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
 @utility menu-card-btn {
-  transition: background-color 0.15s ease, transform 0.15s ease;
+  transition: background-color 0.15s ease;
   &:hover { background-color: rgba(255, 255, 255, 0.8); }
-  &:active { transform: scale(0.98); }
   &[aria-current='page'] { outline: 1.5px solid var(--color-natural-400); outline-offset: -1px; }
 }
 html.dark .menu-card-btn:hover { background-color: rgba(255, 255, 255, 0.1); }
 
-@utility menu-thumb { background-color: #ffffff; }
-html.dark .menu-thumb { background-color: #42423b; }
+/* 設定清單的一列：有沒有切換鈕，高度都一樣 */
+@utility menu-row {
+  display: flex;
+  width: 100%;
+  min-height: 3.5rem;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.5rem 1rem;
+  text-align: left;
+}
+
+@utility menu-track {
+  border: 1px solid rgba(213, 203, 189, 0.7);
+  background-color: rgba(0, 0, 0, 0.04);
+}
+html.dark .menu-track {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: rgba(255, 255, 255, 0.05);
+}
+
+@utility menu-thumb {
+  border: 1px solid rgba(213, 203, 189, 0.7);
+  background-color: #ffffff;
+}
+html.dark .menu-thumb {
+  border-color: rgba(255, 255, 255, 0.1);
+  background-color: #42423b;
+}
 
 /* 實心高可讀彈窗表面：柔和多層陰影＋1px 頂部微高光，精緻立體且不影響輸入判讀 */
 @utility modal-surface {

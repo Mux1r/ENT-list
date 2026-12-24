@@ -24,6 +24,8 @@ import {
   Scissors,
   X,
   RefreshCw,
+  Smartphone,
+  RotateCcw,
   Moon,
   Sun
 } from 'lucide-react';
@@ -367,11 +369,11 @@ export default function App() {
   // 三個主畫面 + 臨床指引（疊在上面的全頁，不切換主畫面）。sidebar 與 topbar 的下拉共用這張表。
   const currentView = showSchedule ? 'schedule' : showDischarged ? 'discharged' : 'list';
   const NAV = [
-    { key: 'list', label: '病患列表', icon: <Users className="w-4 h-4 shrink-0" />, count: activeCount, hint: '住院中', tone: 'sage' },
-    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-4 h-4 shrink-0" />, hint: '手術與待辦', tone: 'clinical' },
-    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-4 h-4 shrink-0" />, count: dischargedCount, hint: '依月份查看', tone: 'clay' },
-    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-4 h-4 shrink-0" />, overlay: true, hint: 'NCCN 頭頸部', tone: 'blush' },
-  ] as { key: string; label: string; icon: React.ReactNode; count?: number; overlay?: boolean; hint: string; tone: string }[];
+    { key: 'list', label: '病患列表', icon: <Users className="w-4 h-4 shrink-0" />, count: activeCount, tone: 'sage' },
+    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-4 h-4 shrink-0" />, tone: 'clinical' },
+    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-4 h-4 shrink-0" />, count: dischargedCount, tone: 'clay' },
+    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-4 h-4 shrink-0" />, overlay: true, tone: 'blush' },
+  ] as { key: string; label: string; icon: React.ReactNode; count?: number; overlay?: boolean; tone: string }[];
   const goNav = (key: string) => {
     setNavOpen(false);
     setShowSidebar(false);
@@ -1588,7 +1590,7 @@ export default function App() {
               transition={{ type: 'spring', damping: 32, stiffness: 300 }}
               className="fixed inset-0 z-50 flex flex-col menu-backdrop pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             >
-              <div className="shrink-0 border-b border-natural-200/70">
+              <div className="shrink-0 border-b menu-line">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
                     <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-sage-600" />
@@ -1602,15 +1604,15 @@ export default function App() {
                     aria-label="關閉選單"
                     className="p-2 rounded-full text-natural-500 hover:bg-natural-200/60 transition-colors"
                   >
-                    <X className="w-[18px] h-[18px]" />
+                    <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
               <div className="flex-1 overflow-y-auto">
                 <div className="max-w-md mx-auto px-4 py-6 space-y-5">
-                  {/* 帳號：一條橫的 */}
-                  <div className="menu-card flex items-center gap-3 px-4 py-3">
+                  {/* 帳號：直接一列，不包卡片 */}
+                  <div className="flex items-center gap-3 px-1">
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full shrink-0 object-cover" />
                     ) : (
@@ -1640,27 +1642,26 @@ export default function App() {
                           aria-current={active ? 'page' : undefined}
                           className="menu-card menu-card-btn p-4 text-left"
                         >
-                          <span className="flex items-center justify-between">
+                          <span className="flex items-center justify-between h-5">
                             <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
                             {n.count !== undefined && (
                               <span className="text-xl font-bold leading-none tabular-nums text-natural-900">{n.count}</span>
                             )}
                           </span>
                           <span className="block text-sm font-bold mt-3 text-natural-900">{n.label}</span>
-                          <span className="block text-[11px] mt-1 text-natural-500">{n.hint}</span>
                         </button>
                       );
                     })}
                   </div>
 
-                  {/* 外觀、重新整理：一組分隔列表 */}
-                  <div className="menu-card divide-y divide-natural-200/70">
-                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                  {/* 設定：一組分隔列表 */}
+                  <div className="menu-card divide-y menu-line">
+                    <div className="menu-row">
                       <span className="text-sm font-bold text-natural-900">外觀</span>
-                      <div className="relative w-28 h-10 p-1 rounded-xl flex items-center gap-1 bg-natural-100 border border-natural-200">
+                      <div className="relative w-32 h-10 p-1 rounded-xl flex items-center gap-1 menu-track">
                         <span
                           aria-hidden
-                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-sm transition-transform duration-300"
+                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-md transition-transform duration-300"
                           style={{ transform: darkMode ? 'translateX(calc(100% + 4px))' : 'none' }}
                         />
                         <button
@@ -1681,12 +1682,12 @@ export default function App() {
                         </button>
                       </div>
                     </div>
-                    <div className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div className="menu-row">
                       <span className="text-sm font-bold text-natural-900">圖示風格</span>
-                      <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 bg-natural-100 border border-natural-200">
+                      <div className="relative w-44 h-10 p-1 rounded-xl flex items-center gap-1 menu-track">
                         <span
                           aria-hidden
-                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-sm transition-transform duration-300"
+                          className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-md transition-transform duration-300"
                           style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
                         />
                         {([['pro', '原始'], ['mascot', '醫療姬']] as const).map(([style, label]) => (
@@ -1703,43 +1704,29 @@ export default function App() {
                       </div>
                     </div>
                     {iconGuidePlatform && (
-                      <button
-                        onClick={() => setShowIconGuide(true)}
-                        aria-haspopup="dialog"
-                        className="w-full flex items-center justify-between gap-3 px-4 py-3 text-left"
-                      >
+                      <button onClick={() => setShowIconGuide(true)} aria-haspopup="dialog" className="menu-row">
                         <span className="text-sm font-bold text-natural-900">{iconGuidePlatform === 'windows' ? '更換 App 圖示' : '更換主畫面圖示'}</span>
-                        <ChevronRight className="w-4 h-4 text-natural-400 shrink-0" />
+                        <Smartphone className="w-4 h-4 text-sage-600 shrink-0" />
                       </button>
                     )}
-                    <div className="flex items-center justify-between gap-3 px-4 py-3">
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-natural-900">重新整理</p>
-                        <p className="text-[11px] text-natural-500 truncate">畫面怪怪的或想抓最新版本時用</p>
-                      </div>
-                      <button
-                        onClick={() => window.location.reload()}
-                        className="flex items-center gap-1.5 px-3 h-8 rounded-full shrink-0 bg-sage-100 text-sage-700 hover:bg-sage-200 text-xs font-bold transition-colors"
-                      >
-                        <RefreshCw className="w-3.5 h-3.5" />
-                        重新整理
-                      </button>
-                    </div>
+                    <button onClick={() => window.location.reload()} className="menu-row">
+                      <span className="text-sm font-bold text-natural-900">重新整理</span>
+                      <RefreshCw className="w-4 h-4 text-sage-600 shrink-0" />
+                    </button>
                     {isDevUser && (
-                      <div className="flex items-center justify-between gap-3 px-4 py-3">
-                        <span className="text-sm font-bold text-natural-900">本機假資料</span>
-                        <button
-                          onClick={handleDevReset}
-                          className="flex items-center gap-1.5 px-3 h-8 rounded-full shrink-0 bg-sage-100 text-sage-700 hover:bg-sage-200 text-xs font-bold transition-colors"
-                        >
-                          <RefreshCw className="w-3.5 h-3.5" />
-                          重設假資料
-                        </button>
-                      </div>
+                      <button onClick={handleDevReset} className="menu-row">
+                        <span className="text-sm font-bold text-natural-900">重設假資料</span>
+                        <RotateCcw className="w-4 h-4 text-sage-600 shrink-0" />
+                      </button>
                     )}
                   </div>
 
-                  <p className="text-center text-[10px] font-mono text-natural-500">Vitas v{__APP_VERSION__}</p>
+                  {/* 關於 */}
+                  <div className="flex flex-col items-center pt-4">
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-12 h-12 text-sage-600" />
+                    <p className="text-sm font-bold mt-2.5 text-natural-900">Vitas 查房</p>
+                  </div>
+                  <p className="text-center text-[10px] text-natural-500">v{__APP_VERSION__}</p>
                 </div>
               </div>
             </motion.div>

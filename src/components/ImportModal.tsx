@@ -319,10 +319,11 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               </div>
 
               {showHisSettings && (
-                <div className="bg-natural-50 border border-natural-200 rounded-xl p-3.5 space-y-2.5 text-xs">
-                  <div className="space-y-1">
-                    <label className="font-bold text-natural-600">伺服器網址（固定入口自動選可用節點）</label>
+                <div className="border-y border-natural-200 divide-y divide-natural-200 text-xs font-bold text-natural-700">
+                  <div className="flex items-center gap-3 py-2">
+                    <label htmlFor="his-url" className="w-20 shrink-0">伺服器網址</label>
                     <input
+                      id="his-url"
                       type="url"
                       value={hisCfg.baseUrl}
                       onChange={(e) => {
@@ -331,14 +332,11 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         saveHisConfig(next);
                       }}
                       placeholder="https://mux1r.github.io/his-bridge"
-                      className="w-full px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
-                    <p className="text-[11px] text-natural-500">
-                      預設 https://mux1r.github.io/his-bridge 會自動從 wpb005 / wpb128 / wpb265 / wpi018 與本機挑選可用節點
-                    </p>
                   </div>
-                  <div className="space-y-1">
-                    <label htmlFor="his-pin" className="font-bold text-natural-600">PIN 碼</label>
+                  <div className="flex items-center gap-3 py-2">
+                    <label htmlFor="his-pin" className="w-20 shrink-0">PIN 碼</label>
                     {/* 離開欄位或按 Enter 才送出：邊打邊連線會被當成一直輸入錯誤而鎖住 */}
                     <input
                       id="his-pin"
@@ -355,12 +353,11 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         setHisCfg(next);
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                      placeholder="填完按 Enter"
-                      className="w-full px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      placeholder="有開 Tailscale 可以不填"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
-                    <p className="text-[11px] text-natural-500">沒有開 Tailscale 時才需要。只存在這台裝置，登出時會清掉。</p>
                   </div>
-                  <label className="flex items-center gap-2 font-bold text-natural-700 cursor-pointer">
+                  <label className="flex flex-row-reverse items-center justify-between gap-3 py-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={hisCfg.dailyAutoSync}
@@ -371,9 +368,9 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       }}
                       className="accent-sage-600 w-4 h-4 shrink-0"
                     />
-                    <span>每日 07:00 後首次開啟自動跳出匯入視窗</span>
+                    <span>每天 07:00 後第一次打開時跳出匯入</span>
                   </label>
-                  <label className="flex items-center gap-2 font-bold text-natural-700 cursor-pointer">
+                  <label className="flex flex-row-reverse items-center justify-between gap-3 py-3 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={hisCfg.autoSync}
@@ -384,7 +381,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       }}
                       className="accent-sage-600 w-4 h-4 shrink-0"
                     />
-                    <span>進入病患頁自動同步詳情（不自動匯入名單）</span>
+                    <span>打開病患時自動更新詳情</span>
                   </label>
                 </div>
               )}
