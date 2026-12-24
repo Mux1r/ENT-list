@@ -28,11 +28,16 @@ import {
   Smartphone,
   RotateCcw,
   Moon,
-  Sun
+  Sun,
+  Sparkles,
+  History
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import BrandMark from './components/BrandMark';
 import HomeIconGuide from './components/HomeIconGuide';
+import InstallPrompt, { InstallGuideModal, isAppStandalone } from './components/InstallPrompt';
+import Tour, { type TourStep } from './components/Tour';
+import ChangelogModal from './components/ChangelogModal';
 import { installedPlatform, type IconStyle } from './homeIcon';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
@@ -47,6 +52,13 @@ import {
 const GuidelineView = lazy(() => import('./components/GuidelineView'));
 
 const DAILY_PROMPT_DATE_KEY = 'ent_his_last_daily_prompt_date';
+
+const VITAS_TOUR_STEPS: TourStep[] = [
+  { target: 'nav', title: '切換功能', body: '在病患列表、今日排程與臨床指引之間切換。' },
+  { target: 'import', title: '匯入病患', body: '可從醫院系統同步名單、截圖辨識，或手動新增病患。' },
+  { target: 'sort', title: '排序與編輯', body: '調整病患排列順序，或點旁邊的鉛筆批次整理名單。' },
+  { target: 'settings', title: '設定', body: '外觀、圖示風格、安裝 App、使用教學與更新紀錄都在這裡。' },
+];
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
 import PatientForm from './components/PatientForm';
@@ -144,6 +156,30 @@ export default function App() {
   // 已安裝的 app 圖示不會跟著變，切換後引導使用者重新安裝
   const [showIconGuide, setShowIconGuide] = useState(false);
   const [iconGuidePlatform] = useState(installedPlatform);
+  const [isStandalone] = useState(isAppStandalone);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [showTour, setShowTour] = useState(false);
+  const [showChangelog, setShowChangelog] = useState(false);
+
+  useEffect(() => {
+    const onPrompt = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
+
+  const handleInstallApp = async () => {
+    if (!deferredPrompt) {
+      setShowInstallGuide(true);
+      return;
+    }
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === 'accepted') setDeferredPrompt(null);
+  };
   const chooseIconStyle = (style: IconStyle) => {
     if (style === iconStyle) return;
     setIconStyle(style);
@@ -935,9 +971,9 @@ export default function App() {
                 title="切換功能"
                 aria-haspopup="menu"
                 aria-expanded={navOpen}
-                className="bar-btn flex items-center gap-1.5 max-[350px]:gap-1 ml-2.5 max-[350px]:ml-1.5 pl-2.5 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap"
+                data-tour="nav"
+                className="bar-btn flex items-center gap-1.5 max-[350px]:gap-1 ml-2.5 max-[350px]:ml-1.5 pl-3 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap"
               >
-                    <span className="max-[380px]:hidden" style={{ color: `var(--color-${current.tone}-600)` }}>{current.icon}</span>
                     {current.label}
                     {current.count !== undefined && <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{current.count}</span>}
                     <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${navOpen ? 'rotate-180' : ''}`} />
@@ -945,7 +981,7 @@ export default function App() {
               {navOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setNavOpen(false)} />
-                  <div role="menu" className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none">
+                  <div role="menu" className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none">
                     {NAV.map(n => {
                       const active = n.key === currentView;
                       return (
@@ -1045,6 +1081,7 @@ export default function App() {
               <button
                 onClick={() => setShowSort(s => !s)}
                 title="排序"
+                data-tour="sort"
                 className={`p-2 rounded-full transition-colors shrink-0 ${
                   showSort ? 'bg-sage-100 text-sage-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
                 }`}
@@ -1067,6 +1104,7 @@ export default function App() {
             <button
               onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
               title="匯入"
+              data-tour="import"
               className="flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-full text-xs font-bold bg-sage-100 text-sage-800 hover:bg-sage-200/80 transition-colors shrink-0"
             >
               <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
@@ -1076,6 +1114,7 @@ export default function App() {
             onClick={() => setShowSidebar(true)}
             title="設定"
             aria-label="設定"
+            data-tour="settings"
             className="w-8 h-8 flex items-center justify-center rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 transition-colors shrink-0"
           >
             <Settings className="w-4 h-4" />
@@ -1712,6 +1751,29 @@ export default function App() {
                         <Smartphone className="w-4 h-4 text-sage-600 shrink-0" />
                       </button>
                     )}
+                    {!isStandalone && (
+                      <button onClick={() => { setShowSidebar(false); handleInstallApp(); }} className="menu-row">
+                        <span className="text-sm font-bold text-natural-900">安裝 App</span>
+                        <Smartphone className="w-4 h-4 text-sage-600 shrink-0" />
+                      </button>
+                    )}
+                    <button
+                      onClick={() => {
+                        setShowSidebar(false);
+                        setSelectedPatientId(null);
+                        setShowSchedule(false);
+                        setShowGuide(false);
+                        setTimeout(() => setShowTour(true), 120);
+                      }}
+                      className="menu-row"
+                    >
+                      <span className="text-sm font-bold text-natural-900">使用教學</span>
+                      <Sparkles className="w-4 h-4 text-sage-600 shrink-0" />
+                    </button>
+                    <button onClick={() => { setShowSidebar(false); setShowChangelog(true); }} aria-haspopup="dialog" className="menu-row">
+                      <span className="text-sm font-bold text-natural-900">更新紀錄</span>
+                      <History className="w-4 h-4 text-sage-600 shrink-0" />
+                    </button>
                     <button onClick={() => window.location.reload()} className="menu-row">
                       <span className="text-sm font-bold text-natural-900">重新整理</span>
                       <RefreshCw className="w-4 h-4 text-sage-600 shrink-0" />
@@ -1745,6 +1807,40 @@ export default function App() {
             onLater={() => { localStorage.setItem('ent_list_icon_guide_off', '1'); setShowIconGuide(false); }}
           />
         )}
+
+        {showChangelog && (
+          <ChangelogModal
+            onClose={() => setShowChangelog(false)}
+            onStartTour={() => {
+              setShowChangelog(false);
+              setSelectedPatientId(null);
+              setShowSchedule(false);
+              setShowGuide(false);
+              setTimeout(() => setShowTour(true), 120);
+            }}
+          />
+        )}
+
+        {showTour && (
+          <Tour
+            steps={VITAS_TOUR_STEPS}
+            darkMode={darkMode}
+            onClose={() => setShowTour(false)}
+          />
+        )}
+
+        <InstallPrompt
+          appName="Vitas"
+          isStandalone={isStandalone}
+          hasDeferredPrompt={!!deferredPrompt}
+          onInstall={handleInstallApp}
+        />
+
+        <InstallGuideModal
+          open={showInstallGuide}
+          appName="Vitas"
+          onClose={() => setShowInstallGuide(false)}
+        />
 
         <AnimatePresence>
           {showPatientSwitcher && (
