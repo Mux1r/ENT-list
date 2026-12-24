@@ -208,7 +208,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
               )}
               <button
                 type="submit"
-                className="flex items-center gap-1.5 bg-sage-500 text-white px-5 py-2.5 rounded-xl font-bold text-xs tracking-wider shadow-xs hover:bg-sage-600 transition-all whitespace-nowrap"
+                className="flex items-center gap-1.5 btn-main px-5 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all whitespace-nowrap"
               >
                 <Save className="w-4 h-4 shrink-0" />
                 儲存

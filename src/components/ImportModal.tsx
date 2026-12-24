@@ -303,7 +303,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <button
                     onClick={handleHisLoadPatients}
                     disabled={hisLoading}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 bg-sage-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider hover:bg-sage-600 transition-all disabled:opacity-60"
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all disabled:opacity-60"
                   >
                     {hisLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                     載入病患
@@ -594,7 +594,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                 <button
                   onClick={handleConfirmHisImport}
                   disabled={hisLoading}
-                  className="shrink-0 flex items-center gap-1.5 bg-sage-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider shadow-xs hover:bg-sage-600 transition-all disabled:opacity-60"
+                  className="shrink-0 flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all disabled:opacity-60"
                 >
                   {hisLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   {hisSelectedCharts.size > 0 ? `確認匯入 ${hisSelectedCharts.size} 位` : '同步轉出院（0 位在院）'}
@@ -609,7 +609,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                 <button
                   onClick={handleAnalyze}
                   disabled={analyzing}
-                  className="flex items-center gap-1.5 bg-sage-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider shadow-xs hover:bg-sage-600 transition-all disabled:opacity-60"
+                  className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all disabled:opacity-60"
                 >
                   {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
                   {analyzing ? '分析中...' : '分析截圖'}
@@ -625,7 +625,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   </button>
                   <button
                     onClick={handleConfirmScreenshot}
-                    className="flex items-center gap-1.5 bg-sage-500 text-white px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider shadow-xs hover:bg-sage-600 transition-all"
+                    className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all"
                   >
                     <Check className="w-4 h-4" />
                     匯入 {extractedRows.length} 位

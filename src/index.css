@@ -101,9 +101,11 @@
   --scrim: rgb(24 22 24 / 0.2);
   --field: #fff;
   --page: var(--chrome);
+  --edge: #fcf2eb;
+  --main: #4f7c56;
   --wash-a: color-mix(in srgb, #ffc47c 25%, transparent);
-  --wash-b: color-mix(in srgb, #ff9e94 21%, transparent);
-  --wash-c: color-mix(in srgb, #f3a3c4 18%, transparent);
+  --wash-b: color-mix(in srgb, #ff9e94 26%, transparent);
+  --wash-c: color-mix(in srgb, #f3a3c4 23%, transparent);
   --tone-hue: 138;
 }
 
@@ -123,9 +125,10 @@ html.dark {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #191718;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #f0855c 16%, transparent);
-  --wash-b: color-mix(in srgb, #e0607a 17%, transparent);
-  --wash-c: color-mix(in srgb, #a85a9c 13%, transparent);
+  --edge: #26171d;
+  --wash-a: color-mix(in srgb, #e8605c 15%, transparent);
+  --wash-b: color-mix(in srgb, #d8508a 23%, transparent);
+  --wash-c: color-mix(in srgb, #a85a9c 19%, transparent);
 
   --color-natural-50: #221f1f;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
@@ -217,7 +220,7 @@ html.dark .bg-blush-500 {
 }
 
 body {
-  @apply bg-[var(--page)] text-natural-600 font-sans antialiased select-none;
+  @apply text-natural-600 font-sans antialiased select-none;
 }
 
 input:not([readonly]):not(:disabled),

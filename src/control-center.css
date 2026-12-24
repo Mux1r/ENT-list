@@ -18,25 +18,31 @@
 }
 :root:is(.dark, [data-theme="dark"]) { --tone-l: 0.8; --tone-c: 0.11; }
 /* 頁面背景：底色 --page 加三團主題色 --wash-*，玻璃後面才有東西可以透。
+   畫在 body 上，不用 fixed：手機網址列收起來或浮在畫面上時，fixed 的背景蓋不到那裡。
+   上下緣都收成 --edge，手機網址列和狀態列後面接的就是這個顏色；整頁會捲動的 app 用 --page-h 一屏一屏重複，也看不到接縫。
    page-glass：蓋滿畫面的設定頁；page-fade：捲到 top bar 上緣就淡掉，不露出半截字 */
-body::before, .page-wash, .page-fade, .page-glass {
-  background-color: var(--page);
-  background-image:
+body, .page-wash, .page-glass {
+  --wash:
+    linear-gradient(var(--edge), transparent 12%, transparent 88%, var(--edge)),
     radial-gradient(85% 42% at 0% 6%, var(--wash-a), transparent),
     radial-gradient(80% 42% at 100% 48%, var(--wash-b), transparent),
     radial-gradient(90% 40% at 10% 100%, var(--wash-c), transparent);
-  background-repeat: no-repeat;
+  background-image: var(--wash);
 }
-body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; }
+body { background-color: var(--edge); background-image: var(--wash), linear-gradient(var(--page) 0 0); background-size: 100% var(--page-h, 100%); }
+.page-wash { background-color: var(--page); }
 .page-glass { background-color: color-mix(in srgb, var(--page) 55%, transparent); }
-.page-fade { background-size: 100% 100dvh; mask-image: linear-gradient(#000 20%, transparent); pointer-events: none; }
-/* --sheet：主畫面清單和卡片的底，半透明，比 top bar 實一點。系統開啟「降低透明度」時用實色 */
-:root { --sheet: rgb(255 255 255 / 0.36); --seg-thumb: rgb(255 255 255 / 0.62); }
-:root:is(.dark, [data-theme="dark"]) { --sheet: rgb(255 255 255 / 0.045); --seg-thumb: rgb(255 255 255 / 0.13); }
+.page-fade { background: linear-gradient(var(--edge) 20%, transparent); pointer-events: none; }
+/* --sheet：主畫面清單、卡片和搜尋框的底，六成實，只微微透出背景。系統開啟「降低透明度」時用實色 */
+:root { --sheet: color-mix(in srgb, var(--surface) 62%, transparent); --seg-thumb: rgb(255 255 255 / 0.62); }
+:root:is(.dark, [data-theme="dark"]) { --seg-thumb: rgb(255 255 255 / 0.13); }
 @media (prefers-reduced-transparency: reduce) { :root:is(.dark, *) { --sheet: var(--field); } }
 /* 打字輸入的欄位：到處都是同一個實色底和框線。外面還有一層框（放大鏡、標籤）的，框加 field，裡面就不再畫一次 */
 :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea, select), .field { background-color: var(--field); border-color: var(--glass-line); }
 .field :is(input, textarea, select) { background: none; }
+/* 主色按鈕：一個畫面只留一顆實色，其他按鈕都是玻璃。--main 是這個 app 的主色 */
+.btn-main { border: 0; background: linear-gradient(var(--main), color-mix(in srgb, var(--main) 90%, #000)); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 6px 14px -8px var(--main); }
+.btn-main:hover { filter: brightness(1.08); }
 /* 控制中心按鈕，底色一律是無色玻璃，--c 只給圖示。
    big：app 的主要功能；pill：次要功能；round：動作；slim：更新紀錄、意見回報 */
 :root { --glass-tile: color-mix(in srgb, var(--glass-modal) 45%, transparent); }

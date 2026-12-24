@@ -822,7 +822,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 title={editData ? '完成編輯' : '編輯'}
                 className={`h-8 flex items-center justify-center gap-1 rounded-lg transition-all duration-200 whitespace-nowrap ${
                   editData
-                    ? 'bg-sage-500 hover:bg-sage-600 text-white px-2.5 text-xs font-bold shadow-xs'
+                    ? 'btn-main px-2.5 text-xs font-bold'
                     : 'w-8 text-natural-400 hover:text-sage-600 hover:bg-sage-50'
                 }`}
               >
@@ -1526,7 +1526,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       disabled={gmrGenerating}
                       title={gmrGenerating ? 'GMR 更新中…' : 'GMR AI 更新交班'}
                       aria-label="GMR AI 更新交班"
-                      className="w-9 h-9 flex items-center justify-center bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white rounded-xl transition-all shadow-xs"
+                      className="w-9 h-9 flex items-center justify-center btn-main disabled:opacity-60 rounded-xl transition-all"
                     >
                       {gmrGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                     </button>
@@ -2028,7 +2028,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                       onClick={handleGenerateGmrBriefing}
                       disabled={gmrGenerating}
                       title="自動抓取院內診斷/用藥/檢驗/檢查並呼叫院內 GMR AI 產生交班（若下方有貼補充文字會一併送出）"
-                      className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-60 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                      className="flex items-center gap-1.5 btn-main disabled:opacity-60 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
                     >
                       {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                       {gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生'}
@@ -2106,7 +2106,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     </button>
                     <button
                       onClick={handleApplyResolution}
-                      className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                      className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
                     >
                       <CheckIcon className="w-3.5 h-3.5" />
                       確認更新
@@ -2136,7 +2136,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     <button
                       onClick={handleJsonImport}
                       disabled={!jsonText.trim()}
-                      className="flex items-center gap-1.5 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 disabled:cursor-not-allowed text-white px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                      className="flex items-center gap-1.5 btn-main disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
                     >
                       <ClipboardPaste className="w-3.5 h-3.5" />
                       更新
@@ -2236,7 +2236,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             </div>
             <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
               <button onClick={() => setShowMedModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-              <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors">儲存</button>
+              <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
             </div>
           </motion.div>
         </div>
@@ -2322,7 +2322,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </div>
               <div className="flex gap-2">
                 <button onClick={() => setShowLabModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-                <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors">儲存</button>
+                <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
               </div>
             </div>
           </motion.div>
@@ -2389,7 +2389,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             </div>
             <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
               <button onClick={() => setShowExamModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-              <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 bg-sage-500 hover:bg-sage-600 disabled:opacity-50 text-white rounded-xl text-xs font-bold transition-colors">儲存</button>
+              <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
             </div>
           </motion.div>
         </div>

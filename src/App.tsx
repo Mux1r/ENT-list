@@ -1072,7 +1072,7 @@ export default function App() {
                     title={editHeader ? '完成編輯' : '編輯基本資料'}
                     className={`flex items-center justify-center gap-1 rounded-full transition-all duration-200 ease-out whitespace-nowrap ${
                       editHeader
-                        ? 'bg-sage-500 hover:bg-sage-600 text-white px-2.5 h-8 text-xs font-bold shadow-xs ml-1'
+                        ? 'btn-main px-2.5 h-8 text-xs font-bold ml-1'
                         : 'w-8 h-8 text-natural-500 hover:text-natural-800 hover:bg-natural-100'
                     }`}
                   >
@@ -1120,7 +1120,7 @@ export default function App() {
               onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
               title="匯入"
               data-tour="import"
-              className="flex items-center gap-1.5 h-8 px-2 sm:px-3 rounded-full text-xs font-bold bg-sage-100/60 text-sage-800 hover:bg-sage-200/60 transition-colors shrink-0"
+              className="flex items-center gap-1.5 h-8 px-2 sm:px-3 btn-main rounded-full text-xs font-bold shrink-0"
             >
               <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
             </button>
@@ -1286,7 +1286,7 @@ export default function App() {
                 </button>
                 <button
                   onClick={() => handleStatusChange(statusPick.patient, statusPick.sel)}
-                  className="bg-sage-500 text-white px-5 py-2 rounded-xl font-bold text-xs hover:bg-sage-600 transition-colors"
+                  className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors"
                 >
                   確定
                 </button>
@@ -1342,7 +1342,7 @@ export default function App() {
                   <button
                     onClick={() => handleDischargeDate(dischargePlan.date)}
                     disabled={!dischargePlan.date}
-                    className="bg-sage-500 text-white px-5 py-2 rounded-xl font-bold text-xs hover:bg-sage-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     儲存
                   </button>

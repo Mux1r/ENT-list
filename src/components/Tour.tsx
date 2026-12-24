@@ -122,7 +122,7 @@ export default function Tour({ steps, darkMode, onClose }: Props) {
             type="button"
             autoFocus
             onClick={() => (last ? onClose() : setIndex(index + 1))}
-            className="px-4 h-9 rounded-xl bg-sage-500 text-white cursor-pointer hover:bg-sage-600"
+            className="px-4 h-9 rounded-xl btn-main cursor-pointer"
           >
             {last ? '完成' : '下一步'}
           </button>

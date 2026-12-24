@@ -98,7 +98,7 @@ export default function InstallPrompt({
             setVisible(false);
           }
         }}
-        className="shrink-0 h-8 px-3 rounded-full bg-sage-500 hover:bg-sage-600 text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
+        className="shrink-0 h-8 px-3 rounded-full btn-main text-xs font-bold flex items-center gap-1 cursor-pointer"
       >
         <Download className="w-3.5 h-3.5" />
         {hasDeferredPrompt ? '安裝' : '步驟'}
@@ -193,7 +193,7 @@ export function InstallGuideModal({ open, appName, onClose }: GuideProps) {
         <button
           type="button"
           onClick={onClose}
-          className="w-full h-10 rounded-full bg-sage-500 hover:bg-sage-600 text-white text-xs font-bold cursor-pointer"
+          className="w-full h-10 rounded-full btn-main text-xs font-bold cursor-pointer"
         >
           知道了
         </button>

@@ -70,7 +70,7 @@ export default function Feedback({ email, onClose }: Props) {
             type="button"
             onClick={submit}
             disabled={status !== 'idle'}
-            className="shrink-0 h-10 px-4 rounded-full bg-sage-500 text-white text-sm font-bold flex items-center gap-1.5 hover:bg-sage-600 disabled:opacity-80"
+            className="shrink-0 h-10 px-4 rounded-full btn-main text-sm font-bold flex items-center gap-1.5 disabled:opacity-80"
           >
             {status === 'sent' ? <Check className="w-4 h-4" /> : status === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             <span aria-live="polite">{status === 'sent' ? '已送出，謝謝' : status === 'sending' ? '送出中…' : '送出'}</span>
