@@ -28,6 +28,7 @@ import {
   Sun
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import BrandMark from './components/BrandMark';
 import HomeIconGuide from './components/HomeIconGuide';
 import { installedPlatform, type IconStyle } from './homeIcon';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
@@ -1588,11 +1589,7 @@ export default function App() {
               <div className="shrink-0 border-b border-natural-200/70">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <img
-                      src={iconStyle === 'mascot' ? `${import.meta.env.BASE_URL}splash.webp` : appIconSrc}
-                      alt=""
-                      className={`w-9 h-9 shrink-0 ${iconStyle === 'mascot' ? 'rounded-full' : 'rounded-[22%]'}`}
-                    />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-8 h-8 shrink-0 text-sage-600" />
                     <div>
                       <h2 id="menu-title" className="text-base font-bold leading-tight text-natural-900">選單</h2>
                       <p className="text-[11px] text-natural-500">Vitas</p>
@@ -1630,7 +1627,7 @@ export default function App() {
                     </button>
                   </div>
 
-                  {/* 功能頁：兩兩並排的卡片，各有自己的顏色，目前所在頁加外框 */}
+                  {/* 功能頁：兩兩並排的卡片，顏色只用在圖示，目前所在頁加外框 */}
                   <div className="grid grid-cols-2 gap-3">
                     {NAV.map(n => {
                       const active = !selectedPatientId && !n.overlay && n.key === currentView;
@@ -1640,10 +1637,9 @@ export default function App() {
                           onClick={() => goNav(n.key)}
                           aria-current={active ? 'page' : undefined}
                           className="menu-card menu-card-btn p-4 text-left"
-                          style={{ '--tone': `var(--color-${n.tone}-500)`, '--tone-ink': `var(--color-${n.tone}-600)` } as React.CSSProperties}
                         >
                           <span className="flex items-center justify-between">
-                            <span className="menu-icon">{n.icon}</span>
+                            <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
                             {n.count !== undefined && (
                               <span className="text-xl font-bold leading-none tabular-nums text-natural-900">{n.count}</span>
                             )}
@@ -1691,14 +1687,14 @@ export default function App() {
                           className="absolute top-1 bottom-1 left-1 w-[calc(50%-6px)] rounded-lg menu-thumb shadow-sm transition-transform duration-300"
                           style={{ transform: iconStyle === 'mascot' ? 'translateX(calc(100% + 4px))' : 'none' }}
                         />
-                        {([['pro', '原始', 'pwa-192x192.png'], ['mascot', '醫療姬', 'mascot-192x192.png']] as const).map(([style, label, file]) => (
+                        {([['pro', '原始'], ['mascot', '醫療姬']] as const).map(([style, label]) => (
                           <button
                             key={style}
                             onClick={() => chooseIconStyle(style)}
                             aria-pressed={iconStyle === style}
                             className={`relative flex-1 h-full flex items-center justify-center gap-1.5 text-xs ${iconStyle === style ? 'font-bold text-natural-900' : 'text-natural-500'}`}
                           >
-                            <img src={`${import.meta.env.BASE_URL}icons/${file}?v=3`} alt="" className="w-4 h-4 rounded-[22%] shrink-0" />
+                            <BrandMark mascot={style === 'mascot'} className="w-[18px] h-[18px] shrink-0" />
                             {label}
                           </button>
                         ))}
