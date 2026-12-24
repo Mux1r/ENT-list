@@ -34,8 +34,8 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
             value={dark ? 'dark' : 'light'}
             onChange={mode => onDark(mode === 'dark')}
             options={[
-              { value: 'light', label: '淺色', content: <Sun />, tone: 'primary' },
-              { value: 'dark', label: '深色', content: <Moon />, tone: 'primary' },
+              { value: 'light', label: '淺色', content: <Sun />, tone: 'gold' },
+              { value: 'dark', label: '深色', content: <Moon />, tone: 'indigo' },
             ]}
           />
         </div>

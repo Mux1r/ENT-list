@@ -32,16 +32,16 @@
   --font-weight-extrabold: 600;
   
   /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
-  --color-natural-50: #faf7f2;
-  --color-natural-100: #ece6dc;
-  --color-natural-200: #d5cbbd;
-  --color-natural-300: #a3998a;
-  --color-natural-400: #766c60;
-  --color-natural-500: #665f55;
-  --color-natural-600: #433e38;
-  --color-natural-700: #332f2a;
-  --color-natural-800: #272420;
-  --color-natural-900: #1e1c19;
+  --color-natural-50: #faf7f6;
+  --color-natural-100: #e9e6e5;
+  --color-natural-200: #cfcccb;
+  --color-natural-300: #9d9a99;
+  --color-natural-400: #706d6c;
+  --color-natural-500: #62605f;
+  --color-natural-600: #403e3e;
+  --color-natural-700: #312f2e;
+  --color-natural-800: #262423;
+  --color-natural-900: #1e1c1b;
 
   --color-sage-50: #f1f5ef;
   --color-sage-100: #e2eae0;
@@ -87,59 +87,57 @@
 }
 
 :root {
-  --chrome: #f7f4ef;
+  --chrome: #fcfbfb;
   --surface: #ffffff;
-  --lift-shadow: rgb(34 34 27 / 0.16);
+  --lift-shadow: rgb(28 26 28 / 0.05);
   color-scheme: light;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
-  --glass-line: rgb(42 40 36 / 0.14);
-  --bar-btn-line: rgb(42 40 36 / 0.24);
-  --glass-in: rgb(42 40 36 / 0.035);
-  --glass-shadow: 0 6px 20px -10px rgb(42 40 36 / 0.18);
-  --scrim: rgb(30 28 25 / 0.2);
-  --seg-thumb: #fff;
+  --glass-line: rgb(40 36 38 / 0.14);
+  --bar-btn-line: rgb(40 36 38 / 0.24);
+  --glass-in: rgb(40 36 38 / 0.035);
+  --glass-shadow: 0 6px 20px -10px rgb(40 36 38 / 0.18);
+  --scrim: rgb(24 22 24 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #eecc84 27%, transparent);
-  --wash-b: color-mix(in srgb, #ebaa93 22%, transparent);
-  --wash-c: color-mix(in srgb, #e5b48e 23%, transparent);
+  --wash-a: color-mix(in srgb, #ffc47c 25%, transparent);
+  --wash-b: color-mix(in srgb, #ff9e94 21%, transparent);
+  --wash-c: color-mix(in srgb, #f3a3c4 18%, transparent);
   --tone-hue: 138;
 }
 
-/* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（#1c1c19）＋ 暖灰石抬升主表面（#272723） */
+/* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（--chrome）＋ 暖灰石抬升主表面（--surface） */
 html.dark {
-  --chrome: #1c1c19;
-  --surface: #272723;
-  --lift-shadow: rgb(0 0 0 / 0.55);
+  --chrome: #131112;
+  --surface: #222021;
+  --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(48 48 43 / 0.42);
-  --glass-modal: rgb(48 48 43 / 0.5);
+  --glass-pop: rgb(40 38 39 / 0.42);
+  --glass-modal: rgb(40 38 39 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --seg-thumb: #4a4a42;
-  --field: #1a1a17;
+  --field: #191718;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #9f804a 20%, transparent);
-  --wash-b: color-mix(in srgb, #a9654c 18%, transparent);
-  --wash-c: color-mix(in srgb, #9c6f42 16%, transparent);
+  --wash-a: color-mix(in srgb, #f0855c 16%, transparent);
+  --wash-b: color-mix(in srgb, #e0607a 17%, transparent);
+  --wash-c: color-mix(in srgb, #a85a9c 13%, transparent);
 
-  --color-natural-50: #20201d;
-  /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 #272723 略亮，才不會變成黑線 */
-  --color-natural-100: #34342e;
-  --color-natural-200: #42423b;
-  --color-natural-300: #6e6e64;
-  --color-natural-400: #939388;
-  --color-natural-500: #a8a89c;
-  --color-natural-600: #bdbdb0;
-  --color-natural-700: #cecec0;
-  --color-natural-800: #dbdbcd;
-  --color-natural-900: #e6e6da;
+  --color-natural-50: #221f1f;
+  /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
+  --color-natural-100: #353332;
+  --color-natural-200: #434140;
+  --color-natural-300: #6f6d6c;
+  --color-natural-400: #949291;
+  --color-natural-500: #a9a6a5;
+  --color-natural-600: #bebbba;
+  --color-natural-700: #cfcccb;
+  --color-natural-800: #dcd9d8;
+  --color-natural-900: #e7e4e3;
 
   --color-sage-50: #252e27;
   --color-sage-100: #2e3a31;
@@ -303,7 +301,7 @@ textarea:not([readonly]):not(:disabled),
   height: 32px;
   border: 1px solid var(--bar-btn-line);
   border-radius: 999px;
-  box-shadow: 0 1px 2px rgb(42 40 36 / 0.06);
+  box-shadow: 0 1px 2px rgb(40 36 38 / 0.06);
   &:hover, &[aria-expanded="true"] { border-color: currentColor; }
   &:active { opacity: 0.6; }
 }
