@@ -306,13 +306,6 @@ html.dark .menu-card {
   background-color: rgba(255, 255, 255, 0.05);
 }
 
-@utility menu-card-btn {
-  transition: background-color 0.15s ease;
-  &:hover { background-color: rgba(255, 255, 255, 0.8); }
-  &[aria-current='page'] { outline: 1.5px solid var(--color-natural-400); outline-offset: -1px; }
-}
-html.dark .menu-card-btn:hover { background-color: rgba(255, 255, 255, 0.1); }
-
 /* 設定清單的一列：有沒有切換鈕，高度都一樣 */
 @utility menu-row {
   display: flex;
