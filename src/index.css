@@ -318,36 +318,26 @@ textarea:not([readonly]):not(:disabled),
   --tone: var(--glass-modal);
   @apply glass;
 }
-/* 設定頁的控制中心按鈕（四個 app 同一套）：膠囊形，--c 是這個功能的顏色 */
-@utility tile {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-  height: 42px;
-  padding: 0 6px;
-  border: 0.5px solid var(--glass-line);
-  border-radius: 999px;
-  background-color: var(--glass-modal);
-  text-align: left;
+@layer components {
+  /* 設定頁的控制中心按鈕（四個 app 同一套），--c 是這個功能的顏色。
+     big：app 的主要功能；pill：次要功能；round：動作；slim：更新紀錄、意見回報 */
+  .tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-modal); color: inherit; text-align: left; }
+  .tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); background: color-mix(in srgb, var(--c) 16%, transparent); }
+  .tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
+  .tile-text > * { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: inherit; }
+  .tile-text > small { font-size: 11px; font-weight: 400; opacity: 0.6; }
+  .tile-pill { height: 50px; padding: 0 8px; border-radius: 999px; }
+  .tile-big { flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 110px; padding: 12px; border-radius: 26px; background: color-mix(in srgb, var(--c) 9%, var(--glass-modal)); }
+  .tile-big > .tile-text > b { font-size: 16px; font-weight: 600; }
+  .tile-round { flex-direction: column; gap: 6px; border: 0; background: none; }
+  .tile-round > .tile-ico { width: 52px; height: 52px; }
+  .tile-round > .tile-text { max-width: 100%; font-size: 11px; font-weight: 400; }
+  .tile-slim { height: 38px; justify-content: center; gap: 6px; border-radius: 999px; }
+  .tile-slim > .tile-ico { width: auto; height: auto; background: none; }
+  button.tile { cursor: pointer; transition: opacity 0.15s; }
+  button.tile:hover { border-color: var(--c); }
+  button.tile:active { opacity: 0.6; }
 }
-@utility tile-lg {
-  height: 50px;
-  gap: 8px;
-}
-@utility tile-ico {
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  width: 30px;
-  height: 30px;
-  border-radius: 999px;
-  color: var(--c);
-  background-color: color-mix(in srgb, var(--c) 16%, transparent);
-}
-button.tile { cursor: pointer; }
-button.tile:hover { border-color: var(--c); }
-button.tile:active { background-color: color-mix(in srgb, var(--c) 16%, var(--glass-modal)); }
 
 /* top bar 的玻璃做在 ::before：自己有 backdrop-filter 的話，裡面的選單就模糊不到頁面 */
 @utility glass-bar {
