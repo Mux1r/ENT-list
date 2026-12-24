@@ -16,6 +16,8 @@
   /* top bar 換內容（名稱 ↔ 返回）：短短滑入，不彈跳 */
   --animate-bar-in: bar-in 0.18s ease-out;
   @keyframes bar-in { from { opacity: 0; transform: translateX(var(--bar-from, 8px)); } }
+  --animate-menu-in: menu-in 0.14s ease-out;
+  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
   --font-sans: "HospitalEUDC", "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-sans);
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
@@ -88,6 +90,15 @@
   --surface: #ffffff;
   --tab-tray: var(--chrome);
   color-scheme: light;
+  --glass-bar: rgb(255 255 255 / 0.26);
+  --glass-pop: rgb(255 255 255 / 0.5);
+  --glass-modal: rgb(255 255 255 / 0.62);
+  --glass-line: rgb(42 40 36 / 0.14);
+  --bar-btn-line: rgb(42 40 36 / 0.24);
+  --glass-in: rgb(42 40 36 / 0.035);
+  --glass-sheet: rgb(255 255 255 / 0.6);
+  --glass-shadow: 0 6px 20px -10px rgb(42 40 36 / 0.18);
+  --scrim: rgb(30 28 25 / 0.2);
 }
 
 /* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（#1c1c19）＋ 暖灰石抬升主表面（#272723） */
@@ -96,6 +107,15 @@ html.dark {
   --surface: #272723;
   --tab-tray: var(--chrome);
   color-scheme: dark;
+  --glass-bar: rgb(48 48 43 / 0.28);
+  --glass-pop: rgb(48 48 43 / 0.48);
+  --glass-modal: rgb(48 48 43 / 0.6);
+  --glass-line: rgb(255 255 255 / 0.14);
+  --bar-btn-line: rgb(255 255 255 / 0.24);
+  --glass-in: rgb(255 255 255 / 0.05);
+  --glass-sheet: rgb(255 255 255 / 0.05);
+  --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.45);
 
   --color-natural-50: #20201d;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 #272723 略亮，才不會變成黑線 */
@@ -150,17 +170,16 @@ html.dark {
   --color-blush-600: #d19ea4;
 }
 
-/* 深色模式下將白底表面統一映射為暖炭 surface，遮罩維持深黑半透明 */
+@media (prefers-reduced-transparency: reduce) {
+  :root, html.dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
+}
+
+/* 深色模式下將白底表面統一映射為暖炭 surface */
 html.dark .bg-white {
   background-color: var(--surface) !important;
 }
 html.dark .hover\:bg-white:hover {
   background-color: var(--color-natural-100) !important;
-}
-html.dark .bg-natural-900\/30,
-html.dark .bg-natural-900\/25,
-html.dark .bg-natural-900\/20 {
-  background-color: rgba(0, 0, 0, 0.62) !important;
 }
 
 /* 深色模式實心徽章與主按鈕：保留文字用粉彩，實心填充改為沉穩深莫蘭迪色，確保白字對比 >= 4.5:1 */
@@ -250,35 +269,43 @@ html.dark .folder-tab-active {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
-/* 霧面玻璃浮層（下拉選單、狀態切換、過去住院紀錄）：微透背景＋1px 頂部高光邊＋柔影 */
+/* 玻璃：top bar、選單、彈窗共用（與 Rixvia、Pheluna、Synaphis 同一套）。無色，越上層越實 */
 /* backdrop-filter 只寫標準語法，-webkit- 由建置工具補；兩個都寫的話，標準那行會在正式版被刪掉 */
-@utility glass-surface {
-  background-color: rgba(255, 255, 255, 0.88);
-  backdrop-filter: blur(14px) saturate(1.15);
-  box-shadow:
-    0 12px 32px -8px rgba(30, 28, 25, 0.14),
-    0 2px 6px -1px rgba(30, 28, 25, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+@utility glass {
+  --color-natural-50: var(--glass-in);
+  background-color: var(--tone, var(--glass-pop));
+  border: 0.5px solid var(--glass-line);
+  backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
 }
-
-html.dark .glass-surface {
-  background-color: rgba(39, 39, 35, 0.86);
-  box-shadow:
-    0 16px 36px -8px rgba(0, 0, 0, 0.55),
-    0 2px 8px -2px rgba(0, 0, 0, 0.35),
-    inset 0 1px 0 rgba(255, 255, 255, 0.07);
+@utility glass-modal {
+  --tone: var(--glass-modal);
+  @apply glass;
 }
-
-/* 霧面玻璃側邊抽屜（Sidebar、切換病患）：微透出背後清單，拉開更有空間層次 */
-@utility glass-chrome {
-  background-color: rgba(247, 244, 239, 0.90);
-  backdrop-filter: blur(16px) saturate(1.15);
-  box-shadow: 12px 0 36px -12px rgba(30, 28, 25, 0.14);
+/* top bar 的玻璃做在 ::before：自己有 backdrop-filter 的話，裡面的選單就模糊不到頁面 */
+@utility glass-bar {
+  --color-natural-100: var(--glass-in);
+  position: relative;
+  &::before {
+    --tone: var(--glass-bar);
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    @apply glass;
+  }
 }
-
-html.dark .glass-chrome {
-  background-color: rgba(28, 28, 25, 0.90);
-  box-shadow: 12px 0 40px -10px rgba(0, 0, 0, 0.6);
+@utility scrim { background-color: var(--scrim); }
+/* 名稱和功能之間的細線，兩端淡出 */
+/* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
+@utility bar-btn {
+  height: 32px;
+  border: 1px solid var(--bar-btn-line);
+  border-radius: 999px;
+  box-shadow: 0 1px 2px rgb(42 40 36 / 0.06);
+  &:hover, &[aria-expanded="true"] { border-color: currentColor; }
+  &:active { opacity: 0.6; }
 }
 
 /* 選單：框線、透明度、尺寸與 Rixvia、Pheluna 的設定頁相同（無色霧面玻璃、細框線、沒有陰影） */
@@ -337,21 +364,4 @@ html.dark .menu-track {
 html.dark .menu-thumb {
   border-color: rgba(255, 255, 255, 0.1);
   background-color: #42423b;
-}
-
-/* 實心高可讀彈窗表面：柔和多層陰影＋1px 頂部微高光，精緻立體且不影響輸入判讀 */
-@utility modal-surface {
-  background-color: var(--surface);
-  box-shadow:
-    0 20px 48px -12px rgba(30, 28, 25, 0.18),
-    0 4px 12px -2px rgba(30, 28, 25, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.9);
-}
-
-html.dark .modal-surface {
-  background-color: var(--surface);
-  box-shadow:
-    0 24px 56px -12px rgba(0, 0, 0, 0.65),
-    0 6px 16px -4px rgba(0, 0, 0, 0.4),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }

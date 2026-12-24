@@ -1051,7 +1051,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
                   transition={{ duration: 0.15, ease: 'easeOut' }}
-                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[340px] glass-surface border border-natural-200/80 rounded-xl overflow-hidden"
+                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[340px] glass rounded-xl overflow-hidden"
                 >
                   <p className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
                     問題清單（{allProblems.length}）
@@ -1092,7 +1092,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -4, scale: 0.98 }}
                   transition={{ duration: 0.15, ease: 'easeOut' }}
-                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[320px] glass-surface border border-natural-200/80 rounded-xl overflow-hidden"
+                  className="absolute right-0 top-full mt-2 z-40 w-full max-w-[320px] glass rounded-xl overflow-hidden"
                 >
                   <p className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
                     住院紀錄
@@ -2003,12 +2003,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* JSON Import Modal */}
       {jsonOpen && (
-        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-[2px] z-50 flex items-center justify-center p-3 sm:p-4">
+        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4">
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="bg-white w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl shadow-xl border border-natural-200 overflow-hidden"
+            className="glass-modal w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl overflow-hidden"
           >
             <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-natural-100">
               <div className="flex items-center gap-2 min-w-0">
@@ -2054,7 +2054,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 <>
                   <div className="divide-y divide-natural-100 border border-natural-200 rounded-xl overflow-hidden">
                     {conflicts.map((c, i) => (
-                      <div key={c.field} className="p-3.5 sm:p-4 space-y-2 bg-white">
+                      <div key={c.field} className="p-3.5 sm:p-4 space-y-2">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[11px] font-bold text-natural-500">{c.label}</span>
                           <div className="flex rounded-lg overflow-hidden border border-natural-200 text-[10px] font-bold shrink-0">
@@ -2147,13 +2147,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Stop Medication Confirm ── */}
       {stoppingMedId && (
-        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStoppingMedId(null)}>
+        <div className="fixed inset-0 scrim z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStoppingMedId(null)}>
           <motion.div
             initial={{ opacity: 0, y: 20, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="modal-surface w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-natural-200/80 overflow-hidden"
+            className="glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
           >
             <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
               <span className="w-9 h-1 rounded-full bg-natural-200" />
@@ -2187,13 +2187,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Medication Add/Edit Modal ── */}
       {showMedModal && (
-        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowMedModal(false)}>
+        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowMedModal(false)}>
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="modal-surface rounded-2xl w-full max-w-md border border-natural-200/80 overflow-hidden"
+            className="glass-modal rounded-2xl w-full max-w-md overflow-hidden"
           >
             <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
               <div className="flex items-center gap-2">
@@ -2240,13 +2240,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Lab Add/Edit Modal ── */}
       {showLabModal && (
-        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowLabModal(false)}>
+        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowLabModal(false)}>
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="modal-surface rounded-2xl w-full max-w-md border border-natural-200/80 overflow-hidden"
+            className="glass-modal rounded-2xl w-full max-w-md overflow-hidden"
           >
             <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
               <div className="flex items-center gap-2">
@@ -2327,13 +2327,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ── Examination Add/Edit Modal ── */}
       {showExamModal && (
-        <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowExamModal(false)}>
+        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowExamModal(false)}>
           <motion.div
             initial={{ opacity: 0, scale: 0.96, y: 12 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             transition={{ duration: 0.15, ease: 'easeOut' }}
             onClick={(e) => e.stopPropagation()}
-            className="modal-surface rounded-2xl w-full max-w-md border border-natural-200/80 overflow-hidden"
+            className="glass-modal rounded-2xl w-full max-w-md overflow-hidden"
           >
             <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
               <div className="flex items-center gap-2">
@@ -2404,7 +2404,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             transition={{ duration: 0.12 }}
             onClick={(e) => e.stopPropagation()}
             style={getPopoverStyle(activeLabMenu.anchor, 280, 152)}
-            className="fixed glass-surface bg-white/95 backdrop-blur-md rounded-2xl border border-natural-200/90 shadow-lg p-3 space-y-2.5"
+            className="fixed glass rounded-2xl p-3 space-y-2.5"
           >
             <div className="flex items-start justify-between gap-2 pb-2 border-b border-natural-100">
               <div className="min-w-0">
@@ -2510,7 +2510,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             transition={{ duration: 0.12 }}
             onClick={(e) => e.stopPropagation()}
             style={getPopoverStyle(activeExamMenu.anchor, 272, 116)}
-            className="fixed glass-surface bg-white/95 backdrop-blur-md rounded-2xl border border-natural-200/90 shadow-lg p-3 space-y-2.5"
+            className="fixed glass rounded-2xl p-3 space-y-2.5"
           >
             <div className="flex items-baseline gap-1.5 pb-2 border-b border-natural-100 min-w-0">
               <span className="text-[11px] font-mono text-natural-400 shrink-0">
@@ -2746,16 +2746,14 @@ function DropdownSelect({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ duration: 0.12 }}
-            className="absolute top-full mt-1.5 left-0 glass-surface rounded-xl border border-natural-200/80 overflow-hidden z-50 min-w-max"
+            className="absolute top-full mt-1.5 left-0 glass rounded-xl overflow-hidden z-50 min-w-max"
           >
             {options.map(o => (
               <button
                 key={o.value}
                 type="button"
                 onClick={() => { onChange(o.value); setOpen(false); }}
-                className={`w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-left transition-colors hover:bg-natural-50 ${
-                  o.value === value ? 'bg-natural-50' : ''
-                }`}
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-left transition-colors hover:bg-natural-50"
               >
                 <span className={`w-2 h-2 rounded-full shrink-0 ${o.dotColor}`} />
                 <span className={o.value === value ? 'text-natural-900' : 'text-natural-500'}>{o.label}</span>

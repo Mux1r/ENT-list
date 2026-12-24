@@ -225,14 +225,14 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
     }`;
 
   return (
-    <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-center justify-center p-3 sm:p-4">
+    <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4">
       <motion.div
         initial={{ opacity: 0, scale: 0.96, y: 12 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
         transition={{ duration: 0.16, ease: 'easeOut' }}
-        className="modal-surface w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden border border-natural-200/80"
+        className="glass-modal [--surface:var(--glass-sheet)] [--tab-tray:transparent] w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
       >
-        <div className="shrink-0 bg-chrome px-4 py-3.5 sm:px-5 flex justify-between items-center">
+        <div className="shrink-0 px-4 py-3.5 sm:px-5 flex justify-between items-center">
           <div className="flex items-center gap-2 min-w-0">
             <Clipboard className="w-4 h-4 text-sage-600 shrink-0" />
             <h3 className="text-base font-extrabold text-natural-900 leading-tight">匯入病患</h3>
@@ -262,7 +262,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+        <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4 bg-[var(--surface)]">
           {/* ── 醫院系統直接同步 ── */}
           {importMode === 'his' && (
             <div className="space-y-3.5">
@@ -577,7 +577,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         </div>
 
         {/* 固定底部操作列 */}
-        <div className="shrink-0 border-t border-natural-100 bg-white px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
+        <div className="shrink-0 border-t border-natural-100 bg-[var(--surface)] px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
           <button
             onClick={onCancel}
             className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100 transition-colors"
