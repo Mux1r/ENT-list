@@ -88,7 +88,7 @@
 :root {
   --chrome: #f7f4ef;
   --surface: #ffffff;
-  --lift-line: rgb(34 34 27 / 0.1);
+  --lift-line: #dddcd6;
   --lift-shadow: rgb(34 34 27 / 0.16);
   --tab-tray: var(--chrome);
   color-scheme: light;
@@ -107,7 +107,7 @@
 html.dark {
   --chrome: #1c1c19;
   --surface: #272723;
-  --lift-line: rgb(255 255 255 / 0.18);
+  --lift-line: #484842;
   --lift-shadow: rgb(0 0 0 / 0.55);
   --tab-tray: var(--chrome);
   color-scheme: dark;
@@ -238,37 +238,37 @@ textarea:not([readonly]):not(:disabled),
 /* 頁籤底槽色帶（與 bg-chrome 同色無縫銜接，讓作用中頁籤與下方內容區自然浮起） */
 @utility folder-tab-tray {
   background-color: var(--tab-tray);
-  box-shadow: inset 0 -0.5px 0 var(--lift-line), inset 0 -8px 8px -8px var(--lift-shadow);
+  clip-path: inset(-14px 0 0); /* 陰影不蓋到下方內容 */
 }
 
-/* 頁籤底部左右凹圓角（類似 Safari / Arc 分頁），自動跟隨淺／深色 --surface 變數無縫銜接 */
+/* 資料夾式分頁：分頁、左右弧角、下方上緣是同一塊底色，最後一起描邊加陰影，所以沒有接縫 */
 @utility folder-tab-active {
   position: relative;
-  background-color: var(--surface);
+  background: var(--surface);
   border-radius: 0.75rem 0.75rem 0 0;
-  /* 分頁和兩側弧角先合成一個形狀再描邊、加陰影，線條才不會重疊 */
-  filter: drop-shadow(0 -0.5px 0 var(--lift-line)) drop-shadow(0.5px 0 0 var(--lift-line)) drop-shadow(-0.5px 0 0 var(--lift-line)) drop-shadow(0 0 5px var(--lift-shadow));
-  clip-path: inset(-14px -24px 0);
-  margin-bottom: -0.5px; /* 往下多蓋一點，和下方才沒有接縫 */
+  filter: drop-shadow(0 -0.5px var(--lift-line)) drop-shadow(0.5px 0 var(--lift-line)) drop-shadow(-0.5px 0 var(--lift-line)) drop-shadow(0 0 4px var(--lift-shadow));
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    bottom: 0.5px;
-    width: 10px;
-    height: 10px;
-    pointer-events: none;
+    z-index: -1;
   }
-
+  /* 左右弧角 */
   &::before {
-    left: -10px;
-    background: radial-gradient(circle at 0 0, transparent 9.75px, var(--surface) 10.25px);
+    inset: auto -10px -4px;
+    height: 14px;
+    background:
+      radial-gradient(circle at 0 0, transparent 10px, var(--surface) 10.5px) left / 20px 100% no-repeat,
+      radial-gradient(circle at 100% 0, transparent 10px, var(--surface) 10.5px) right / 20px 100% no-repeat,
+      linear-gradient(var(--surface) 0 0) center / calc(100% - 38px) 100% no-repeat;
   }
-
+  /* 下方上緣 */
   &::after {
-    right: -10px;
-    background: radial-gradient(circle at 100% 0, transparent 9.75px, var(--surface) 10.25px);
+    top: 100%;
+    height: 14px;
+    inset-inline: -100vw;
+    background: var(--surface);
   }
 }
 
