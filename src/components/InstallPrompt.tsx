@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Download, Share, Smartphone, X } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
+import * as anim from '../motion';
 
 const DISMISS_KEY = 'vitas_install_banner_dismissed_at';
 const DISMISS_DAYS = 3;
@@ -69,63 +71,63 @@ export default function InstallPrompt({
     }
   }, [isStandalone, os, hasDeferredPrompt]);
 
-  if (!visible) return null;
-
   const subtitle =
     os === 'ios'
       ? '加入主畫面，像 App 一樣全螢幕使用'
       : '安裝到主畫面，像 App 一樣全螢幕使用';
 
   return (
-    <div
-      role="region"
-      aria-label="安裝提醒"
-      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:w-[360px] z-[90] glass-modal rounded-2xl p-3.5 flex items-center gap-3 text-natural-900 animate-menu-in"
-    >
-      <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
-        {os === 'ios' ? <Share className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className="text-xs font-bold leading-tight">安裝 {appName}</p>
-        <p className="text-[11px] mt-0.5 leading-snug text-natural-500">{subtitle}</p>
-      </div>
-      <button
-        type="button"
-        onClick={() => {
-          onInstall();
-          if (hasDeferredPrompt) {
-            dismissInstallBanner();
-            setVisible(false);
-          }
-        }}
-        className="shrink-0 h-8 px-3 rounded-full btn-main text-xs font-bold flex items-center gap-1 cursor-pointer"
-      >
-        <Download className="w-3.5 h-3.5" />
-        {hasDeferredPrompt ? '安裝' : '步驟'}
-      </button>
-      <button
-        type="button"
-        aria-label="關閉安裝提醒"
-        onClick={() => {
-          dismissInstallBanner();
-          setVisible(false);
-        }}
-        className="p-1 rounded-full shrink-0 text-natural-400 hover:text-natural-700 cursor-pointer"
-      >
-        <X className="w-4 h-4" />
-      </button>
-    </div>
+    <AnimatePresence>
+      {visible && (
+        <motion.div {...anim.toast}
+          role="region"
+          aria-label="安裝提醒"
+          className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:w-[360px] z-[90] glass-modal rounded-2xl p-3.5 flex items-center gap-3 text-natural-900"
+        >
+          <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+            {os === 'ios' ? <Share className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
+          </div>
+          <div className="flex-1 min-w-0">
+            <p className="text-xs font-bold leading-tight">安裝 {appName}</p>
+            <p className="text-[11px] mt-0.5 leading-snug text-natural-500">{subtitle}</p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              onInstall();
+              if (hasDeferredPrompt) {
+                dismissInstallBanner();
+                setVisible(false);
+              }
+            }}
+            className="shrink-0 h-8 px-3 rounded-full btn-main text-xs font-bold flex items-center gap-1 cursor-pointer"
+          >
+            <Download className="w-3.5 h-3.5" />
+            {hasDeferredPrompt ? '安裝' : '步驟'}
+          </button>
+          <button
+            type="button"
+            aria-label="關閉安裝提醒"
+            onClick={() => {
+              dismissInstallBanner();
+              setVisible(false);
+            }}
+            className="p-1 rounded-full shrink-0 text-natural-400 hover:text-natural-700 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
 interface GuideProps {
-  open: boolean;
   appName: string;
   onClose: () => void;
 }
 
-export function InstallGuideModal({ open, appName, onClose }: GuideProps) {
-  if (!open) return null;
+export function InstallGuideModal({ appName, onClose }: GuideProps) {
   const os = detectInstallOs();
 
   const steps =
@@ -153,8 +155,8 @@ export function InstallGuideModal({ open, appName, onClose }: GuideProps) {
       aria-modal="true"
       aria-labelledby="install-guide-title"
     >
-      <div className="absolute inset-0 scrim" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-3xl glass-modal p-5 space-y-4 text-natural-900">
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className="relative w-full max-w-md rounded-3xl glass-modal p-5 space-y-4 text-natural-900">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
@@ -197,7 +199,7 @@ export function InstallGuideModal({ open, appName, onClose }: GuideProps) {
         >
           知道了
         </button>
-      </div>
+      </motion.div>
     </div>
   );
 }

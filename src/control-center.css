@@ -37,6 +37,15 @@ body { background-color: var(--edge); background-image: var(--wash), linear-grad
 :root { --sheet: color-mix(in srgb, var(--surface) 62%, transparent); --seg-thumb: rgb(255 255 255 / 0.62); }
 :root:is(.dark, [data-theme="dark"]) { --seg-thumb: rgb(255 255 255 / 0.13); }
 @media (prefers-reduced-transparency: reduce) { :root:is(.dark, *) { --sheet: var(--field); } }
+/* 捲軸：細的、沒有底色 */
+* { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 24%, transparent) transparent; }
+/* 動畫：四個 app 同一條曲線、同一組數值。React 的進出場在 src/motion.ts，Synaphis 寫在 CSS。
+   turn：換到下一頁從右邊滑入；加 turn-back 是上一頁，從左邊滑入 */
+:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes turn { from { opacity: 0; translate: var(--from, 16px); } }
+.turn { animation: turn 0.2s var(--ease); }
+.turn-back { --from: -16px; }
+@media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
 /* 打字輸入的欄位：到處都是同一個實色底和框線。外面還有一層框（放大鏡、標籤）的，框加 field，裡面就不再畫一次 */
 :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea, select), .field { background-color: var(--field); border-color: var(--glass-line); }
 .field :is(input, textarea, select) { background: none; }
@@ -72,7 +81,7 @@ button.tile:active { opacity: 0.6; }
 .look > .seg { flex: 1; max-width: 160px; height: 40px; }
 .seg { position: relative; display: flex; flex-shrink: 0; width: 76px; height: 32px; padding: 3px; border: 0.5px solid var(--glass-line); border-radius: 999px; background: var(--glass-in); font-size: 12px; font-weight: 600; }
 .tile-big > .seg { width: 100%; }
-.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 0 0 0.5px var(--glass-line); transition: transform 0.2s; }
+.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 0 0 0.5px var(--glass-line); transition: transform 0.2s var(--ease); }
 .seg:has(> :last-child[aria-pressed="true"])::before { transform: translateX(100%); }
 .seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; cursor: pointer; transition: none; }
 .seg > button[aria-pressed="true"] { color: var(--c); opacity: 1; }

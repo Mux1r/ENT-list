@@ -14,11 +14,6 @@
 }
 
 @theme {
-  /* top bar 換內容（名稱 ↔ 返回）：短短滑入，不彈跳 */
-  --animate-bar-in: bar-in 0.18s ease-out;
-  @keyframes bar-in { from { opacity: 0; transform: translateX(var(--bar-from, 8px)); } }
-  --animate-menu-in: menu-in 0.14s ease-out;
-  @keyframes menu-in { from { opacity: 0; transform: translateY(-4px); } }
   --font-sans: "HospitalEUDC", "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-sans);
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
@@ -80,6 +75,9 @@
   --color-clinical-600: #577389;
   --color-clinical-700: #435c70;
 
+  /* 待辦提醒 */
+  --color-honey: #d6a64c;
+  --color-honey-ink: #33240a;
   --color-blush-50: #f7f1f6;
   --color-blush-100: #e6d9e3;
   --color-blush-500: #a67c9c;
@@ -103,16 +101,16 @@
   --page: var(--chrome);
   --edge: #f4f8ec;
   --main: #4f7c56;
-  --wash-a: color-mix(in srgb, #ffd56e 26%, transparent);
+  --wash-a: color-mix(in srgb, #e6c274 25%, transparent);
   --wash-b: color-mix(in srgb, #95d89f 26%, transparent);
-  --wash-c: color-mix(in srgb, #ffc48a 22%, transparent);
+  --wash-c: color-mix(in srgb, #e5b488 22%, transparent);
   --tone-hue: 138;
 }
 
 /* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（--chrome）＋ 暖灰石抬升主表面（--surface） */
 html.dark {
-  --chrome: #101311;
-  --surface: #1d211e;
+  --chrome: #101212;
+  --surface: #1e2120;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
@@ -125,10 +123,10 @@ html.dark {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #161a17;
   --page: var(--chrome);
-  --edge: #15211a;
-  --wash-a: color-mix(in srgb, #d9b046 12%, transparent);
-  --wash-b: color-mix(in srgb, #3fa46c 24%, transparent);
-  --wash-c: color-mix(in srgb, #d59a4c 11%, transparent);
+  --edge: #171b1a;
+  --wash-a: color-mix(in srgb, #8fb59a 17%, transparent);
+  --wash-b: color-mix(in srgb, #5f9a78 25%, transparent);
+  --wash-c: color-mix(in srgb, #7f9aa8 15%, transparent);
 
   --color-natural-50: #221f1f;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */

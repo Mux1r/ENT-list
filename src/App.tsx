@@ -28,6 +28,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import * as anim from './motion';
 import BrandMark from './components/BrandMark';
 import SettingsCommon from './components/SettingsCommon';
 import switchTheme from './switchTheme';
@@ -975,7 +976,7 @@ export default function App() {
           {/* 病患內頁時右側動作靠右 */}
           <div className={`flex items-center gap-1 ${selectedPatientId ? 'flex-1 min-w-0' : 'shrink-0'}`}>
             {!selectedPatientId && (
-            <div className="flex items-center shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]">
+            <div className="flex items-center shrink-0 turn turn-back">
             <span className="flex items-center gap-1.5 pl-1.5 text-sm font-extrabold text-natural-900">
               <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-sage-600 max-[350px]:hidden" />
               <span><span className="text-sage-600">Vita</span>s</span>
@@ -993,39 +994,41 @@ export default function App() {
                     {current.count !== undefined && <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{current.count}</span>}
                     <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${navOpen ? 'rotate-180' : ''}`} />
               </button>
-              {navOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setNavOpen(false)} />
-                  <div role="menu" className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50 animate-menu-in motion-reduce:animate-none">
-                    {NAV.map(n => {
-                      const active = n.key === currentView;
-                      return (
-                        <button
-                          key={n.key}
-                          role="menuitem"
-                          aria-current={active ? 'page' : undefined}
-                          onClick={() => goNav(n.key)}
-                          className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] font-bold text-left hover:bg-natural-50 ${
-                            active ? 'text-natural-900' : 'text-natural-500'
-                          }`}
-                        >
-                          <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
-                          {n.label}
-                          {n.count !== undefined && <span className="text-[11px] font-normal text-natural-400 tabular-nums">{n.count}</span>}
-                          {active && <Check className="w-3.5 h-3.5 ml-auto shrink-0 text-sage-600" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </>
-              )}
+              <AnimatePresence>
+                {navOpen && (
+                  <>
+                    <div className="fixed inset-0 z-40" onClick={() => setNavOpen(false)} />
+                    <motion.div {...anim.menu} role="menu" className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50">
+                      {NAV.map(n => {
+                        const active = n.key === currentView;
+                        return (
+                          <button
+                            key={n.key}
+                            role="menuitem"
+                            aria-current={active ? 'page' : undefined}
+                            onClick={() => goNav(n.key)}
+                            className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] font-bold text-left hover:bg-natural-50 ${
+                              active ? 'text-natural-900' : 'text-natural-500'
+                            }`}
+                          >
+                            <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
+                            {n.label}
+                            {n.count !== undefined && <span className="text-[11px] font-normal text-natural-400 tabular-nums">{n.count}</span>}
+                            {active && <Check className="w-3.5 h-3.5 ml-auto shrink-0 text-sage-600" />}
+                          </button>
+                        );
+                      })}
+                    </motion.div>
+                  </>
+                )}
+              </AnimatePresence>
             </div>
             </div>
             )}
             {selectedPatientId && (
               <>
                 {/* 病患內頁：名稱讓位給返回（寫的是會回到哪裡），右邊的區塊換成切換病患 */}
-                <div className="flex items-center shrink-0 animate-bar-in motion-reduce:animate-none">
+                <div className="flex items-center shrink-0 turn">
                   <button
                     onClick={() => setSelectedPatientId(null)}
                     title="返回"
@@ -1183,22 +1186,26 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {showAddForm && (
-          <PatientForm 
-            onSubmit={handleAddPatient} 
-            onCancel={() => setShowAddForm(false)} 
-          />
-        )}
+        <AnimatePresence>
+          {showAddForm && (
+            <PatientForm 
+              onSubmit={handleAddPatient} 
+              onCancel={() => setShowAddForm(false)} 
+            />
+          )}
+        </AnimatePresence>
 
-        {showImportModal && (
-          <ImportModal
-            onImport={handleBatchImport}
-            onCancel={() => { setShowImportModal(false); setAutoLoadImport(false); }}
-            onManualAdd={() => { setShowImportModal(false); setAutoLoadImport(false); setShowAddForm(true); }}
-            autoLoadHis={autoLoadImport}
-            existingChartNumbers={new Set(patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => p.chartNumber))}
-          />
-        )}
+        <AnimatePresence>
+          {showImportModal && (
+            <ImportModal
+              onImport={handleBatchImport}
+              onCancel={() => { setShowImportModal(false); setAutoLoadImport(false); }}
+              onManualAdd={() => { setShowImportModal(false); setAutoLoadImport(false); setShowAddForm(true); }}
+              autoLoadHis={autoLoadImport}
+              existingChartNumbers={new Set(patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => p.chartNumber))}
+            />
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {importResult && (
@@ -1217,10 +1224,7 @@ export default function App() {
           )}
 
           {undoStatus && (
-            <motion.div
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
+            <motion.div {...anim.menu}
               className="mx-3 sm:mx-8 mt-4 flex items-center justify-between bg-clay-50 border border-clay-200 rounded-xl px-5 py-3 text-sm"
             >
               <span className="text-clay-800 font-medium">已將 {undoStatus.name} 標記為出院</span>
@@ -1243,126 +1247,123 @@ export default function App() {
 
         </AnimatePresence>
 
-        {statusPick && (
-          <div className="fixed inset-0 scrim z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStatusPick(null)}>
-            <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
-              onClick={(e) => e.stopPropagation()}
-              className="glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
-            >
-              <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
-                <span className="w-9 h-1 rounded-full bg-natural-200" />
-              </div>
-              <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <Activity className="w-4 h-4 text-sage-600 shrink-0" />
-                  <h3 className="text-sm font-bold text-natural-900">變更狀態</h3>
+        <AnimatePresence>
+          {statusPick && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStatusPick(null)}>
+              <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+              <motion.div {...anim.modal}
+                onClick={(e) => e.stopPropagation()}
+                className="relative glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
+              >
+                <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+                  <span className="w-9 h-1 rounded-full bg-natural-200" />
                 </div>
-                <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{statusPick.patient.name}</span>
-              </div>
-              <div className="p-2.5 space-y-1">
-                {STATUS_VALUES.map(s => (
-                  <button
-                    key={s}
-                    onClick={() => setStatusPick({ ...statusPick, sel: s })}
-                    className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                      s === statusPick.sel ? 'text-natural-900' : 'text-natural-600 hover:bg-natural-50'
-                    }`}
-                  >
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_TONE[s].dot}`} />
-                    {STATUS_TONE[s].label}
-                    {s === statusPick.sel && <Check className="w-4 h-4 ml-auto text-sage-600" />}
-                  </button>
-                ))}
-              </div>
-              <div className="px-4 py-3 border-t border-natural-100 flex items-center justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                <button
-                  onClick={() => setStatusPick(null)}
-                  className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
-                >
-                  取消
-                </button>
-                <button
-                  onClick={() => handleStatusChange(statusPick.patient, statusPick.sel)}
-                  className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors"
-                >
-                  確定
-                </button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-
-        {dischargePlan && (
-          <div className="fixed inset-0 scrim z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setDischargePlan(null)}>
-            <motion.div
-              initial={{ opacity: 0, y: 20, scale: 0.98 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              transition={{ duration: 0.16, ease: 'easeOut' }}
-              onClick={(e) => e.stopPropagation()}
-              className="glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
-            >
-              <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
-                <span className="w-9 h-1 rounded-full bg-natural-200" />
-              </div>
-              <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 min-w-0">
-                  <DoorOpen className="w-4 h-4 text-clinical-600 shrink-0" />
-                  <h3 className="text-sm font-bold text-natural-900">預計出院日</h3>
+                <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <Activity className="w-4 h-4 text-sage-600 shrink-0" />
+                    <h3 className="text-sm font-bold text-natural-900">變更狀態</h3>
+                  </div>
+                  <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{statusPick.patient.name}</span>
                 </div>
-                <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{dischargePlan.name}</span>
-              </div>
-              <div className="p-4">
-                <input
-                  type="date"
-                  autoFocus
-                  value={dischargePlan.date}
-                  onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
-                />
-              </div>
-              <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                <button
-                  onClick={() => handleDischargeDate('')}
-                  title="清除預計出院日"
-                  aria-label="清除"
-                  className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
-                >
-                  <Trash2 className="w-4 h-4" />
-                </button>
-                <div className="flex items-center gap-2">
+                <div className="p-2.5 space-y-1">
+                  {STATUS_VALUES.map(s => (
+                    <button
+                      key={s}
+                      onClick={() => setStatusPick({ ...statusPick, sel: s })}
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                        s === statusPick.sel ? 'text-natural-900' : 'text-natural-600 hover:bg-natural-50'
+                      }`}
+                    >
+                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_TONE[s].dot}`} />
+                      {STATUS_TONE[s].label}
+                      {s === statusPick.sel && <Check className="w-4 h-4 ml-auto text-sage-600" />}
+                    </button>
+                  ))}
+                </div>
+                <div className="px-4 py-3 border-t border-natural-100 flex items-center justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <button
-                    onClick={() => setDischargePlan(null)}
+                    onClick={() => setStatusPick(null)}
                     className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
                   >
                     取消
                   </button>
                   <button
-                    onClick={() => handleDischargeDate(dischargePlan.date)}
-                    disabled={!dischargePlan.date}
-                    className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    onClick={() => handleStatusChange(statusPick.patient, statusPick.sel)}
+                    className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors"
                   >
-                    儲存
+                    確定
                   </button>
                 </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
+
+        <AnimatePresence>
+          {dischargePlan && (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setDischargePlan(null)}>
+              <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+              <motion.div {...anim.modal}
+                onClick={(e) => e.stopPropagation()}
+                className="relative glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
+              >
+                <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+                  <span className="w-9 h-1 rounded-full bg-natural-200" />
+                </div>
+                <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <DoorOpen className="w-4 h-4 text-clinical-600 shrink-0" />
+                    <h3 className="text-sm font-bold text-natural-900">預計出院日</h3>
+                  </div>
+                  <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{dischargePlan.name}</span>
+                </div>
+                <div className="p-4">
+                  <input
+                    type="date"
+                    autoFocus
+                    value={dischargePlan.date}
+                    onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+                  />
+                </div>
+                <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                  <button
+                    onClick={() => handleDischargeDate('')}
+                    title="清除預計出院日"
+                    aria-label="清除"
+                    className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={() => setDischargePlan(null)}
+                      className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
+                    >
+                      取消
+                    </button>
+                    <button
+                      onClick={() => handleDischargeDate(dischargePlan.date)}
+                      disabled={!dischargePlan.date}
+                      className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      儲存
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>
 
         {/* 上方沒有編輯列或復原列時，清單往上墊到 top bar 後面，才會從玻璃底下捲過 */}
         <div className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain ${
           isEditMode || undoStatus ? 'p-0 sm:p-6 lg:p-8' : '-mt-16 pt-16 sm:px-6 sm:pt-22 sm:pb-6 lg:px-8 lg:pt-24 lg:pb-8'
         }`}>
-          <AnimatePresence mode="wait">
+          <AnimatePresence mode="wait" initial={false}>
             {!selectedPatientId && showSchedule ? (
-              <motion.div
+              <motion.div {...anim.next}
                 key="schedule"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
                 className="min-h-full flex flex-col"
               >
                 <TodaySchedule
@@ -1374,11 +1375,8 @@ export default function App() {
                 />
               </motion.div>
             ) : !selectedPatientId ? (
-              <motion.div
+              <motion.div {...anim.back}
                 key="list"
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
                 className="max-w-4xl mx-auto min-h-full sm:min-h-0 flex flex-col"
               >
                 {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開（出院清單固定依出院月份由新到舊） */}
@@ -1560,7 +1558,7 @@ export default function App() {
                                   {hasTodo(patient) && (
                                     <span
                                       title="有未完成的待辦"
-                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[var(--surface)]"
+                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-honey ring-2 ring-[var(--surface)]"
                                     />
                                   )}
                                 </button>
@@ -1626,11 +1624,8 @@ export default function App() {
                 )}
               </motion.div>
             ) : selectedPatient ? (
-              <motion.div
+              <motion.div {...anim.next}
                 key="details"
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
                 className="max-w-6xl mx-auto min-h-full sm:min-h-0 flex flex-col"
               >
                 <PatientDetails
@@ -1650,24 +1645,22 @@ export default function App() {
           </AnimatePresence>
         </div>
 
-        {showGuide && (
-          <Suspense fallback={<div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-natural-50"><Loader2 className="w-6 h-6 text-sage-500 animate-spin" /></div>}>
-            <GuidelineView uid={isDevUser ? null : user.uid} onClose={() => setShowGuide(false)} />
-          </Suspense>
-        )}
+        <AnimatePresence>
+          {showGuide && (
+            <Suspense fallback={<div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-natural-50"><Loader2 className="w-6 h-6 text-sage-500 animate-spin" /></div>}>
+              <GuidelineView uid={isDevUser ? null : user.uid} onClose={() => setShowGuide(false)} />
+            </Suspense>
+          )}
+        </AnimatePresence>
 
         {/* 設定：全頁毛玻璃＋卡片，與 Pheluna（DS）、Rixvia（HMSS）的設定頁同一套 */}
         <AnimatePresence>
           {showSidebar && (
-            <motion.div
+            <motion.div {...anim.page}
               key="menu-panel"
               role="dialog"
               aria-modal="true"
               aria-labelledby="menu-title"
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 24 }}
-              transition={{ type: 'spring', damping: 32, stiffness: 300 }}
               className="fixed inset-0 z-50 flex flex-col page-glass menu-backdrop pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             >
               <div className="shrink-0 border-b menu-line">
@@ -1746,38 +1739,46 @@ export default function App() {
           )}
         </AnimatePresence>
 
-        {showIconGuide && iconGuidePlatform && (
-          <HomeIconGuide
-            platform={iconGuidePlatform}
-            iconStyle={iconStyle}
-            iconSrc={appIconSrc}
-            onClose={() => setShowIconGuide(false)}
-            onLater={() => { localStorage.setItem('ent_list_icon_guide_off', '1'); setShowIconGuide(false); }}
-          />
-        )}
+        <AnimatePresence>
+          {showIconGuide && iconGuidePlatform && (
+            <HomeIconGuide
+              platform={iconGuidePlatform}
+              iconStyle={iconStyle}
+              iconSrc={appIconSrc}
+              onClose={() => setShowIconGuide(false)}
+              onLater={() => { localStorage.setItem('ent_list_icon_guide_off', '1'); setShowIconGuide(false); }}
+            />
+          )}
+        </AnimatePresence>
 
-        {showFeedback && <Feedback email={isDevUser ? undefined : user.email || undefined} onClose={() => setShowFeedback(false)} />}
+        <AnimatePresence>
+          {showFeedback && <Feedback email={isDevUser ? undefined : user.email || undefined} onClose={() => setShowFeedback(false)} />}
+        </AnimatePresence>
 
-        {showChangelog && (
-          <ChangelogModal
-            onClose={() => setShowChangelog(false)}
-            onStartTour={() => {
-              setShowChangelog(false);
-              setSelectedPatientId(null);
-              setShowSchedule(false);
-              setShowGuide(false);
-              setTimeout(() => setShowTour(true), 120);
-            }}
-          />
-        )}
+        <AnimatePresence>
+          {showChangelog && (
+            <ChangelogModal
+              onClose={() => setShowChangelog(false)}
+              onStartTour={() => {
+                setShowChangelog(false);
+                setSelectedPatientId(null);
+                setShowSchedule(false);
+                setShowGuide(false);
+                setTimeout(() => setShowTour(true), 120);
+              }}
+            />
+          )}
+        </AnimatePresence>
 
-        {showTour && (
-          <Tour
-            steps={VITAS_TOUR_STEPS}
-            darkMode={darkMode}
-            onClose={() => setShowTour(false)}
-          />
-        )}
+        <AnimatePresence>
+          {showTour && (
+            <Tour
+              steps={VITAS_TOUR_STEPS}
+              darkMode={darkMode}
+              onClose={() => setShowTour(false)}
+            />
+          )}
+        </AnimatePresence>
 
         <InstallPrompt
           appName="Vitas"
@@ -1786,21 +1787,20 @@ export default function App() {
           onInstall={handleInstallApp}
         />
 
-        <InstallGuideModal
-          open={showInstallGuide}
-          appName="Vitas"
-          onClose={() => setShowInstallGuide(false)}
-        />
+        <AnimatePresence>
+          {showInstallGuide && (
+            <InstallGuideModal
+              appName="Vitas"
+              onClose={() => setShowInstallGuide(false)}
+            />
+          )}
+        </AnimatePresence>
 
         <AnimatePresence>
           {showPatientSwitcher && (
             <>
-              <div className="fixed inset-0 scrim z-40" onClick={() => setShowPatientSwitcher(false)} />
-              <motion.div
-                initial={{ x: -288 }}
-                animate={{ x: 0 }}
-                exit={{ x: -288 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 36 }}
+              <motion.div {...anim.scrim} className="fixed inset-0 scrim z-40" onClick={() => setShowPatientSwitcher(false)} />
+              <motion.div {...anim.drawer('left')}
                 className="fixed top-0 left-0 bottom-0 w-72 glass-modal [--surface:var(--color-natural-100)] border-y-0 border-l-0 z-50 flex flex-col"
               >
                 <div className="h-14 sm:h-15 px-4 border-b border-natural-200/70 flex items-center justify-between shrink-0">

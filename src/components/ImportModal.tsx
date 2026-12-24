@@ -3,6 +3,7 @@ import FolderShape from './FolderShape';
 import { Patient, Gender } from '../types';
 import { X, Clipboard, ImageIcon, Loader2, Check, Plus, RefreshCw, Settings2, Building2 } from 'lucide-react';
 import { motion } from 'motion/react';
+import * as anim from '../motion';
 import { analyzePatientListImage, ExtractedPatientRow } from '../services/geminiService';
 import {
   HisDivision,
@@ -226,12 +227,10 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
     }`;
 
   return (
-    <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4">
-      <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.16, ease: 'easeOut' }}
-        className="glass-modal w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+      <motion.div {...anim.modal}
+        className="relative glass-modal w-full max-w-2xl max-h-[88vh] sm:max-h-[90vh] flex flex-col rounded-2xl overflow-hidden"
       >
         <div className="shrink-0 px-4 py-3.5 sm:px-5 flex justify-between items-center">
           <div className="flex items-center gap-2 min-w-0">

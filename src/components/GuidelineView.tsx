@@ -3,6 +3,8 @@ import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudOff, Fil
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { GuidePage, N_CHOICES, pickPages, search, sectionOf, T_CHOICES, toc } from '../guideline';
 import { Guide, importGuide, loadGuide, removeGuide, syncGuide } from '../services/guidelineStore';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 const pageName = (p: GuidePage) => (p.code ? `${p.code}${p.part ? ` (${p.part})` : ''}` : `第 ${p.page} 頁`);
 /** 列表上代碼旁的說明：分期優先，再來是用途；都沒有就留白 */
@@ -103,7 +105,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
   const open = (n: number) => setTrail([n]);
 
   return (
-    <div role="dialog" aria-modal="true" aria-labelledby="guide-title" className="fixed inset-0 z-50 flex flex-col bg-natural-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <motion.div {...anim.page} role="dialog" aria-modal="true" aria-labelledby="guide-title" className="fixed inset-0 z-50 flex flex-col bg-natural-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="shrink-0 border-b border-natural-200/70">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-2">
           <button onClick={onClose} aria-label="返回" className="p-2 -ml-2 rounded-full text-natural-500 hover:bg-natural-100"><ArrowLeft className="w-[18px] h-[18px]" /></button>
@@ -235,7 +237,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
           onClose={() => setTrail([])}
         />
       )}
-    </div>
+    </motion.div>
   );
 }
 
@@ -347,7 +349,7 @@ function PageViewer({ doc, info, back, onBack, onTurn, onFollow, onClose }: {
 
   const btn = 'p-2.5 rounded-full text-natural-600 hover:bg-natural-100 disabled:opacity-30';
   return (
-    <div role="dialog" aria-modal="true" aria-label={`${pageName(info)} 流程圖`} className="fixed inset-0 z-[60] flex flex-col bg-natural-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <motion.div {...anim.page} role="dialog" aria-modal="true" aria-label={`${pageName(info)} 流程圖`} className="fixed inset-0 z-[60] flex flex-col bg-natural-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="shrink-0 border-b border-natural-200/70 px-2 py-2 flex items-center gap-1">
         <button onClick={onClose} aria-label="回目錄" className={btn}><X className="w-[18px] h-[18px]" /></button>
         <div className="min-w-0 flex-1 px-1">
@@ -385,6 +387,6 @@ function PageViewer({ doc, info, back, onBack, onTurn, onFollow, onClose }: {
         </div>
         <button onClick={() => onTurn(n + 1)} disabled={n >= doc.numPages} aria-label="下一頁" className={btn}><ChevronRight className="w-5 h-5" /></button>
       </div>
-    </div>
+    </motion.div>
   );
 }

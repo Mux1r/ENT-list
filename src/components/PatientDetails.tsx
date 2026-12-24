@@ -46,6 +46,7 @@ import {
   normalizeLabCategory,
 } from '../services/hisService';
 import { motion, AnimatePresence, Reorder, useDragControls } from 'motion/react';
+import * as anim from '../motion';
 import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from '../types';
 import Markdown from './Markdown';
 import { allTodos, dayOf, isBlankCheck, normalizeNotes } from '../todos';
@@ -76,7 +77,7 @@ const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Pat
     key: 'briefing', label: '交班', icon: <FileText className="w-4 h-4" />,
     // 提醒一律蜂蜜黃，紅色只留給檢驗異常
     badge: p => (p.briefing ? '' : '!'),
-    tone: 'bg-amber-400 text-amber-950',
+    tone: 'bg-honey text-honey-ink',
   },
   { key: 'med', label: '用藥（使用中）', icon: <Pill className="w-4 h-4" /> },
   {
@@ -87,7 +88,7 @@ const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Pat
   {
     key: 'exam', label: '檢查（待結果）', icon: <Scan className="w-4 h-4" />,
     badge: p => (p.examinations || []).filter(e => e.status === 'pending').length,
-    tone: 'bg-amber-400 text-amber-950',
+    tone: 'bg-honey text-honey-ink',
   },
   {
     key: 'rounds', label: 'Daily Round', icon: <ClipboardList className="w-4 h-4" />,
@@ -95,7 +96,7 @@ const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Pat
     // 排在未來的（先寫下明天要做的事）不算進來，否則紅字會從今天就一直亮著。
     badge: p => allTodos(p.dailyChecks || [])
       .filter(t => !t.note.completed && t.day <= format(new Date(), 'yyyy-MM-dd') && t.note.text.trim()).length,
-    tone: 'bg-amber-400 text-amber-950',
+    tone: 'bg-honey text-honey-ink',
   },
 ];
 
@@ -183,6 +184,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
   // 分頁共用的「哪一天」；檢驗/檢查是累積資料，不受它影響
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const [selectedDay, setSelectedDay] = useState(todayStr);
+  // 換分頁整塊滑入；前後一天只動內容，日期列不動，才能連按
+  const contentRef = useRef<HTMLDivElement>(null);
+  anim.useTurn(contentRef, TABS.findIndex(t => t.key === activeTab));
+  anim.useTurn(contentRef, selectedDay, ':scope > * > :last-child');
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [showWeek, setShowWeek] = useState(false);
   const [jsonText, setJsonText] = useState('');
@@ -1047,11 +1052,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             {showProblems && allProblems.length > 1 && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setShowProblems(false)} />
-                <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                <motion.div {...anim.menu}
                   className="absolute right-0 top-full mt-2 z-40 w-full max-w-[340px] glass rounded-xl overflow-hidden"
                 >
                   <p className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
@@ -1088,11 +1089,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             {showStays && otherStays.length > 0 && (
               <>
                 <div className="fixed inset-0 z-30" onClick={() => setShowStays(false)} />
-                <motion.div
-                  initial={{ opacity: 0, y: -4, scale: 0.98 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -4, scale: 0.98 }}
-                  transition={{ duration: 0.15, ease: 'easeOut' }}
+                <motion.div {...anim.menu}
                   className="absolute right-0 top-full mt-2 z-40 w-full max-w-[320px] glass rounded-xl overflow-hidden"
                 >
                   <p className="px-3.5 py-2 text-[10px] font-bold uppercase tracking-widest text-natural-400 border-b border-natural-100">
@@ -1280,7 +1277,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           );
         })}
       </div>
-      <div className="flex-1 flex flex-col">
+      <div ref={contentRef} className="flex-1 flex flex-col">
         {/* ── 交班報告 ── */}
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>
@@ -2006,588 +2003,582 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
       </div>
 
       {/* JSON Import Modal */}
-      {jsonOpen && (
-        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4">
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="glass-modal w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl overflow-hidden"
-          >
-            <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-natural-100">
-              <div className="flex items-center gap-2 min-w-0">
-                <ClipboardPaste className="w-4 h-4 text-sage-500 shrink-0" />
-                <h3 className="font-serif font-bold text-natural-900 truncate">
-                  {conflicts.length > 0 ? `資料衝突（${conflicts.length}）` : '貼上交班 / JSON'}
-                </h3>
+      <AnimatePresence>
+        {jsonOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4">
+            <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+            <motion.div {...anim.modal}
+              className="relative glass-modal w-full max-w-xl max-h-[88vh] flex flex-col rounded-2xl overflow-hidden"
+            >
+              <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-natural-100">
+                <div className="flex items-center gap-2 min-w-0">
+                  <ClipboardPaste className="w-4 h-4 text-sage-500 shrink-0" />
+                  <h3 className="font-serif font-bold text-natural-900 truncate">
+                    {conflicts.length > 0 ? `資料衝突（${conflicts.length}）` : '貼上交班 / JSON'}
+                  </h3>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  {conflicts.length === 0 && (
+                    <>
+                      <button
+                        onClick={handleGenerateGmrBriefing}
+                        disabled={gmrGenerating}
+                        title="自動抓取院內診斷/用藥/檢驗/檢查並呼叫院內 GMR AI 產生交班（若下方有貼補充文字會一併送出）"
+                        className="flex items-center gap-1.5 btn-main disabled:opacity-60 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                      >
+                        {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
+                        {gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生'}
+                      </button>
+                      <button
+                        onClick={() => {
+                          navigator.clipboard.writeText(BRIEFING_PROMPT);
+                          setPromptCopied(true);
+                          setTimeout(() => setPromptCopied(false), 2000);
+                        }}
+                        className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                      >
+                        {promptCopied ? <CheckIcon className="w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        {promptCopied ? '已複製' : '複製 Prompt'}
+                      </button>
+                    </>
+                  )}
+                  <button onClick={closeJsonModal} aria-label="關閉" className="p-1 text-natural-400 hover:text-natural-700 transition-colors">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {conflicts.length === 0 && (
+  
+              <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
+                {/* ── Conflict diff view ── */}
+                {conflicts.length > 0 ? (
                   <>
-                    <button
-                      onClick={handleGenerateGmrBriefing}
-                      disabled={gmrGenerating}
-                      title="自動抓取院內診斷/用藥/檢驗/檢查並呼叫院內 GMR AI 產生交班（若下方有貼補充文字會一併送出）"
-                      className="flex items-center gap-1.5 btn-main disabled:opacity-60 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
-                    >
-                      {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                      {gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生'}
-                    </button>
-                    <button
-                      onClick={() => {
-                        navigator.clipboard.writeText(BRIEFING_PROMPT);
-                        setPromptCopied(true);
-                        setTimeout(() => setPromptCopied(false), 2000);
-                      }}
-                      className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
-                    >
-                      {promptCopied ? <CheckIcon className="w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
-                      {promptCopied ? '已複製' : '複製 Prompt'}
-                    </button>
+                    <div className="divide-y divide-natural-100 border border-natural-200 rounded-xl overflow-hidden">
+                      {conflicts.map((c, i) => (
+                        <div key={c.field} className="p-3.5 sm:p-4 space-y-2">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[11px] font-bold text-natural-500">{c.label}</span>
+                            <div className="flex rounded-lg overflow-hidden border border-natural-200 text-[10px] font-bold shrink-0">
+                              <button
+                                onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'old' } : x))}
+                                className={`px-2.5 py-1 transition-all ${c.selected === 'old' ? 'bg-natural-200 text-natural-800' : 'text-natural-400 hover:bg-natural-50'}`}
+                              >
+                                保留現有
+                              </button>
+                              <button
+                                onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'new' } : x))}
+                                className={`px-2.5 py-1 transition-all ${c.selected === 'new' ? 'bg-sage-100 text-sage-800' : 'text-natural-400 hover:bg-natural-50'}`}
+                              >
+                                新資料
+                              </button>
+                            </div>
+                          </div>
+                          <div className="grid grid-cols-2 gap-2">
+                            <div className={`p-2 rounded-lg text-[11px] font-mono leading-relaxed border break-words ${c.selected === 'old' ? 'border-natural-400 bg-natural-50' : 'border-natural-100 bg-natural-50 opacity-50'}`}>
+                              <span className="text-[9px] font-bold text-natural-400 block mb-1">現有</span>
+                              {c.oldValue.length > 120 ? c.oldValue.slice(0, 120) + '…' : c.oldValue}
+                            </div>
+                            <div className={`p-2 rounded-lg text-[11px] font-mono leading-relaxed border break-words ${c.selected === 'new' ? 'border-sage-400 bg-sage-50' : 'border-natural-100 bg-natural-50 opacity-50'}`}>
+                              <span className="text-[9px] font-bold text-sage-500 block mb-1">新資料</span>
+                              {c.newValue.length > 120 ? c.newValue.slice(0, 120) + '…' : c.newValue}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+  
+                      {checksInfo && (
+                        <div className="px-4 py-2.5 bg-natural-50 flex items-center justify-between text-xs text-natural-500">
+                          <span className="font-bold text-natural-400">查房紀錄</span>
+                          <span>新增 <strong>{checksInfo.added}</strong> 筆・更新 <strong>{checksInfo.updated}</strong> 筆</span>
+                        </div>
+                      )}
+                    </div>
+  
+                    <div className="flex justify-between items-center pt-1">
+                      <button
+                        onClick={() => setConflicts([])}
+                        className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600 transition-colors"
+                      >
+                        ← 返回
+                      </button>
+                      <button
+                        onClick={handleApplyResolution}
+                        className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                      >
+                        <CheckIcon className="w-3.5 h-3.5" />
+                        確認更新
+                      </button>
+                    </div>
+                  </>
+                ) : (
+                  /* ── Normal paste view ── */
+                  <>
+                    <textarea
+                      rows={10}
+                      value={jsonText}
+                      onChange={(e) => { setJsonText(e.target.value); setJsonError(''); }}
+                      placeholder="貼上交班報告或 JSON…"
+                      className="w-full px-3.5 py-3 border rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none"
+                    />
+                    {jsonError && (
+                      <p className="text-xs text-terracotta-600 bg-terracotta-50 border border-terracotta-100 rounded-lg px-3 py-2">{jsonError}</p>
+                    )}
+                    <div className="flex justify-between items-center pt-1">
+                      <button
+                        onClick={closeJsonModal}
+                        className="px-4 py-2 text-xs font-bold text-natural-500 hover:text-natural-700 transition-colors"
+                      >
+                        取消
+                      </button>
+                      <button
+                        onClick={handleJsonImport}
+                        disabled={!jsonText.trim()}
+                        className="flex items-center gap-1.5 btn-main disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                      >
+                        <ClipboardPaste className="w-3.5 h-3.5" />
+                        更新
+                      </button>
+                    </div>
                   </>
                 )}
-                <button onClick={closeJsonModal} aria-label="關閉" className="p-1 text-natural-400 hover:text-natural-700 transition-colors">
-                  <X className="w-5 h-5" />
-                </button>
               </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
-              {/* ── Conflict diff view ── */}
-              {conflicts.length > 0 ? (
-                <>
-                  <div className="divide-y divide-natural-100 border border-natural-200 rounded-xl overflow-hidden">
-                    {conflicts.map((c, i) => (
-                      <div key={c.field} className="p-3.5 sm:p-4 space-y-2">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-natural-500">{c.label}</span>
-                          <div className="flex rounded-lg overflow-hidden border border-natural-200 text-[10px] font-bold shrink-0">
-                            <button
-                              onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'old' } : x))}
-                              className={`px-2.5 py-1 transition-all ${c.selected === 'old' ? 'bg-natural-200 text-natural-800' : 'text-natural-400 hover:bg-natural-50'}`}
-                            >
-                              保留現有
-                            </button>
-                            <button
-                              onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'new' } : x))}
-                              className={`px-2.5 py-1 transition-all ${c.selected === 'new' ? 'bg-sage-100 text-sage-800' : 'text-natural-400 hover:bg-natural-50'}`}
-                            >
-                              新資料
-                            </button>
-                          </div>
-                        </div>
-                        <div className="grid grid-cols-2 gap-2">
-                          <div className={`p-2 rounded-lg text-[11px] font-mono leading-relaxed border break-words ${c.selected === 'old' ? 'border-natural-400 bg-natural-50' : 'border-natural-100 bg-natural-50 opacity-50'}`}>
-                            <span className="text-[9px] font-bold text-natural-400 block mb-1">現有</span>
-                            {c.oldValue.length > 120 ? c.oldValue.slice(0, 120) + '…' : c.oldValue}
-                          </div>
-                          <div className={`p-2 rounded-lg text-[11px] font-mono leading-relaxed border break-words ${c.selected === 'new' ? 'border-sage-400 bg-sage-50' : 'border-natural-100 bg-natural-50 opacity-50'}`}>
-                            <span className="text-[9px] font-bold text-sage-500 block mb-1">新資料</span>
-                            {c.newValue.length > 120 ? c.newValue.slice(0, 120) + '…' : c.newValue}
-                          </div>
-                        </div>
-                      </div>
-                    ))}
-
-                    {checksInfo && (
-                      <div className="px-4 py-2.5 bg-natural-50 flex items-center justify-between text-xs text-natural-500">
-                        <span className="font-bold text-natural-400">查房紀錄</span>
-                        <span>新增 <strong>{checksInfo.added}</strong> 筆・更新 <strong>{checksInfo.updated}</strong> 筆</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex justify-between items-center pt-1">
-                    <button
-                      onClick={() => setConflicts([])}
-                      className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600 transition-colors"
-                    >
-                      ← 返回
-                    </button>
-                    <button
-                      onClick={handleApplyResolution}
-                      className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
-                    >
-                      <CheckIcon className="w-3.5 h-3.5" />
-                      確認更新
-                    </button>
-                  </div>
-                </>
-              ) : (
-                /* ── Normal paste view ── */
-                <>
-                  <textarea
-                    rows={10}
-                    value={jsonText}
-                    onChange={(e) => { setJsonText(e.target.value); setJsonError(''); }}
-                    placeholder="貼上交班報告或 JSON…"
-                    className="w-full px-3.5 py-3 border rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none"
-                  />
-                  {jsonError && (
-                    <p className="text-xs text-terracotta-600 bg-terracotta-50 border border-terracotta-100 rounded-lg px-3 py-2">{jsonError}</p>
-                  )}
-                  <div className="flex justify-between items-center pt-1">
-                    <button
-                      onClick={closeJsonModal}
-                      className="px-4 py-2 text-xs font-bold text-natural-500 hover:text-natural-700 transition-colors"
-                    >
-                      取消
-                    </button>
-                    <button
-                      onClick={handleJsonImport}
-                      disabled={!jsonText.trim()}
-                      className="flex items-center gap-1.5 btn-main disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
-                    >
-                      <ClipboardPaste className="w-3.5 h-3.5" />
-                      更新
-                    </button>
-                  </div>
-                </>
-              )}
-            </div>
-          </motion.div>
-        </div>
-      )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ── Stop Medication Confirm ── */}
-      {stoppingMedId && (
-        <div className="fixed inset-0 scrim z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStoppingMedId(null)}>
-          <motion.div
-            initial={{ opacity: 0, y: 20, scale: 0.98 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 0.16, ease: 'easeOut' }}
-            onClick={(e) => e.stopPropagation()}
-            className="glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
-          >
-            <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
-              <span className="w-9 h-1 rounded-full bg-natural-200" />
-            </div>
-            <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Ban className="w-4 h-4 text-terracotta-500 shrink-0" />
-                <h3 className="text-sm font-bold text-natural-900">停用藥物</h3>
+      <AnimatePresence>
+        {stoppingMedId && (
+          <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStoppingMedId(null)}>
+            <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+            <motion.div {...anim.modal}
+              onClick={(e) => e.stopPropagation()}
+              className="relative glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
+            >
+              <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
+                <span className="w-9 h-1 rounded-full bg-natural-200" />
               </div>
-              <span className="text-xs font-bold text-natural-400 truncate max-w-[170px]">
-                {(patient.medications || []).find(m => m.id === stoppingMedId)?.name}
-              </span>
-            </div>
-            <div className="p-4">
-              <label className="block text-[11px] font-bold text-natural-400 mb-1.5">停藥原因</label>
-              <input
-                autoFocus
-                value={stopReason}
-                onChange={e => setStopReason(e.target.value)}
-                placeholder="選填…"
-                className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
-              />
-            </div>
-            <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-              <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-              <button onClick={stopMed} className="px-5 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-xs font-bold transition-colors">停用</button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+              <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <Ban className="w-4 h-4 text-terracotta-500 shrink-0" />
+                  <h3 className="text-sm font-bold text-natural-900">停用藥物</h3>
+                </div>
+                <span className="text-xs font-bold text-natural-400 truncate max-w-[170px]">
+                  {(patient.medications || []).find(m => m.id === stoppingMedId)?.name}
+                </span>
+              </div>
+              <div className="p-4">
+                <label className="block text-[11px] font-bold text-natural-400 mb-1.5">停藥原因</label>
+                <input
+                  autoFocus
+                  value={stopReason}
+                  onChange={e => setStopReason(e.target.value)}
+                  placeholder="選填…"
+                  className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
+                />
+              </div>
+              <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+                <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+                <button onClick={stopMed} className="px-5 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-xs font-bold transition-colors">停用</button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ── Medication Add/Edit Modal ── */}
-      {showMedModal && (
-        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowMedModal(false)}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            onClick={(e) => e.stopPropagation()}
-            className="glass-modal rounded-2xl w-full max-w-md overflow-hidden"
-          >
-            <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <Pill className="w-4 h-4 text-sage-600 shrink-0" />
-                <h3 className="text-sm font-bold text-natural-900">{editingMedId ? '編輯用藥' : '新增用藥'}</h3>
-              </div>
-              <button onClick={() => setShowMedModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold text-natural-400 mb-1">藥物名稱 *</label>
-                <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-              </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">劑量</label>
-                  <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+      <AnimatePresence>
+        {showMedModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowMedModal(false)}>
+            <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+            <motion.div {...anim.modal}
+              onClick={(e) => e.stopPropagation()}
+              className="relative glass-modal rounded-2xl w-full max-w-md overflow-hidden"
+            >
+              <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <Pill className="w-4 h-4 text-sage-600 shrink-0" />
+                  <h3 className="text-sm font-bold text-natural-900">{editingMedId ? '編輯用藥' : '新增用藥'}</h3>
                 </div>
+                <button onClick={() => setShowMedModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 space-y-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">頻率</label>
-                  <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <label className="block text-[11px] font-bold text-natural-400 mb-1">藥物名稱 *</label>
+                  <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">劑量</label>
+                    <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">頻率</label>
+                    <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">途徑</label>
+                    <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">開始日期</label>
+                    <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">途徑</label>
-                  <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">開始日期</label>
-                  <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-                </div>
+              <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
+                <button onClick={() => setShowMedModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+                <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
               </div>
-            </div>
-            <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
-              <button onClick={() => setShowMedModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-              <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ── Lab Add/Edit Modal ── */}
-      {showLabModal && (
-        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowLabModal(false)}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            onClick={(e) => e.stopPropagation()}
-            className="glass-modal rounded-2xl w-full max-w-md overflow-hidden"
-          >
-            <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <FlaskConical className="w-4 h-4 text-sage-600 shrink-0" />
-                <h3 className="text-sm font-bold text-natural-900">{editingLabId ? '編輯檢驗' : '新增檢驗'}</h3>
+      <AnimatePresence>
+        {showLabModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowLabModal(false)}>
+            <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+            <motion.div {...anim.modal}
+              onClick={(e) => e.stopPropagation()}
+              className="relative glass-modal rounded-2xl w-full max-w-md overflow-hidden"
+            >
+              <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <FlaskConical className="w-4 h-4 text-sage-600 shrink-0" />
+                  <h3 className="text-sm font-bold text-natural-900">{editingLabId ? '編輯檢驗' : '新增檢驗'}</h3>
+                </div>
+                <button onClick={() => setShowLabModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
               </div>
-              <button onClick={() => setShowLabModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-3">
-              <div>
-                <label className="block text-[11px] font-bold text-natural-400 mb-1">項目名稱 *</label>
-                <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+              <div className="p-4 space-y-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-natural-400 mb-1">項目名稱 *</label>
+                  <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
+                    <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                      {LAB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">採檢日期</label>
+                    <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">數值</label>
+                    <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">單位</label>
+                    <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">參考範圍</label>
+                    <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">回報日期</label>
+                    <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
+                    <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 transition-all ${!labForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 transition-all border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 transition-all ${labForm.abnormalDir === 'L' ? 'bg-clinical-100 text-clinical-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
+              <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2">
                 <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                  <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
-                    {LAB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
+                  {editingLabId && (
+                    <button
+                      onClick={() => { deleteLab(editingLabId, labForm.name); setShowLabModal(false); }}
+                      title="刪除檢驗"
+                      aria-label="刪除檢驗"
+                      className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">採檢日期</label>
-                  <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-                </div>
-              </div>
-              <div className="grid grid-cols-3 gap-2 sm:gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">數值</label>
-                  <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">單位</label>
-                  <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">參考範圍</label>
-                  <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                <div className="flex gap-2">
+                  <button onClick={() => setShowLabModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+                  <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">回報日期</label>
-                  <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── Examination Add/Edit Modal ── */}
+      <AnimatePresence>
+        {showExamModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowExamModal(false)}>
+            <motion.div {...anim.scrim} className="absolute inset-0 scrim" />
+            <motion.div {...anim.modal}
+              onClick={(e) => e.stopPropagation()}
+              className="relative glass-modal rounded-2xl w-full max-w-md overflow-hidden"
+            >
+              <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
+                <div className="flex items-center gap-2">
+                  <Scan className="w-4 h-4 text-sage-600 shrink-0" />
+                  <h3 className="text-sm font-bold text-natural-900">{editingExamId ? '編輯檢查' : '新增檢查'}</h3>
+                </div>
+                <button onClick={() => setShowExamModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-4 space-y-3">
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">檢查名稱 *</label>
+                    <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">開立日期</label>
+                    <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
+                    <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                      <option value="">自動</option>
+                      {EXAM_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold text-natural-400 mb-1">狀態</label>
+                    <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
+                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 transition-all ${examForm.status === 'pending' ? 'bg-clay-100 text-clay-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
+                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
+                    </div>
+                  </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
                   <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                    <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 transition-all ${!labForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
-                    <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 transition-all border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
-                    <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 transition-all ${labForm.abnormalDir === 'L' ? 'bg-clinical-100 text-clinical-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 transition-all ${!examForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.isAbnormal ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
                   </div>
                 </div>
-              </div>
-            </div>
-            <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2">
-              <div>
-                {editingLabId && (
-                  <button
-                    onClick={() => { deleteLab(editingLabId, labForm.name); setShowLabModal(false); }}
-                    title="刪除檢驗"
-                    aria-label="刪除檢驗"
-                    className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <button onClick={() => setShowLabModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-                <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
-
-      {/* ── Examination Add/Edit Modal ── */}
-      {showExamModal && (
-        <div className="fixed inset-0 scrim z-50 flex items-center justify-center p-3 sm:p-4" onClick={() => setShowExamModal(false)}>
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.15, ease: 'easeOut' }}
-            onClick={(e) => e.stopPropagation()}
-            className="glass-modal rounded-2xl w-full max-w-md overflow-hidden"
-          >
-            <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
-              <div className="flex items-center gap-2">
-                <Scan className="w-4 h-4 text-sage-600 shrink-0" />
-                <h3 className="text-sm font-bold text-natural-900">{editingExamId ? '編輯檢查' : '新增檢查'}</h3>
-              </div>
-              <button onClick={() => setShowExamModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-            <div className="p-4 space-y-3">
-              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">檢查名稱 *</label>
-                  <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">開立日期</label>
-                  <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <label className="block text-[11px] font-bold text-natural-400 mb-1">結果</label>
+                  <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none" />
                 </div>
               </div>
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                  <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
-                    <option value="">自動</option>
-                    {EXAM_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] font-bold text-natural-400 mb-1">狀態</label>
-                  <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                    <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 transition-all ${examForm.status === 'pending' ? 'bg-clay-100 text-clay-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
-                    <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
-                  </div>
-                </div>
+              <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
+                <button onClick={() => setShowExamModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
+                <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
               </div>
-              <div>
-                <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
-                <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                  <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 transition-all ${!examForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
-                  <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.isAbnormal ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-[11px] font-bold text-natural-400 mb-1">結果</label>
-                <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none" />
-              </div>
-            </div>
-            <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
-              <button onClick={() => setShowExamModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-              <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ── 檢驗浮動操作彈窗（高光點選／右鍵） ── */}
-      {activeLabMenu && (
-        <div
-          className="fixed inset-0 z-50"
-          onClick={() => setActiveLabMenu(null)}
-          onContextMenu={(e) => { e.preventDefault(); setActiveLabMenu(null); }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.12 }}
-            onClick={(e) => e.stopPropagation()}
-            style={getPopoverStyle(activeLabMenu.anchor, 280, 152)}
-            className="fixed glass rounded-2xl p-3 space-y-2.5"
+      <AnimatePresence>
+        {activeLabMenu && (
+          <div
+            className="fixed inset-0 z-50"
+            onClick={() => setActiveLabMenu(null)}
+            onContextMenu={(e) => { e.preventDefault(); setActiveLabMenu(null); }}
           >
-            <div className="flex items-start justify-between gap-2 pb-2 border-b border-natural-100">
-              <div className="min-w-0">
-                <div className="flex items-baseline gap-1.5 flex-wrap">
-                  <span className="text-xs font-bold text-natural-900">{activeLabMenu.displayName}</span>
-                  <span className="text-[11px] font-mono text-natural-400">
-                    {activeLabMenu.date.length >= 10 ? activeLabMenu.date.slice(5).replace('-', '/') : activeLabMenu.date}
-                  </span>
-                </div>
-                {activeLabMenu.lab.rawName && activeLabMenu.lab.rawName !== activeLabMenu.displayName && (
-                  <p className="text-[10px] text-natural-400 truncate mt-0.5">{activeLabMenu.lab.rawName}</p>
-                )}
-              </div>
-              <div className="text-right shrink-0">
-                <div className={`text-sm font-mono tabular-nums ${
-                  activeLabMenu.lab.status === 'pending'
-                    ? 'text-natural-400 italic text-xs'
-                    : activeLabMenu.lab.abnormalDir === 'H'
-                    ? 'text-terracotta-600 font-bold'
-                    : activeLabMenu.lab.abnormalDir === 'L'
-                    ? 'text-clinical-600 font-bold'
-                    : activeLabMenu.lab.isAbnormal
-                    ? 'text-terracotta-600 font-bold'
-                    : 'text-natural-800 font-bold'
-                }`}>
-                  {activeLabMenu.lab.status === 'pending'
-                    ? 'pending'
-                    : `${activeLabMenu.lab.value || '—'}${activeLabMenu.lab.unit ? ` ${activeLabMenu.lab.unit}` : ''}`}
-                </div>
-                {activeLabMenu.lab.referenceRange && (
-                  <div className="text-[10px] font-mono text-natural-400">
-                    參考值 {activeLabMenu.lab.referenceRange}
+            <motion.div {...anim.menu}
+              onClick={(e) => e.stopPropagation()}
+              style={getPopoverStyle(activeLabMenu.anchor, 280, 152)}
+              className="fixed glass rounded-2xl p-3 space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2 pb-2 border-b border-natural-100">
+                <div className="min-w-0">
+                  <div className="flex items-baseline gap-1.5 flex-wrap">
+                    <span className="text-xs font-bold text-natural-900">{activeLabMenu.displayName}</span>
+                    <span className="text-[11px] font-mono text-natural-400">
+                      {activeLabMenu.date.length >= 10 ? activeLabMenu.date.slice(5).replace('-', '/') : activeLabMenu.date}
+                    </span>
                   </div>
-                )}
+                  {activeLabMenu.lab.rawName && activeLabMenu.lab.rawName !== activeLabMenu.displayName && (
+                    <p className="text-[10px] text-natural-400 truncate mt-0.5">{activeLabMenu.lab.rawName}</p>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <div className={`text-sm font-mono tabular-nums ${
+                    activeLabMenu.lab.status === 'pending'
+                      ? 'text-natural-400 italic text-xs'
+                      : activeLabMenu.lab.abnormalDir === 'H'
+                      ? 'text-terracotta-600 font-bold'
+                      : activeLabMenu.lab.abnormalDir === 'L'
+                      ? 'text-clinical-600 font-bold'
+                      : activeLabMenu.lab.isAbnormal
+                      ? 'text-terracotta-600 font-bold'
+                      : 'text-natural-800 font-bold'
+                  }`}>
+                    {activeLabMenu.lab.status === 'pending'
+                      ? 'pending'
+                      : `${activeLabMenu.lab.value || '—'}${activeLabMenu.lab.unit ? ` ${activeLabMenu.lab.unit}` : ''}`}
+                  </div>
+                  {activeLabMenu.lab.referenceRange && (
+                    <div className="text-[10px] font-mono text-natural-400">
+                      參考值 {activeLabMenu.lab.referenceRange}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => copyWithToast(formatSingleLabText(activeLabMenu.lab, activeLabMenu.displayName), '已複製此筆檢驗')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                複製此筆
-              </button>
-              <button
-                type="button"
-                onClick={() => copyWithToast(formatDayLabsText(activeLabMenu.date), '已複製當日檢驗')}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                複製整日
-              </button>
-              <button
-                type="button"
-                onClick={() => copyWithToast(formatCategoryLabsText(activeLabMenu.cat, activeLabMenu.catItems), `已複製${activeLabMenu.cat}整表`)}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                複製整表
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const target = activeLabMenu.lab;
-                  setActiveLabMenu(null);
-                  openEditLab(target);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
-              >
-                <Edit3 className="w-3 h-3" />
-                編輯
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = activeLabMenu.lab.id;
-                  const nm = activeLabMenu.displayName;
-                  setActiveLabMenu(null);
-                  deleteLab(id, nm);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3 h-3" />
-                刪除
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
-
-      {/* ── 檢查浮動操作彈窗（高光點選／⋯／右鍵） ── */}
-      {activeExamMenu && (
-        <div
-          className="fixed inset-0 z-50"
-          onClick={() => setActiveExamMenu(null)}
-          onContextMenu={(e) => { e.preventDefault(); setActiveExamMenu(null); }}
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 4 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            transition={{ duration: 0.12 }}
-            onClick={(e) => e.stopPropagation()}
-            style={getPopoverStyle(activeExamMenu.anchor, 272, 116)}
-            className="fixed glass rounded-2xl p-3 space-y-2.5"
-          >
-            <div className="flex items-baseline gap-1.5 pb-2 border-b border-natural-100 min-w-0">
-              <span className="text-[11px] font-mono text-natural-400 shrink-0">
-                {activeExamMenu.exam.orderedDate.length >= 10
-                  ? activeExamMenu.exam.orderedDate.slice(5).replace('-', '/')
-                  : activeExamMenu.exam.orderedDate}
-              </span>
-              <span className="text-xs font-bold text-natural-900 truncate">{activeExamMenu.exam.name}</span>
-            </div>
-
-            <div className="flex flex-wrap gap-1.5">
-              <button
-                type="button"
-                onClick={() => {
-                  const ex = activeExamMenu.exam;
-                  const fullText = ex.finding
-                    ? `${ex.orderedDate} ${ex.name}\n${ex.finding}`
-                    : `${ex.orderedDate} ${ex.name}`;
-                  copyWithToast(fullText, '已複製檢查報告');
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
-              >
-                <Copy className="w-3 h-3" />
-                複製全文
-              </button>
-              {activeExamMenu.exam.finding && (
+  
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   type="button"
-                  onClick={() => selectExamFinding(activeExamMenu.exam.id)}
+                  onClick={() => copyWithToast(formatSingleLabText(activeLabMenu.lab, activeLabMenu.displayName), '已複製此筆檢驗')}
                   className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
                 >
-                  <ListChecks className="w-3 h-3" />
-                  全選內容
+                  <Copy className="w-3 h-3" />
+                  複製此筆
                 </button>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  const target = activeExamMenu.exam;
-                  setActiveExamMenu(null);
-                  openEditExam(target);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
-              >
-                <Edit3 className="w-3 h-3" />
-                編輯
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const id = activeExamMenu.exam.id;
-                  const nm = activeExamMenu.exam.name;
-                  setActiveExamMenu(null);
-                  deleteExam(id, nm);
-                }}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
-              >
-                <Trash2 className="w-3 h-3" />
-                刪除
-              </button>
-            </div>
-          </motion.div>
-        </div>
-      )}
+                <button
+                  type="button"
+                  onClick={() => copyWithToast(formatDayLabsText(activeLabMenu.date), '已複製當日檢驗')}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  複製整日
+                </button>
+                <button
+                  type="button"
+                  onClick={() => copyWithToast(formatCategoryLabsText(activeLabMenu.cat, activeLabMenu.catItems), `已複製${activeLabMenu.cat}整表`)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  複製整表
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = activeLabMenu.lab;
+                    setActiveLabMenu(null);
+                    openEditLab(target);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  編輯
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = activeLabMenu.lab.id;
+                    const nm = activeLabMenu.displayName;
+                    setActiveLabMenu(null);
+                    deleteLab(id, nm);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  刪除
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* ── 檢查浮動操作彈窗（高光點選／⋯／右鍵） ── */}
+      <AnimatePresence>
+        {activeExamMenu && (
+          <div
+            className="fixed inset-0 z-50"
+            onClick={() => setActiveExamMenu(null)}
+            onContextMenu={(e) => { e.preventDefault(); setActiveExamMenu(null); }}
+          >
+            <motion.div {...anim.menu}
+              onClick={(e) => e.stopPropagation()}
+              style={getPopoverStyle(activeExamMenu.anchor, 272, 116)}
+              className="fixed glass rounded-2xl p-3 space-y-2.5"
+            >
+              <div className="flex items-baseline gap-1.5 pb-2 border-b border-natural-100 min-w-0">
+                <span className="text-[11px] font-mono text-natural-400 shrink-0">
+                  {activeExamMenu.exam.orderedDate.length >= 10
+                    ? activeExamMenu.exam.orderedDate.slice(5).replace('-', '/')
+                    : activeExamMenu.exam.orderedDate}
+                </span>
+                <span className="text-xs font-bold text-natural-900 truncate">{activeExamMenu.exam.name}</span>
+              </div>
+  
+              <div className="flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const ex = activeExamMenu.exam;
+                    const fullText = ex.finding
+                      ? `${ex.orderedDate} ${ex.name}\n${ex.finding}`
+                      : `${ex.orderedDate} ${ex.name}`;
+                    copyWithToast(fullText, '已複製檢查報告');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                >
+                  <Copy className="w-3 h-3" />
+                  複製全文
+                </button>
+                {activeExamMenu.exam.finding && (
+                  <button
+                    type="button"
+                    onClick={() => selectExamFinding(activeExamMenu.exam.id)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                  >
+                    <ListChecks className="w-3 h-3" />
+                    全選內容
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = activeExamMenu.exam;
+                    setActiveExamMenu(null);
+                    openEditExam(target);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
+                >
+                  <Edit3 className="w-3 h-3" />
+                  編輯
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const id = activeExamMenu.exam.id;
+                    const nm = activeExamMenu.exam.name;
+                    setActiveExamMenu(null);
+                    deleteExam(id, nm);
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3 h-3" />
+                  刪除
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
 
       {/* ── 操作提示 Toast ── */}
       <AnimatePresence>
         {actionToast && (
-          <motion.div
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.15 }}
+          <motion.div {...anim.toast}
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-natural-900/90 text-white text-xs font-bold shadow-md flex items-center gap-1.5 pointer-events-none"
           >
             <CheckIcon className="w-3.5 h-3.5 text-sage-400" />
@@ -2745,11 +2736,7 @@ function DropdownSelect({
       </button>
       <AnimatePresence>
         {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -6, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -6, scale: 0.97 }}
-            transition={{ duration: 0.12 }}
+          <motion.div {...anim.menu}
             className="absolute top-full mt-1.5 left-0 glass rounded-xl overflow-hidden z-50 min-w-max"
           >
             {options.map(o => (

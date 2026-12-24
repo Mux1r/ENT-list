@@ -1,4 +1,6 @@
 import { useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 export interface TourStep {
   target: string;
@@ -90,7 +92,7 @@ export default function Tour({ steps, darkMode, onClose }: Props) {
       ) : (
         <div className="absolute inset-0 scrim" />
       )}
-      <div
+      <motion.div {...anim.modal}
         className="absolute w-[min(340px,calc(100vw-24px))] rounded-2xl glass-modal p-4 space-y-3 text-natural-900"
         style={cardStyle}
       >
@@ -127,7 +129,7 @@ export default function Tour({ steps, darkMode, onClose }: Props) {
             {last ? '完成' : '下一步'}
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

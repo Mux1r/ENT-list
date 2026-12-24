@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import { homeIconLink, type IconStyle, type InstallPlatform } from '../homeIcon';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 interface Props {
   platform: InstallPlatform;
@@ -49,8 +51,8 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, onClose, o
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="home-icon-title">
-      <div className="absolute inset-0 scrim" onClick={onClose} />
-      <div className="glass-modal relative w-full max-w-md max-h-[86vh] overflow-y-auto rounded-3xl p-5 space-y-4 text-natural-900">
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className="glass-modal relative w-full max-w-md max-h-[86vh] overflow-y-auto rounded-3xl p-5 space-y-4 text-natural-900">
         <div className="flex items-center gap-3">
           <img src={iconSrc} alt="" className="w-14 h-14 rounded-[22%] shadow-sm shrink-0" />
           <div>
@@ -74,7 +76,7 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, onClose, o
         <button type="button" onClick={onLater} className="w-full h-10 rounded-full border border-natural-200 text-natural-600 hover:bg-natural-100">
           <span className="text-xs font-bold">之後再說</span>
         </button>
-      </div>
+      </motion.div>
     </div>
   );
 }

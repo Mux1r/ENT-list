@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { Check, Loader2, Send, X } from 'lucide-react';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 // 和 Rixvia（HMSS）共用同一個收件處：只能新增、不能讀。這把是公開金鑰，Rixvia 網站上本來就看得到
 const FEEDBACK_URL = 'https://ukxeqmrfgahvyfalwqgi.supabase.co/rest/v1/feedback';
@@ -45,8 +47,8 @@ export default function Feedback({ email, onClose }: Props) {
       aria-labelledby="feedback-title"
       onKeyDown={e => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } }}
     >
-      <div className="absolute inset-0 scrim" onClick={onClose} />
-      <div className="relative w-full max-w-md rounded-3xl glass-modal text-natural-900 p-5 space-y-3">
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className="relative w-full max-w-md rounded-3xl glass-modal text-natural-900 p-5 space-y-3">
         <div className="flex items-center justify-between">
           <h3 id="feedback-title" className="text-base font-bold">意見回報</h3>
           <button type="button" onClick={onClose} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-full text-natural-500 hover:text-natural-900">
@@ -76,7 +78,7 @@ export default function Feedback({ email, onClose }: Props) {
             <span aria-live="polite">{status === 'sent' ? '已送出，謝謝' : status === 'sending' ? '送出中…' : '送出'}</span>
           </button>
         </div>
-      </div>
+      </motion.div>
     </div>
   );
 }

@@ -1,5 +1,7 @@
 import { ChevronRight, CircleQuestionMark, X } from 'lucide-react';
 import { CHANGELOG } from '../changelog';
+import { motion } from 'motion/react';
+import * as anim from '../motion';
 
 interface Props {
   onClose: () => void;
@@ -14,8 +16,8 @@ export default function ChangelogModal({ onClose, onStartTour }: Props) {
       aria-modal="true"
       aria-labelledby="changelog-title"
     >
-      <div className="absolute inset-0 scrim" onClick={onClose} />
-      <div className="relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal text-natural-900">
+      <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={onClose} />
+      <motion.div {...anim.modal} className="relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal text-natural-900">
         <div className="flex items-center justify-between px-5 pt-5 pb-3">
           <h3 id="changelog-title" className="text-base font-bold">更新紀錄</h3>
           <button
@@ -55,7 +57,7 @@ export default function ChangelogModal({ onClose, onStartTour }: Props) {
             </button>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 }

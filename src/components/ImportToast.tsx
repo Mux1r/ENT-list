@@ -1,5 +1,6 @@
 import React from 'react';
 import { motion } from 'motion/react';
+import * as anim from '../motion';
 import { AlertTriangle, Check, Loader2, RotateCcw, Undo2, X } from 'lucide-react';
 
 interface ImportToastProps {
@@ -17,12 +18,8 @@ export default function ImportToast({ summary, note, sync, onUndo, onRetry, onCl
   const running = !!sync?.running;
   const failed = running ? [] : sync?.failedNames ?? [];
   return (
-    <motion.div
+    <motion.div {...anim.toast}
       role="status"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: 16 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
       className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-40 mx-auto max-w-md glass-modal rounded-2xl overflow-hidden"
     >
       <div className="flex items-center gap-3 pl-4 pr-2 py-2.5">
