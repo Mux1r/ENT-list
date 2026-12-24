@@ -1695,7 +1695,7 @@ export default function App() {
                             key={style}
                             onClick={() => chooseIconStyle(style)}
                             aria-pressed={iconStyle === style}
-                            className={`relative flex-1 h-full flex items-center justify-center gap-1.5 text-xs ${iconStyle === style ? 'font-bold text-natural-900' : 'text-natural-500'}`}
+                            className={`relative flex-1 h-full flex items-center justify-center gap-1.5 text-xs font-bold ${iconStyle === style ? 'text-natural-900' : 'text-natural-500'}`}
                           >
                             <BrandMark mascot={style === 'mascot'} className="w-[18px] h-[18px] shrink-0" />
                             {label}
