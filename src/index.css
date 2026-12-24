@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@300;400;500;700&display=swap');
 @import "tailwindcss";
 /* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
@@ -13,9 +13,11 @@
 }
 
 @theme {
-  --font-sans: "HospitalEUDC", "JetBrains Mono", ui-monospace, monospace;
-  --font-serif: "HospitalEUDC", "JetBrains Mono", ui-monospace, monospace;
-  --font-mono: "HospitalEUDC", "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: "HospitalEUDC", "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-sans);
+  /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
+  --font-mono: var(--font-sans);
+  --font-mono--font-feature-settings: "tnum";
   
   /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
   --color-natural-50: #faf7f2;
