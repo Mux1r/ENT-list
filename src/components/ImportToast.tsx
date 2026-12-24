@@ -23,7 +23,7 @@ export default function ImportToast({ summary, note, sync, onUndo, onRetry, onCl
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: 16 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-40 mx-auto max-w-md modal-surface rounded-2xl border border-natural-200/80 overflow-hidden"
+      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-40 mx-auto max-w-md glass-modal rounded-2xl overflow-hidden"
     >
       <div className="flex items-center gap-3 pl-4 pr-2 py-2.5">
         {running ? <Loader2 className="w-4 h-4 shrink-0 text-sage-600 animate-spin" />
