@@ -1299,7 +1299,7 @@ export default function App() {
         )}
 
         {/* 上方沒有編輯列或復原列時，清單往上墊到 top bar 後面，才會從玻璃底下捲過 */}
-        <div className={`flex-1 overflow-y-auto overscroll-y-contain bg-chrome ${
+        <div className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain bg-chrome ${
           isEditMode || undoStatus ? 'p-0 sm:p-6 lg:p-8' : '-mt-16 pt-16 sm:px-6 sm:pt-22 sm:pb-6 lg:px-8 lg:pt-24 lg:pb-8'
         }`}>
           <AnimatePresence mode="wait">
@@ -1635,7 +1635,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="flex-1 overflow-y-auto">
+              <div className="flex-1 overflow-y-auto overflow-x-hidden">
                 <div className="max-w-md mx-auto px-4 py-6 space-y-5">
                   {/* 帳號：直接一列，不包卡片 */}
                   <div className="flex items-center gap-3 px-1">
@@ -1770,7 +1770,7 @@ export default function App() {
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto px-2 py-2 space-y-0.5">
+                <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-2 space-y-0.5">
                   {/* 用主頁同一份排序結果，順序才一致；床號色票／病房分隔線也跟主頁一致 */}
                   {sortedPatients.map((patient, i) => {
                     const ward = wardOf(patient.bedNumber);

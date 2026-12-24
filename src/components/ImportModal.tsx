@@ -247,7 +247,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         </div>
 
         {/* 3 種匯入方式：與病患內頁、今日排程一致的柔和色帶＋凹圓角白底頁籤 */}
-        <div className="shrink-0 folder-tab-tray px-2.5 pt-1.5 grid grid-cols-3 gap-1 overflow-hidden">
+        <div className="shrink-0 folder-tab-tray px-2.5 pt-1.5 grid grid-cols-3 gap-1">
           <button onClick={() => setImportMode('his')} className={segmentClass(importMode === 'his')}>
             <Building2 className="w-3.5 h-3.5 shrink-0" />
             醫院系統

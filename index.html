@@ -2,7 +2,12 @@
 <html lang="zh-TW">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <!-- iPhone 的字比 Android 小一點，整頁放大 8%；iOS 會忽略 user-scalable=no，所以另外擋雙指縮放 -->
+    <script>
+    if (/iPhone|iPod/.test(navigator.userAgent)) document.querySelector('meta[name=viewport]').content = 'initial-scale=1.08, minimum-scale=1.08, maximum-scale=1.08, user-scalable=no';
+    document.addEventListener('gesturestart', function (e) { e.preventDefault(); }, { passive: false });
+    </script>
     <title>Vitas 查房</title>
     <meta name="apple-mobile-web-app-title" content="Vitas 查房" />
     <meta name="theme-color" content="#8b9d83" />

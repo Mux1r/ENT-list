@@ -88,6 +88,8 @@
 :root {
   --chrome: #f7f4ef;
   --surface: #ffffff;
+  --lift-line: rgb(34 34 27 / 0.1);
+  --lift-shadow: rgb(34 34 27 / 0.16);
   --tab-tray: var(--chrome);
   color-scheme: light;
   --glass-bar: rgb(255 255 255 / 0.16);
@@ -105,6 +107,8 @@
 html.dark {
   --chrome: #1c1c19;
   --surface: #272723;
+  --lift-line: rgb(255 255 255 / 0.18);
+  --lift-shadow: rgb(0 0 0 / 0.55);
   --tab-tray: var(--chrome);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
@@ -234,21 +238,24 @@ textarea:not([readonly]):not(:disabled),
 /* 頁籤底槽色帶（與 bg-chrome 同色無縫銜接，讓作用中頁籤與下方內容區自然浮起） */
 @utility folder-tab-tray {
   background-color: var(--tab-tray);
+  box-shadow: inset 0 -0.5px 0 var(--lift-line), inset 0 -8px 8px -8px var(--lift-shadow);
 }
 
 /* 頁籤底部左右凹圓角（類似 Safari / Arc 分頁），自動跟隨淺／深色 --surface 變數無縫銜接 */
 @utility folder-tab-active {
   position: relative;
   background-color: var(--surface);
-  border-top-left-radius: 0.75rem;
-  border-top-right-radius: 0.75rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75);
+  border-radius: 0.75rem 0.75rem 0 0;
+  /* 分頁和兩側弧角先合成一個形狀再描邊、加陰影，線條才不會重疊 */
+  filter: drop-shadow(0 -0.5px 0 var(--lift-line)) drop-shadow(0.5px 0 0 var(--lift-line)) drop-shadow(-0.5px 0 0 var(--lift-line)) drop-shadow(0 0 5px var(--lift-shadow));
+  clip-path: inset(-14px -24px 0);
+  margin-bottom: -0.5px; /* 往下多蓋一點，和下方才沒有接縫 */
 
   &::before,
   &::after {
     content: "";
     position: absolute;
-    bottom: 0;
+    bottom: 0.5px;
     width: 10px;
     height: 10px;
     pointer-events: none;
@@ -256,18 +263,15 @@ textarea:not([readonly]):not(:disabled),
 
   &::before {
     left: -10px;
-    background: radial-gradient(circle at 0 0, transparent 10px, var(--surface) 10.5px);
+    background: radial-gradient(circle at 0 0, transparent 9.75px, var(--surface) 10.25px);
   }
 
   &::after {
     right: -10px;
-    background: radial-gradient(circle at 10px 0, transparent 10px, var(--surface) 10.5px);
+    background: radial-gradient(circle at 100% 0, transparent 9.75px, var(--surface) 10.25px);
   }
 }
 
-html.dark .folder-tab-active {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-}
 
 /* 玻璃：top bar、選單、彈窗共用（與 Rixvia、Pheluna、Synaphis 同一套）。無色，越上層越實 */
 /* backdrop-filter 只寫標準語法，-webkit- 由建置工具補；兩個都寫的話，標準那行會在正式版被刪掉 */
@@ -366,3 +370,12 @@ html.dark .menu-thumb {
   border-color: rgba(255, 255, 255, 0.1);
   background-color: #42423b;
 }
+
+/* iPhone 的日期欄有自己的最小寬度，會撐出畫面 */
+@supports (-webkit-touch-callout: none) {
+  input[type="date"] { -webkit-appearance: none; appearance: none; min-width: 0; max-width: 100%; }
+}
+
+/* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
+html { overscroll-behavior: none; touch-action: pan-x pan-y; }
+body { overscroll-behavior: none; }

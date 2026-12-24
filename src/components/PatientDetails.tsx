@@ -1251,7 +1251,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
 
       {/* ═══ Tabs：頁籤底槽與上方病患摘要同色無縫銜接，選中頁籤＋內容區連成抬升表面 ═══ */}
       <div className="flex-1 flex flex-col bg-white">
-        <div className="flex folder-tab-tray px-2.5 pt-1 gap-1 overflow-hidden">
+        <div className="flex folder-tab-tray px-2.5 pt-1 gap-1">
           {TABS.map(t => {
             const badge = t.badge?.(patient) || '';
             const active = activeTab === t.key;

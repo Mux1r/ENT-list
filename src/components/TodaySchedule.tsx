@@ -127,7 +127,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
   return (
         <div className="bg-white flex-1 sm:flex-none sm:rounded-2xl sm:border sm:border-natural-200 overflow-hidden max-w-4xl w-full mx-auto">
           {/* 分頁採用與病患內頁一致的柔和色帶＋凹圓角白底頁籤 */}
-          <div className="flex folder-tab-tray px-2.5 pt-1.5 gap-1 overflow-hidden">
+          <div className="flex folder-tab-tray px-2.5 pt-1.5 gap-1">
             {TABS.map(t => (
               <button
                 key={t.key}
