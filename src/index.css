@@ -90,9 +90,9 @@
   --surface: #ffffff;
   --tab-tray: var(--chrome);
   color-scheme: light;
-  --glass-bar: rgb(255 255 255 / 0.26);
-  --glass-pop: rgb(255 255 255 / 0.5);
-  --glass-modal: rgb(255 255 255 / 0.62);
+  --glass-bar: rgb(255 255 255 / 0.16);
+  --glass-pop: rgb(255 255 255 / 0.42);
+  --glass-modal: rgb(255 255 255 / 0.52);
   --glass-line: rgb(42 40 36 / 0.14);
   --bar-btn-line: rgb(42 40 36 / 0.24);
   --glass-in: rgb(42 40 36 / 0.035);
@@ -107,9 +107,9 @@ html.dark {
   --surface: #272723;
   --tab-tray: var(--chrome);
   color-scheme: dark;
-  --glass-bar: rgb(48 48 43 / 0.28);
-  --glass-pop: rgb(48 48 43 / 0.48);
-  --glass-modal: rgb(48 48 43 / 0.6);
+  --glass-bar: rgb(255 255 255 / 0.07);
+  --glass-pop: rgb(48 48 43 / 0.42);
+  --glass-modal: rgb(48 48 43 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
@@ -275,7 +275,7 @@ html.dark .folder-tab-active {
   --color-natural-50: var(--glass-in);
   background-color: var(--tone, var(--glass-pop));
   border: 0.5px solid var(--glass-line);
-  backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(var(--frost, 14px)) saturate(1.4);
   box-shadow: var(--glass-shadow);
 }
 @utility glass-modal {
@@ -288,6 +288,7 @@ html.dark .folder-tab-active {
   position: relative;
   &::before {
     --tone: var(--glass-bar);
+    --frost: 7px;
     content: "";
     position: absolute;
     inset: 0;
