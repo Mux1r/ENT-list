@@ -99,11 +99,11 @@
   --scrim: rgb(24 22 24 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --edge: #f4f8ec;
+  --edge: #eff7ef;
   --main: #4f7c56;
-  --wash-a: color-mix(in srgb, #e6c274 25%, transparent);
-  --wash-b: color-mix(in srgb, #95d89f 26%, transparent);
-  --wash-c: color-mix(in srgb, #e5b488 22%, transparent);
+  --wash-a: color-mix(in srgb, #95d8a4 26%, transparent);
+  --wash-b: color-mix(in srgb, #95d8a4 26%, transparent);
+  --wash-c: transparent;
   --tone-hue: 138;
 }
 
@@ -123,10 +123,10 @@ html.dark {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #161a17;
   --page: var(--chrome);
-  --edge: #171b1a;
-  --wash-a: color-mix(in srgb, #8fb59a 17%, transparent);
-  --wash-b: color-mix(in srgb, #5f9a78 25%, transparent);
-  --wash-c: color-mix(in srgb, #7f9aa8 15%, transparent);
+  --edge: #161b19;
+  --wash-a: color-mix(in srgb, #5f9a78 20%, transparent);
+  --wash-b: color-mix(in srgb, #5f9a78 27%, transparent);
+  --wash-c: transparent;
 
   --color-natural-50: #221f1f;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
