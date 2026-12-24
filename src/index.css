@@ -80,14 +80,14 @@
   --color-clinical-600: #577389;
   --color-clinical-700: #435c70;
 
-  --color-blush-50: #faf0f0;
-  --color-blush-100: #ebd8d9;
-  --color-blush-500: #b67b7b;
-  --color-blush-600: #995f60;
+  --color-blush-50: #f7f1f6;
+  --color-blush-100: #e6d9e3;
+  --color-blush-500: #a67c9c;
+  --color-blush-600: #855c7d;
 }
 
 :root {
-  --chrome: #fcfbfb;
+  --chrome: #fbfcfa;
   --surface: #ffffff;
   --lift-shadow: rgb(28 26 28 / 0.05);
   color-scheme: light;
@@ -101,34 +101,34 @@
   --scrim: rgb(24 22 24 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --edge: #fcf2eb;
+  --edge: #f4f8ec;
   --main: #4f7c56;
-  --wash-a: color-mix(in srgb, #ffc47c 25%, transparent);
-  --wash-b: color-mix(in srgb, #ff9e94 26%, transparent);
-  --wash-c: color-mix(in srgb, #f3a3c4 23%, transparent);
+  --wash-a: color-mix(in srgb, #ffd56e 26%, transparent);
+  --wash-b: color-mix(in srgb, #95d89f 26%, transparent);
+  --wash-c: color-mix(in srgb, #ffc48a 22%, transparent);
   --tone-hue: 138;
 }
 
 /* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（--chrome）＋ 暖灰石抬升主表面（--surface） */
 html.dark {
-  --chrome: #131112;
-  --surface: #222021;
+  --chrome: #101311;
+  --surface: #1d211e;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(40 38 39 / 0.42);
-  --glass-modal: rgb(40 38 39 / 0.5);
+  --glass-pop: rgb(37 41 38 / 0.42);
+  --glass-modal: rgb(37 41 38 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --field: #191718;
+  --field: #161a17;
   --page: var(--chrome);
-  --edge: #26171d;
-  --wash-a: color-mix(in srgb, #e8605c 15%, transparent);
-  --wash-b: color-mix(in srgb, #d8508a 23%, transparent);
-  --wash-c: color-mix(in srgb, #a85a9c 19%, transparent);
+  --edge: #15211a;
+  --wash-a: color-mix(in srgb, #d9b046 12%, transparent);
+  --wash-b: color-mix(in srgb, #3fa46c 24%, transparent);
+  --wash-c: color-mix(in srgb, #d59a4c 11%, transparent);
 
   --color-natural-50: #221f1f;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
@@ -177,10 +177,10 @@ html.dark {
   --color-clinical-600: #96b4cc;
   --color-clinical-700: #acc5da;
 
-  --color-blush-50: #332a29;
-  --color-blush-100: #403231;
-  --color-blush-500: #c48d93;
-  --color-blush-600: #d19ea4;
+  --color-blush-50: #302a2f;
+  --color-blush-100: #3d333b;
+  --color-blush-500: #bd97b4;
+  --color-blush-600: #cba7c2;
 }
 
 @media (prefers-reduced-transparency: reduce) {

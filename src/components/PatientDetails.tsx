@@ -74,9 +74,9 @@ const stripPreamble = (md: string) => {
 const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Patient) => number | string; tone?: string }[] = [
   {
     key: 'briefing', label: '交班', icon: <FileText className="w-4 h-4" />,
-    // 交班報告沒打就用與「檢驗異常」同一支紅色提醒
+    // 提醒一律蜂蜜黃，紅色只留給檢驗異常
     badge: p => (p.briefing ? '' : '!'),
-    tone: 'bg-terracotta-500 text-white',
+    tone: 'bg-amber-400 text-amber-950',
   },
   { key: 'med', label: '用藥（使用中）', icon: <Pill className="w-4 h-4" /> },
   {
@@ -87,7 +87,7 @@ const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Pat
   {
     key: 'exam', label: '檢查（待結果）', icon: <Scan className="w-4 h-4" />,
     badge: p => (p.examinations || []).filter(e => e.status === 'pending').length,
-    tone: 'bg-clay-600 text-white',
+    tone: 'bg-amber-400 text-amber-950',
   },
   {
     key: 'rounds', label: 'Daily Round', icon: <ClipboardList className="w-4 h-4" />,
@@ -95,7 +95,7 @@ const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Pat
     // 排在未來的（先寫下明天要做的事）不算進來，否則紅字會從今天就一直亮著。
     badge: p => allTodos(p.dailyChecks || [])
       .filter(t => !t.note.completed && t.day <= format(new Date(), 'yyyy-MM-dd') && t.note.text.trim()).length,
-    tone: 'bg-terracotta-500 text-white',
+    tone: 'bg-amber-400 text-amber-950',
   },
 ];
 
@@ -2672,7 +2672,7 @@ const TodoReorderRow: React.FC<{
         />
         <span
           className={`shrink-0 text-[11px] font-bold tabular-nums leading-snug pt-0.5 empty:hidden ${
-            day < todayStr ? 'text-terracotta-500' : day === todayStr ? 'text-sage-600' : 'text-clinical-500'
+            day < todayStr ? 'text-clay-600' : day === todayStr ? 'text-sage-600' : 'text-clinical-500'
           }`}
           title={day < todayStr ? `${day} 逾期未完成` : day === todayStr ? '今天' : `排定 ${day}`}
         >

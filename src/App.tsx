@@ -1560,7 +1560,7 @@ export default function App() {
                                   {hasTodo(patient) && (
                                     <span
                                       title="有未完成的待辦"
-                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-terracotta-500 ring-2 ring-[var(--surface)]"
+                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-amber-400 ring-2 ring-[var(--surface)]"
                                     />
                                   )}
                                 </button>
