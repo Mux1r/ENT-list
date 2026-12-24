@@ -13,6 +13,9 @@
 }
 
 @theme {
+  /* top bar 換內容（名稱 ↔ 返回）：短短滑入，不彈跳 */
+  --animate-bar-in: bar-in 0.18s ease-out;
+  @keyframes bar-in { from { opacity: 0; transform: translateX(var(--bar-from, 8px)); } }
   --font-sans: "HospitalEUDC", "Outfit", "Plus Jakarta Sans", "Noto Sans TC", ui-sans-serif, system-ui, sans-serif;
   --font-serif: var(--font-sans);
   /* 全 app 一般字體；font-mono 只保留等寬數字，床號、檢驗值才會對齊 */
