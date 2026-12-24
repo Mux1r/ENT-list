@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none">
+      <defs>
+        <linearGradient id="vit-d-b" x1="8" y1="10" x2="44" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#DEC09E"/><stop offset="100%" stop-color="#B28D66"/></linearGradient>
+        <linearGradient id="vit-d-c" x1="18" y1="14" x2="54" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F7F4ED"/><stop offset="100%" stop-color="#E5DDD0"/></linearGradient>
+        <linearGradient id="vit-d-h" x1="24" y1="20" x2="40" y2="34" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#E6997F"/><stop offset="100%" stop-color="#CA816C"/></linearGradient>
+        <linearGradient id="vit-d-g" x1="18" y1="14" x2="54" y2="54" gradientUnits="userSpaceOnUse"><stop offset="0%" stop-color="#F1D896"/><stop offset="100%" stop-color="#C49C52"/></linearGradient>
+      </defs>
+      <g transform="rotate(-11 30 34)">
+        <rect x="11.5" y="13.0" width="34.0" height="40.0" rx="7.5" fill="url(#vit-d-b)"/>
+      </g>
+      <rect x="18.0" y="14.5" width="35.0" height="40.0" rx="7.5" fill="url(#vit-d-c)" stroke="url(#vit-d-g)" stroke-width="1.6"/>
+      <g transform="translate(3.5, 0)">
+        <path d="M 32.0 24.4 C 30.8 22.4 27.6 22.3 26.4 24.2 C 25.4 25.8 26.0 28.0 27.6 29.4 L 32.0 33.2 L 36.4 29.4 C 38.0 28.0 38.6 25.8 37.6 24.2 C 36.4 22.3 33.2 22.4 32.0 24.4 Z" fill="url(#vit-d-h)"/>
+        <rect x="24.5" y="38.2" width="15.0" height="3.2" rx="1.6" fill="#AE8E6F"/>
+        <rect x="24.5" y="44.2" width="10.2" height="3.2" rx="1.6" fill="#AE8E6F" fill-opacity="0.52"/>
+      </g>
+    </svg>
