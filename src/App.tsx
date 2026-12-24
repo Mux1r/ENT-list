@@ -35,6 +35,7 @@ import { Patient, ENTChecklist, STATUS_TONE, GENDER_TEXT, relDay, asText } from 
 import {
   HisInpatient,
   loadHisConfig,
+  saveHisConfig,
   fetchHisPatientDetail,
   splitDiagnosisProblems,
   savePatientSyncMeta,
@@ -223,6 +224,7 @@ export default function App() {
   };
 
   const handleLogout = () => {
+    saveHisConfig({ ...loadHisConfig(), pin: '' }); // 不把 PIN 留給共用電腦的下一個人
     if (isDevUser) {
       setUser(null);
       setPatients([]);

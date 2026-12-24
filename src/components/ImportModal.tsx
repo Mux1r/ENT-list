@@ -7,6 +7,7 @@ import {
   HisDivision,
   HisDoctor,
   HisInpatient,
+  HisPinError,
   loadHisConfig,
   saveHisConfig,
   fetchHisMeta,
@@ -59,11 +60,13 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
           handleHisLoadPatients();
         }
       } catch (err: any) {
-        if (!cancelled) setHisError(err?.message || '無法連線至院內伺服器');
+        if (cancelled) return;
+        setHisError(err?.message || '無法連線至院內伺服器');
+        if (err instanceof HisPinError) setShowHisSettings(true);
       }
     })();
     return () => { cancelled = true; };
-  }, [importMode, hisCfg.baseUrl]);
+  }, [importMode, hisCfg.baseUrl, hisCfg.pin]);
 
   const handleHisDivChange = async (divCode: string) => {
     const next = { ...hisCfg, division: divCode, doctorCode: '' };
@@ -333,6 +336,29 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                     <p className="text-[11px] text-natural-500">
                       預設 https://mux1r.github.io/his-bridge 會自動從 wpb005 / wpb128 / wpb265 / wpi018 與本機挑選可用節點
                     </p>
+                  </div>
+                  <div className="space-y-1">
+                    <label htmlFor="his-pin" className="font-bold text-natural-600">PIN 碼</label>
+                    {/* 離開欄位或按 Enter 才送出：邊打邊連線會被當成一直輸入錯誤而鎖住 */}
+                    <input
+                      id="his-pin"
+                      type="password"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      defaultValue={hisCfg.pin}
+                      onBlur={(e) => {
+                        const pin = e.target.value.trim();
+                        if (pin === hisCfg.pin) return;
+                        const next = { ...hisCfg, pin };
+                        saveHisConfig(next);
+                        setHisError('');
+                        setHisCfg(next);
+                      }}
+                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                      placeholder="填完按 Enter"
+                      className="w-full px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                    />
+                    <p className="text-[11px] text-natural-500">沒有開 Tailscale 時才需要。只存在這台裝置，登出時會清掉。</p>
                   </div>
                   <label className="flex items-center gap-2 font-bold text-natural-700 cursor-pointer">
                     <input

@@ -9,6 +9,11 @@ import {
   normalizeLabName,
   normalizeLabCategory,
   HisPatientDetail,
+  HisPinError,
+  HIS_CLUSTER_URL,
+  fetchHisMeta,
+  loadHisConfig,
+  saveHisConfig,
 } from './hisService';
 import { Patient } from '../types';
 
@@ -155,3 +160,29 @@ assert.equal(mergedNormLab.labTests[0].name, 'CRP');
 assert.equal(mergedNormLab.labTests[0].abnormalDir, 'H');
 
 console.log('hisService ok');
+
+// PIN：有填就每個請求都帶；節點都要求 PIN 時要回報 PIN 問題，而不是「連不到」
+{
+  const store = new Map<string, string>();
+  (globalThis as any).localStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => void store.set(k, v),
+    removeItem: (k: string) => void store.delete(k),
+  };
+  const sent: (string | undefined)[] = [];
+  globalThis.fetch = (async (_url: string, init: any) => {
+    const pin = init?.headers?.['X-OR-PIN'];
+    sent.push(pin);
+    return pin === 'test-pin'
+      ? new Response(JSON.stringify({ ok: true, divisions: [], doctors: [] }))
+      : new Response(JSON.stringify({ ok: false, error: '需要存取密碼' }), { status: 401 });
+  }) as any;
+  await assert.rejects(fetchHisMeta(HIS_CLUSTER_URL), e => e instanceof HisPinError && /要填 PIN/.test(e.message));
+  saveHisConfig({ ...loadHisConfig(), pin: 'wrong' });
+  await assert.rejects(fetchHisMeta(HIS_CLUSTER_URL), e => e instanceof HisPinError && /不正確/.test(e.message));
+  sent.length = 0;
+  saveHisConfig({ ...loadHisConfig(), pin: ' test-pin ' });
+  assert.deepEqual((await fetchHisMeta(HIS_CLUSTER_URL)).divisions, []);
+  assert.ok(sent.length > 1 && sent.every(p => p === 'test-pin'));
+}
+console.log('PIN ok');

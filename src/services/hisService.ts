@@ -4,6 +4,7 @@ export interface HisConfig {
   baseUrl: string;
   division: string;
   doctorCode: string;
+  pin: string; // 沒開 Tailscale 時必填；只存這台裝置
   autoSync: boolean;
   dailyAutoSync: boolean;
 }
@@ -119,6 +120,7 @@ export const DEFAULT_HIS_CONFIG: HisConfig = {
   baseUrl: HIS_CLUSTER_URL,
   division: '330',
   doctorCode: '',
+  pin: '',
   autoSync: false,
   dailyAutoSync: true,
 };
@@ -130,6 +132,23 @@ export function isClusterBaseUrl(url: string): boolean {
 
 let cachedActiveNode: { url: string; at: number } | null = null;
 const ACTIVE_NODE_TTL_MS = 3 * 60 * 1000;
+
+// 節點有回應但不接受目前的 PIN（401）或已暫時鎖定（429）
+export class HisPinError extends Error {}
+
+function pinErrorFor(status: number, serverMsg?: string): HisPinError {
+  if (status === 429) return new HisPinError(serverMsg || 'PIN 碼錯誤次數過多，請稍後再試');
+  return new HisPinError(
+    loadHisConfig().pin
+      ? 'PIN 碼不正確，請到「匯入」視窗的齒輪重新填寫'
+      : '沒有開 Tailscale 時要填 PIN 碼，請到「匯入」視窗的齒輪填寫'
+  );
+}
+
+function pinHeaders(): Record<string, string> {
+  const { pin } = loadHisConfig();
+  return pin ? { 'X-OR-PIN': pin } : {};
+}
 
 function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -149,7 +168,8 @@ function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
           }
         },
         err => {
-          lastErr = err;
+          // 全部失敗時優先回報 PIN 問題，而不是其他節點的連線失敗
+          if (!(lastErr instanceof HisPinError)) lastErr = err;
           pending -= 1;
           if (!settled && pending === 0) {
             reject(lastErr || new Error('全部院內節點皆無法連線'));
@@ -174,8 +194,12 @@ async function probeNode(url: string, timeoutMs = 2500): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${url}/api/auth`, { signal: controller.signal });
-    if (res.ok || res.status === 401) return url;
+    const res = await fetch(`${url}/api/auth`, { signal: controller.signal, headers: pinHeaders() });
+    if (res.ok) return url;
+    if (res.status === 401 || res.status === 429) {
+      const data = await res.json().catch(() => null);
+      throw pinErrorFor(res.status, data?.error);
+    }
     throw new Error(`HTTP ${res.status}`);
   } finally {
     clearTimeout(timer);
@@ -212,6 +236,7 @@ export function loadHisConfig(): HisConfig {
       baseUrl,
       division: typeof parsed.division === 'string' && parsed.division.trim() ? parsed.division.trim() : DEFAULT_HIS_CONFIG.division,
       doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
+      pin: typeof parsed.pin === 'string' ? parsed.pin.trim() : '',
       autoSync: Boolean(parsed.autoSync),
       dailyAutoSync: parsed.dailyAutoSync === undefined ? true : Boolean(parsed.dailyAutoSync),
     };
@@ -236,8 +261,9 @@ async function singleHisFetch<T>(nodeUrl: string, path: string, timeoutMs = 1500
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${nodeUrl}${path}`, { signal: controller.signal });
+    const res = await fetch(`${nodeUrl}${path}`, { signal: controller.signal, headers: pinHeaders() });
     const data = await res.json();
+    if (res.status === 401 || res.status === 429) throw pinErrorFor(res.status, data?.error);
     if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
     return data as T;
   } catch (err: any) {
@@ -257,7 +283,8 @@ async function hisFetch<T>(baseUrl: string, path: string, timeoutMs = 15000): Pr
   let node: string;
   try {
     node = await resolveHisClusterNode();
-  } catch {
+  } catch (err) {
+    if (err instanceof HisPinError) throw err;
     throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
   }
   try {
@@ -327,7 +354,7 @@ export async function generateHisBriefing(
     try {
       const res = await fetch(`${nodeUrl}/api/gmr/briefing`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...pinHeaders() },
         body: JSON.stringify({
           chart: payload.chartNumber,
           division: payload.division || '330',
@@ -355,7 +382,8 @@ export async function generateHisBriefing(
   let node: string;
   try {
     node = await resolveHisClusterNode();
-  } catch {
+  } catch (err) {
+    if (err instanceof HisPinError) throw err;
     throw new Error('無法連線至任一院內節點（wpb005 / wpb128 / wpb265 / wpi018），請確認 Tailscale 已開啟');
   }
   try {
