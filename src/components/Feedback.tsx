@@ -61,7 +61,7 @@ export default function Feedback({ email, onClose }: Props) {
           autoFocus
           aria-label="發生了什麼事？"
           placeholder="發生了什麼事？"
-          className="w-full rounded-xl menu-track p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-sage-500/40"
+          className="w-full rounded-xl border p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-sage-500/40"
         />
         {error && <p role="alert" className="text-xs text-terracotta-600">{error}</p>}
         <div className="flex items-center justify-between gap-3">

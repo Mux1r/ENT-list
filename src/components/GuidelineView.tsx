@@ -155,7 +155,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
                 onChange={e => setQuery(e.target.value)}
                 placeholder="搜尋部位、代碼或英文關鍵字"
                 aria-label="搜尋指引"
-                className="w-full h-11 pl-10 pr-10 rounded-2xl border border-natural-200 bg-white text-base sm:text-sm text-natural-900 placeholder:text-natural-400 outline-none focus:border-sage-400"
+                className="w-full h-11 pl-10 pr-10 rounded-2xl border text-base sm:text-sm text-natural-900 placeholder:text-natural-400 outline-none focus:border-sage-400"
               />
               {query && <button onClick={() => setQuery('')} aria-label="清除搜尋" className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-natural-400"><X className="w-4 h-4" /></button>}
             </div>

@@ -271,7 +271,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <select
                     value={hisCfg.division}
                     onChange={(e) => handleHisDivChange(e.target.value)}
-                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border border-natural-200 bg-natural-50 text-xs font-bold text-natural-800 outline-hidden focus:border-sage-500"
+                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border text-xs font-bold text-natural-800 outline-hidden focus:border-sage-500"
                   >
                     {hisDivs.length === 0 ? (
                       <option value={hisCfg.division}>耳鼻喉科 {hisCfg.division}</option>
@@ -286,7 +286,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <select
                     value={hisCfg.doctorCode}
                     onChange={(e) => handleHisDrChange(e.target.value)}
-                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border border-natural-200 bg-natural-50 text-xs font-bold text-natural-800 outline-hidden focus:border-sage-500"
+                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border text-xs font-bold text-natural-800 outline-hidden focus:border-sage-500"
                   >
                     <option value="">全部主治醫師</option>
                     {hisDocs.map(d => (
@@ -332,7 +332,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         saveHisConfig(next);
                       }}
                       placeholder="https://mux1r.github.io/his-bridge"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-natural-200 bg-white font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
                   </div>
                   <div className="flex items-center gap-3 py-2">
@@ -356,7 +356,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                       placeholder="有開 Tailscale 可以不填"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-natural-200 bg-white text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border text-xs text-natural-800 outline-hidden focus:border-sage-500"
                     />
                   </div>
                   <label className="flex flex-row-reverse items-center justify-between gap-3 py-3 cursor-pointer">

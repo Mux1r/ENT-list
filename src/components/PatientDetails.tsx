@@ -154,7 +154,7 @@ function LiveInput({ value, onChange, onEnter, autoFocus, className, placeholder
       rows={1}
       value={text}
       placeholder={placeholder}
-      className={`[field-sizing:content] resize-none overflow-hidden block ${className || ''}`}
+      className={`[field-sizing:content] resize-none overflow-hidden block ${className ||''}`}
       autoFocus={autoFocus}
       onFocus={() => { editing.current = true; }}
       onBlur={() => { editing.current = false; setText(value); }}
@@ -934,7 +934,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 onChange={(e) => handleLocalChange('bedNumber', e.target.value)}
                 onBlur={() => syncField('bedNumber', localFields.bedNumber.trim() || patient.bedNumber)}
                 placeholder="床號"
-                className={`w-[72px] h-[28px] px-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center outline-hidden focus:ring-2 focus:ring-sage-500/25 transition-all duration-200 ${(STATUS_TONE[patient.status] ?? STATUS_TONE.Discharged).chip}`}
+                className={`w-[72px] h-[28px] px-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center outline-hidden focus:ring-2 focus:ring-sage-500/25 transition-all duration-200 text-natural-700`}
               />
             ) : (
               <DropdownSelect
@@ -956,8 +956,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             placeholder="姓名"
             className={`min-w-0 font-extrabold tracking-tight outline-hidden transition-all duration-200 ease-out ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other} ${
               editHeader
-                ? 'flex-1 text-sm h-[28px] px-2 rounded-lg bg-white border border-natural-200 focus:border-sage-500'
-                : 'text-[17px] h-[28px] px-0 bg-transparent border border-transparent [field-sizing:content] max-w-[120px] truncate pointer-events-none'
+                ?'flex-1 text-sm h-[28px] px-2 rounded-lg border focus:border-sage-500'
+                :'text-[17px] h-[28px] px-0 bg-transparent border border-transparent [field-sizing:content] max-w-[120px] truncate pointer-events-none'
             }`}
           />
 
@@ -972,8 +972,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             placeholder="歲"
             className={`shrink-0 text-xs font-medium tabular-nums outline-hidden appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all duration-200 ease-out ${
               editHeader
-                ? 'w-12 h-[28px] px-1.5 rounded-lg bg-white border border-natural-200 text-natural-700 font-bold text-center focus:border-sage-500'
-                : 'w-7 h-[28px] px-0 bg-transparent border border-transparent text-natural-400 text-left pointer-events-none'
+                ?'w-12 h-[28px] px-1.5 rounded-lg border text-natural-700 font-bold text-center focus:border-sage-500'
+                :'w-7 h-[28px] px-0 bg-transparent border border-transparent text-natural-400 text-left pointer-events-none'
             }`}
           />
 
@@ -1138,8 +1138,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
           placeholder={editHeader ? '診斷' : '未填診斷'}
           className={`mt-2 w-full [field-sizing:content] min-h-[2.8em] text-[13px] font-semibold leading-relaxed resize-none outline-hidden transition-all duration-200 ease-out placeholder-natural-300 ${
             editHeader
-              ? 'px-3 py-2 rounded-xl bg-white border border-natural-200 text-natural-800 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/15'
-              : 'px-0 py-0 rounded-none bg-transparent border border-transparent text-natural-700 pointer-events-none overflow-hidden'
+              ?'px-3 py-2 rounded-xl border text-natural-800 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/15'
+              :'px-0 py-0 rounded-none bg-transparent border border-transparent text-natural-700 pointer-events-none overflow-hidden'
           }`}
         />
 
@@ -1191,7 +1191,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   tabIndex={editHeader ? 0 : -1}
                   onChange={(e) => handleLocalChange('chartNumber', e.target.value)}
                   onBlur={() => syncField('chartNumber', localFields.chartNumber)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-natural-200 font-mono text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full px-2.5 py-1.5 rounded-lg border font-mono text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
                 />
               </div>
               <div>
@@ -1204,7 +1204,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     handleLocalChange('admissionDate', e.target.value);
                     syncField('admissionDate', e.target.value);
                   }}
-                  className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-white border border-natural-200 text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
                 />
               </div>
               <div>
@@ -1217,7 +1217,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     handleLocalChange('opDate', e.target.value);
                     syncField('opDate', e.target.value);
                   }}
-                  className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-white border border-natural-200 text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
                 />
               </div>
               <div>
@@ -1230,7 +1230,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     handleLocalChange('dischargeDate', e.target.value);
                     syncField('dischargeDate', e.target.value);
                   }}
-                  className="w-full min-w-0 px-2 py-1.5 rounded-lg bg-white border border-natural-200 text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
                 />
               </div>
               <div className="col-span-2">
@@ -1241,7 +1241,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                   value={localFields.opProcedure}
                   onChange={(e) => handleLocalChange('opProcedure', e.target.value)}
                   onBlur={() => syncField('opProcedure', localFields.opProcedure)}
-                  className="w-full px-2.5 py-1.5 rounded-lg bg-white border border-natural-200 text-xs font-medium text-natural-800 leading-relaxed resize-none outline-hidden focus:border-sage-500"
+                  className="w-full px-2.5 py-1.5 rounded-lg border text-xs font-medium text-natural-800 leading-relaxed resize-none outline-hidden focus:border-sage-500"
                 />
               </div>
             </div>
@@ -1499,7 +1499,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     }
                   }}
                   placeholder="交班報告…"
-                  className="w-full min-h-[60vh] p-3 bg-natural-50 border border-natural-200 rounded-xl font-mono text-xs leading-relaxed text-natural-800 placeholder-natural-300 resize-y focus:outline-hidden focus:border-sage-500 focus:ring-1 focus:ring-sage-500"
+                  className="w-full min-h-[60vh] p-3 border rounded-xl font-mono text-xs leading-relaxed text-natural-800 placeholder-natural-300 resize-y focus:outline-hidden focus:border-sage-500 focus:ring-1 focus:ring-sage-500"
                 />
               ) : patient.briefing ? (
                 <Markdown text={patient.briefing} />
@@ -2116,7 +2116,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                     value={jsonText}
                     onChange={(e) => { setJsonText(e.target.value); setJsonError(''); }}
                     placeholder="貼上交班報告或 JSON…"
-                    className="w-full px-3.5 py-3 bg-natural-50 border border-natural-200 rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none"
+                    className="w-full px-3.5 py-3 border rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none"
                   />
                   {jsonError && (
                     <p className="text-xs text-terracotta-600 bg-terracotta-50 border border-terracotta-100 rounded-lg px-3 py-2">{jsonError}</p>
@@ -2173,7 +2173,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
                 value={stopReason}
                 onChange={e => setStopReason(e.target.value)}
                 placeholder="選填…"
-                className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
+                className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
               />
             </div>
             <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -2206,26 +2206,26 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             <div className="p-4 space-y-3">
               <div>
                 <label className="block text-[11px] font-bold text-natural-400 mb-1">藥物名稱 *</label>
-                <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">劑量</label>
-                  <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">頻率</label>
-                  <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">途徑</label>
-                  <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">開始日期</label>
-                  <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
             </div>
@@ -2259,38 +2259,38 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             <div className="p-4 space-y-3">
               <div>
                 <label className="block text-[11px] font-bold text-natural-400 mb-1">項目名稱 *</label>
-                <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                  <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                  <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
                     {LAB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">採檢日期</label>
-                  <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">數值</label>
-                  <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">單位</label>
-                  <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">參考範圍</label>
-                  <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">回報日期</label>
-                  <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
@@ -2347,17 +2347,17 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">檢查名稱 *</label>
-                  <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">開立日期</label>
-                  <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                  <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                  <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
                     <option value="">自動</option>
                     {EXAM_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                   </select>
@@ -2379,7 +2379,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
               </div>
               <div>
                 <label className="block text-[11px] font-bold text-natural-400 mb-1">結果</label>
-                <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none" />
+                <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none" />
               </div>
             </div>
             <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">

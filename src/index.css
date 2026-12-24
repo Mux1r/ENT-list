@@ -36,7 +36,7 @@
   --color-natural-100: #ece6dc;
   --color-natural-200: #d5cbbd;
   --color-natural-300: #a3998a;
-  --color-natural-400: #847a6d;
+  --color-natural-400: #766c60;
   --color-natural-500: #665f55;
   --color-natural-600: #433e38;
   --color-natural-700: #332f2a;
@@ -57,7 +57,7 @@
   --color-terracotta-100: #f5ded6;
   --color-terracotta-200: #ecc0b1;
   --color-terracotta-400: #db8970;
-  --color-terracotta-500: #cc6d50;
+  --color-terracotta-500: #bf5d40;
   --color-terracotta-600: #b75b3f;
   --color-terracotta-700: #984932;
   --color-terracotta-800: #7c3a27;
@@ -68,15 +68,15 @@
   --color-clay-200: #e2c5a6;
   --color-clay-300: #d5b494;
   --color-clay-400: #c7a07e;
-  --color-clay-500: #b28765;
-  --color-clay-600: #966d4e;
+  --color-clay-500: #96694a;
+  --color-clay-600: #875e41;
   --color-clay-700: #7a563b;
   --color-clay-800: #5f422d;
 
   /* 莫蘭迪藍（男）＋ 莫蘭迪紅（女） */
   --color-clinical-50: #edf2f6;
   --color-clinical-100: #d4dfe8;
-  --color-clinical-500: #6f8ba1;
+  --color-clinical-500: #5c7990;
   --color-clinical-600: #577389;
   --color-clinical-700: #435c70;
 
@@ -102,10 +102,11 @@
   --glass-shadow: 0 6px 20px -10px rgb(42 40 36 / 0.18);
   --scrim: rgb(30 28 25 / 0.2);
   --seg-thumb: #fff;
+  --field: #fff;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #93c083 34%, transparent);
-  --wash-b: color-mix(in srgb, #ee9a7c 24%, transparent);
-  --wash-c: color-mix(in srgb, #e2bd74 24%, transparent);
+  --wash-a: color-mix(in srgb, #e8cb92 17%, transparent);
+  --wash-b: color-mix(in srgb, #e2b09f 13%, transparent);
+  --wash-c: color-mix(in srgb, #dcb491 13%, transparent);
   --tone-hue: 138;
 }
 
@@ -126,10 +127,11 @@ html.dark {
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
   --seg-thumb: #4a4a42;
+  --field: #1a1a17;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #77a86c 24%, transparent);
-  --wash-b: color-mix(in srgb, #c4745a 20%, transparent);
-  --wash-c: color-mix(in srgb, #b08c48 16%, transparent);
+  --wash-a: color-mix(in srgb, #94794a 13%, transparent);
+  --wash-b: color-mix(in srgb, #99614e 11%, transparent);
+  --wash-c: color-mix(in srgb, #8f6a45 10%, transparent);
 
   --color-natural-50: #20201d;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 #272723 略亮，才不會變成黑線 */
@@ -370,15 +372,6 @@ html.dark .menu-line { border-color: rgba(255, 255, 255, 0.1); }
   background-color: rgba(255, 255, 255, 0.6);
 }
 html.dark .menu-card {
-  border-color: rgba(255, 255, 255, 0.1);
-  background-color: rgba(255, 255, 255, 0.05);
-}
-
-@utility menu-track {
-  border: 1px solid rgba(213, 203, 189, 0.7);
-  background-color: rgba(0, 0, 0, 0.04);
-}
-html.dark .menu-track {
   border-color: rgba(255, 255, 255, 0.1);
   background-color: rgba(255, 255, 255, 0.05);
 }

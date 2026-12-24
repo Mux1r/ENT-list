@@ -970,6 +970,7 @@ export default function App() {
       <main className="h-full flex flex-col overflow-hidden relative">
         {/* 清單捲到 top bar 上緣就淡掉，不會在卡片上方露出半截字 */}
         <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-8 z-10" />
+        <div aria-hidden="true" className="page-veil" />
         {/* 懸浮的 top bar：左邊標誌＋名稱，最右邊設定，與 Rixvia、Pheluna 同一套 */}
         <header className="glass-bar h-12 mx-2 mt-2 mb-2 md:mx-4 px-2 rounded-full flex items-center gap-1 justify-between shrink-0 z-20">
           {/* 病患內頁時右側動作靠右 */}
@@ -1320,7 +1321,7 @@ export default function App() {
                   autoFocus
                   value={dischargePlan.date}
                   onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-natural-200 bg-natural-50 text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+                  className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
                 />
               </div>
               <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -1696,7 +1697,7 @@ export default function App() {
                     {user.photoURL ? (
                       <img src={user.photoURL} alt="" referrerPolicy="no-referrer" className="w-10 h-10 rounded-full shrink-0 object-cover" />
                     ) : (
-                      <span className="w-10 h-10 rounded-full bg-sage-100 flex items-center justify-center font-bold text-sage-700 text-sm shrink-0">
+                      <span className="w-10 h-10 rounded-full border border-[var(--glass-line)] bg-[var(--glass-modal)] flex items-center justify-center font-bold text-natural-700 text-sm shrink-0">
                         {user.displayName?.charAt(0) || 'D'}
                       </span>
                     )}

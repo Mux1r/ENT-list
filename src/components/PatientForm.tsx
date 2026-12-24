@@ -77,7 +77,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                   type="text"
                   value={formData.name}
                   onChange={(e) => updateField('name', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                  className="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                 />
               </div>
               <div>
@@ -87,7 +87,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                   value={formData.bedNumber}
                   onChange={(e) => updateField('bedNumber', e.target.value)}
                   placeholder="1405-1"
-                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                  className="w-full px-3 py-2.5 border rounded-xl text-sm font-mono focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                 />
               </div>
               <div>
@@ -95,7 +95,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                 <select
                   value={formData.gender}
                   onChange={(e) => updateField('gender', e.target.value as Gender)}
-                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all cursor-pointer"
+                  className="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all cursor-pointer"
                 >
                   <option value="Male">男</option>
                   <option value="Female">女</option>
@@ -108,7 +108,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                   inputMode="numeric"
                   value={formData.age || ''}
                   onChange={(e) => updateField('age', parseInt(e.target.value) || 0)}
-                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                  className="w-full px-3 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                 />
               </div>
               <div>
@@ -118,7 +118,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                   inputMode="numeric"
                   value={formData.chartNumber}
                   onChange={(e) => updateField('chartNumber', e.target.value)}
-                  className="w-full px-3 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm font-mono focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                  className="w-full px-3 py-2.5 border rounded-xl text-sm font-mono focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                 />
               </div>
               <div>
@@ -127,7 +127,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                   type="date"
                   value={formData.admissionDate}
                   onChange={(e) => updateField('admissionDate', e.target.value)}
-                  className="w-full min-w-0 px-2.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                  className="w-full min-w-0 px-2.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                 />
               </div>
             </div>
@@ -138,7 +138,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                 rows={3}
                 value={formData.diagnosis}
                 onChange={(e) => updateField('diagnosis', e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden transition-all resize-none font-medium text-natural-800"
+                className="w-full px-3.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden transition-all resize-none font-medium text-natural-800"
               />
             </div>
 
@@ -151,7 +151,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                       type="date"
                       value={formData.opDate || ''}
                       onChange={(e) => updateField('opDate', e.target.value)}
-                      className="w-full min-w-0 px-2.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                      className="w-full min-w-0 px-2.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                     />
                   </div>
                   <div>
@@ -160,7 +160,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                       type="date"
                       value={formData.dischargeDate || ''}
                       onChange={(e) => updateField('dischargeDate', e.target.value)}
-                      className="w-full min-w-0 px-2.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
+                      className="w-full min-w-0 px-2.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-bold transition-all"
                     />
                   </div>
                 </div>
@@ -170,7 +170,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
                     type="text"
                     value={formData.opProcedure || ''}
                     onChange={(e) => updateField('opProcedure', e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-natural-50 border border-natural-200 rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-medium text-natural-800 transition-all"
+                    className="w-full px-3.5 py-2.5 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden font-medium text-natural-800 transition-all"
                   />
                 </div>
               </>
