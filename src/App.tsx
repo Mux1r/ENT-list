@@ -7,7 +7,6 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronDown,
-  ChevronsUpDown,
   Stethoscope,
   Settings,
   FileUp,
@@ -371,10 +370,10 @@ export default function App() {
   // 三個主畫面 + 臨床指引（疊在上面的全頁，不切換主畫面）。由 top bar 左邊的下拉切換。
   const currentView = showSchedule ? 'schedule' : showDischarged ? 'discharged' : 'list';
   const NAV = [
-    { key: 'list', label: '病患列表', icon: <Users className="w-[15px] h-[15px] shrink-0" />, count: activeCount, tone: 'sage' },
-    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-[15px] h-[15px] shrink-0" />, tone: 'clinical' },
-    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-[15px] h-[15px] shrink-0" />, count: dischargedCount, tone: 'clay' },
-    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-[15px] h-[15px] shrink-0" />, tone: 'blush' },
+    { key: 'list', label: '病患列表', icon: <Users className="w-4 h-4 shrink-0" />, count: activeCount, tone: 'sage' },
+    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-4 h-4 shrink-0" />, tone: 'clinical' },
+    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-4 h-4 shrink-0" />, count: dischargedCount, tone: 'clay' },
+    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-4 h-4 shrink-0" />, tone: 'blush' },
   ] as { key: string; label: string; icon: React.ReactNode; count?: number; tone: string }[];
   const current = NAV.find(n => n.key === currentView)!;
   const goNav = (key: string) => {
@@ -918,36 +917,33 @@ export default function App() {
     <div className="h-dvh bg-chrome overflow-hidden font-sans text-natural-600">
       {/* Main Content */}
       <main className="h-full flex flex-col overflow-hidden relative">
-        {/* 清單捲到 top bar 上緣就淡掉，不會在卡片上方露出半截字 */}
-        <div aria-hidden="true" className="absolute inset-x-0 top-0 h-8 z-10 pointer-events-none bg-linear-to-b from-[var(--chrome)] from-20% to-transparent" />
         {/* 懸浮的 top bar：左邊標誌＋簡稱（點擊切換功能），最右邊設定，與 Rixvia、Pheluna 同一套 */}
-        <header className="glass-bar h-12 mx-2 mt-2 mb-2 md:mx-4 px-1.5 rounded-xl flex items-center gap-1 justify-between shrink-0 z-20">
+        <header className="h-12 mx-2 mt-2 mb-2 md:mx-4 px-1.5 rounded-xl border border-natural-200/70 bg-white shadow-sm flex items-center gap-1 justify-between shrink-0 z-10">
           {/* 病患內頁時右側動作靠右 */}
           <div className={`flex items-center gap-1 ${selectedPatientId ? 'flex-1 min-w-0' : 'shrink-0'}`}>
             {!selectedPatientId && (
-            <div className="flex items-center shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]">
+            <div className="flex items-center gap-2.5 shrink-0 animate-bar-in motion-reduce:animate-none [--bar-from:-8px]">
             <span className="flex items-center gap-1.5 pl-1.5 text-sm font-extrabold text-natural-900">
               <BrandMark mascot={iconStyle === 'mascot'} className="w-5 h-5 shrink-0 text-sage-600" />
               Vitas
             </span>
-            <span aria-hidden="true" className="bar-seam max-[350px]:mx-1" />
             <div className="relative" onKeyDown={e => { if (e.key === 'Escape') setNavOpen(false); }}>
               <button
                 onClick={() => setNavOpen(v => !v)}
                 title="切換功能"
                 aria-haspopup="menu"
                 aria-expanded={navOpen}
-                className="group flex items-center gap-1.5 max-[350px]:gap-1 h-9 px-2 max-[350px]:px-0.5 rounded-lg text-[13px] font-bold text-natural-700 whitespace-nowrap active:opacity-60"
+                className="flex items-center gap-1.5 h-8 px-2.5 max-[350px]:px-2 rounded-lg bg-natural-100/60 hover:bg-natural-100 transition-colors text-[13px] font-bold text-natural-700 whitespace-nowrap"
               >
                     <span className="max-[380px]:hidden" style={{ color: `var(--color-${current.tone}-600)` }}>{current.icon}</span>
                     {current.label}
                     {current.count !== undefined && <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{current.count}</span>}
-                    <ChevronsUpDown className={`w-3 h-3 shrink-0 ${navOpen ? '' : 'opacity-45 group-hover:opacity-100'}`} />
+                    <ChevronDown className={`max-[350px]:hidden w-3.5 h-3.5 shrink-0 text-natural-400 transition-transform ${navOpen ? 'rotate-180' : ''}`} />
               </button>
               {navOpen && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setNavOpen(false)} />
-                  <div role="menu" className="absolute top-full left-0 mt-3 p-[5px] min-w-[200px] glass rounded-[14px] z-50 animate-menu-in motion-reduce:animate-none">
+                  <div role="menu" className="absolute top-full left-0 mt-2 py-1.5 min-w-44 bg-white rounded-xl border border-natural-200/80 shadow-lg z-50">
                     {NAV.map(n => {
                       const active = n.key === currentView;
                       return (
@@ -956,14 +952,13 @@ export default function App() {
                           role="menuitem"
                           aria-current={active ? 'page' : undefined}
                           onClick={() => goNav(n.key)}
-                          className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-[9px] text-[13px] font-bold text-left hover:bg-natural-50 ${
-                            active ? 'text-natural-900' : 'text-natural-500'
+                          className={`w-full flex items-center gap-2.5 px-3 h-9 text-[13px] text-left transition-colors ${
+                            active ? 'bg-natural-100 text-natural-900 font-bold' : 'text-natural-600 hover:bg-natural-50'
                           }`}
                         >
                           <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
                           {n.label}
-                          {n.count !== undefined && <span className="text-[11px] font-normal text-natural-400 tabular-nums">{n.count}</span>}
-                          {active && <Check className="w-3.5 h-3.5 ml-auto shrink-0 text-sage-600" />}
+                          {n.count !== undefined && <span className="ml-auto text-[11px] text-natural-400 tabular-nums">{n.count}</span>}
                         </button>
                       );
                     })}
@@ -976,25 +971,23 @@ export default function App() {
             {selectedPatientId && (
               <>
                 {/* 病患內頁：名稱讓位給返回（寫的是會回到哪裡），右邊的區塊換成切換病患 */}
-                <div className="flex items-center shrink-0 animate-bar-in motion-reduce:animate-none">
+                <div className="flex items-center gap-1 shrink-0 animate-bar-in motion-reduce:animate-none">
                   <button
                     onClick={() => setSelectedPatientId(null)}
                     title="返回"
                     aria-label={`返回${current.label}`}
-                    className="flex items-center gap-1 h-9 pl-1 pr-1 rounded-lg text-[13px] font-bold text-natural-700 whitespace-nowrap active:opacity-60"
+                    className="flex items-center gap-1 h-9 pl-1 pr-2 rounded-lg text-[13px] font-bold text-natural-700 whitespace-nowrap hover:bg-natural-100 transition-colors"
                   >
                     <ChevronLeft className="w-4 h-4 shrink-0" />
                     {current.label}
                   </button>
-                  <span aria-hidden="true" className={`bar-seam ml-1.5 ${editHeader ? 'max-sm:hidden' : ''}`} />
                   <button
                     onClick={() => setShowPatientSwitcher(true)}
                     title="切換病患"
-                    className={`${editHeader ? 'hidden sm:flex' : 'flex'} group items-center gap-1.5 h-9 px-2 rounded-lg text-[13px] font-bold text-natural-700 whitespace-nowrap active:opacity-60`}
+                    className={`${editHeader ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 h-8 px-2.5 rounded-lg bg-natural-100/60 hover:bg-natural-100 text-[13px] font-bold text-natural-700 whitespace-nowrap transition-colors`}
                   >
                     <Users className="w-3.5 h-3.5 shrink-0 text-natural-500" />
                     <span className="max-[350px]:hidden">切換</span>
-                    <ChevronsUpDown className="w-3 h-3 shrink-0 opacity-45 group-hover:opacity-100" />
                   </button>
                 </div>
 
@@ -1193,13 +1186,13 @@ export default function App() {
         </AnimatePresence>
 
         {statusPick && (
-          <div className="fixed inset-0 scrim z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStatusPick(null)}>
+          <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setStatusPick(null)}>
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
+              className="modal-surface w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-natural-200/80 overflow-hidden"
             >
               <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
                 <span className="w-9 h-1 rounded-full bg-natural-200" />
@@ -1217,7 +1210,7 @@ export default function App() {
                     key={s}
                     onClick={() => setStatusPick({ ...statusPick, sel: s })}
                     className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
-                      s === statusPick.sel ? 'text-natural-900' : 'text-natural-600 hover:bg-natural-50'
+                      s === statusPick.sel ? 'bg-sage-50 text-sage-800' : 'text-natural-600 hover:bg-natural-50'
                     }`}
                   >
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_TONE[s].dot}`} />
@@ -1245,13 +1238,13 @@ export default function App() {
         )}
 
         {dischargePlan && (
-          <div className="fixed inset-0 scrim z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setDischargePlan(null)}>
+          <div className="fixed inset-0 bg-natural-900/30 backdrop-blur-xs z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onClick={() => setDischargePlan(null)}>
             <motion.div
               initial={{ opacity: 0, y: 20, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               transition={{ duration: 0.16, ease: 'easeOut' }}
               onClick={(e) => e.stopPropagation()}
-              className="glass-modal w-full max-w-sm rounded-t-2xl sm:rounded-2xl overflow-hidden"
+              className="modal-surface w-full max-w-sm rounded-t-2xl sm:rounded-2xl border border-natural-200/80 overflow-hidden"
             >
               <div className="sm:hidden flex justify-center pt-2.5 pb-0.5">
                 <span className="w-9 h-1 rounded-full bg-natural-200" />
@@ -1301,10 +1294,7 @@ export default function App() {
           </div>
         )}
 
-        {/* 上方沒有編輯列或復原列時，清單往上墊到 top bar 後面，才會從玻璃底下捲過 */}
-        <div className={`flex-1 overflow-y-auto overscroll-y-contain bg-chrome ${
-          isEditMode || undoStatus ? 'p-0 sm:p-6 lg:p-8' : '-mt-16 pt-16 sm:px-6 sm:pt-22 sm:pb-6 lg:px-8 lg:pt-24 lg:pb-8'
-        }`}>
+        <div className="flex-1 overflow-y-auto overscroll-y-contain bg-chrome p-0 sm:p-6 lg:p-8">
           <AnimatePresence mode="wait">
             {!selectedPatientId && showSchedule ? (
               <motion.div
@@ -1752,13 +1742,13 @@ export default function App() {
         <AnimatePresence>
           {showPatientSwitcher && (
             <>
-              <div className="fixed inset-0 scrim z-40" onClick={() => setShowPatientSwitcher(false)} />
+              <div className="fixed inset-0 bg-natural-900/25 backdrop-blur-[1px] z-40" onClick={() => setShowPatientSwitcher(false)} />
               <motion.div
                 initial={{ x: -288 }}
                 animate={{ x: 0 }}
                 exit={{ x: -288 }}
                 transition={{ type: 'spring', stiffness: 420, damping: 36 }}
-                className="fixed top-0 left-0 bottom-0 w-72 glass-modal [--surface:var(--color-natural-100)] border-y-0 border-l-0 z-50 flex flex-col"
+                className="fixed top-0 left-0 bottom-0 w-72 glass-chrome border-r border-natural-200/80 z-50 flex flex-col"
               >
                 <div className="h-14 sm:h-15 px-4 border-b border-natural-200/70 flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-2">

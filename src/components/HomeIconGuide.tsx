@@ -29,7 +29,7 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, onClose, o
     <>
       複製專用連結
       <span className="mt-1.5 flex items-center gap-2">
-        <span className="flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px] bg-natural-50 text-natural-700">{link}</span>
+        <span className="flex-1 min-w-0 break-all select-all rounded-lg px-2.5 py-2 text-[11px] bg-natural-100 text-natural-700">{link}</span>
         <button type="button" onClick={copy} className="shrink-0 h-9 px-3 rounded-full flex items-center gap-1.5 text-white bg-sage-500 hover:bg-sage-600">
           {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           <span className="text-xs font-bold" aria-live="polite">{copied ? '已複製' : '複製'}</span>
@@ -49,8 +49,8 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, onClose, o
 
   return (
     <div className="fixed inset-0 z-[60] flex items-start justify-center px-4 pt-[calc(env(safe-area-inset-top)+7vh)]" role="dialog" aria-modal="true" aria-labelledby="home-icon-title">
-      <div className="absolute inset-0 scrim" onClick={onClose} />
-      <div className="glass-modal relative w-full max-w-md max-h-[86vh] overflow-y-auto rounded-3xl p-5 space-y-4 text-natural-900">
+      <div className="absolute inset-0 bg-natural-900/30 backdrop-blur-xs" onClick={onClose} />
+      <div className="modal-surface relative w-full max-w-md max-h-[86vh] overflow-y-auto rounded-3xl border border-natural-200/80 p-5 space-y-4 text-natural-900">
         <div className="flex items-center gap-3">
           <img src={iconSrc} alt="" className="w-14 h-14 rounded-[22%] shadow-sm shrink-0" />
           <div>
@@ -61,7 +61,7 @@ export default function HomeIconGuide({ platform, iconStyle, iconSrc, onClose, o
         <ol className="space-y-3 text-sm leading-relaxed">
           {steps.map((step, i) => (
             <li key={i} className="flex gap-3">
-              <span className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold bg-natural-50 text-natural-700">{i + 1}</span>
+              <span className="w-6 h-6 shrink-0 rounded-full flex items-center justify-center text-xs font-bold bg-natural-100 text-natural-700">{i + 1}</span>
               <div className="flex-1 min-w-0">{step}</div>
             </li>
           ))}
