@@ -1408,7 +1408,7 @@ export default function App() {
                                         <span className="w-11 shrink-0 font-mono text-xs text-natural-400 tabular-nums">
                                           {dDate}
                                         </span>
-                                        <span className={`text-sm font-bold shrink-0 truncate max-w-[5.5rem] ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
+                                        <span className={`text-sm font-extrabold shrink-0 truncate max-w-[5.5rem] ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
                                           {patient.name}
                                         </span>
                                         <span className="font-mono text-xs text-natural-400 shrink-0 tabular-nums">
@@ -1490,7 +1490,7 @@ export default function App() {
                                   className="flex-1 min-w-0 text-left disabled:pointer-events-none"
                                 >
                                   <div className="flex items-center gap-2">
-                                    <span className={`text-[15px] font-bold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
+                                    <span className={`text-[15px] font-extrabold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
                                       {patient.name}
                                     </span>
                                     <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
@@ -1801,7 +1801,7 @@ export default function App() {
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-1.5">
-                          <span className={`text-sm font-bold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
+                          <span className={`text-sm font-extrabold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
                           <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
                         </div>
                         <p className="text-xs text-natural-500 truncate mt-0.5">{splitDiagnosisProblems(patient.diagnosis, patient.problems).primary || '—'}</p>

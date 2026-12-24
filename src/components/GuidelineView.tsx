@@ -108,7 +108,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-2">
           <button onClick={onClose} aria-label="返回" className="p-2 -ml-2 rounded-full text-natural-500 hover:bg-natural-100"><ArrowLeft className="w-[18px] h-[18px]" /></button>
           <div className="min-w-0 flex-1">
-            <h2 id="guide-title" className="text-base font-bold leading-tight text-natural-900">臨床指引</h2>
+            <h2 id="guide-title" className="text-base font-extrabold leading-tight text-natural-900">臨床指引</h2>
             <p className="text-[11px] text-natural-500 truncate">NCCN 頭頸部{guide?.index.version && ` · ${guide.index.version} 版`}</p>
           </div>
           {status === 'ready' && (
@@ -135,7 +135,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
         <div className="flex-1 overflow-y-auto flex items-center justify-center p-6">
           <div className="max-w-sm text-center">
             <img src={`${import.meta.env.BASE_URL}${localStorage.getItem('ent_list_icon_style') === 'mascot' ? 'splash' : 'splash-pro'}.webp`} alt="" className="w-24 h-24 rounded-full mx-auto mb-5" />
-            <h3 className="text-base font-bold text-natural-900">選擇 NCCN 頭頸部 PDF</h3>
+            <h3 className="text-base font-extrabold text-natural-900">選擇 NCCN 頭頸部 PDF</h3>
             <p className="mt-2 text-xs leading-relaxed text-natural-500">第一次會自動建立目錄，之後打開就能用。{uid ? 'PDF 會存到你的私人資料庫，只有你的帳號能讀；其他裝置登入後會自動下載。' : '本機測試模式只存在這台裝置。'}</p>
             {error && <p role="alert" className="mt-3 text-xs text-terracotta-600">{error}</p>}
             <button onClick={() => fileRef.current?.click()} className="mt-5 inline-flex items-center gap-2 px-5 h-11 rounded-full bg-sage-600 text-white text-sm font-bold hover:bg-sage-700">

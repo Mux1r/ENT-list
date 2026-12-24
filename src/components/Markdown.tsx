@@ -19,7 +19,7 @@ export const tokenize = (s: string) => s.split(TOKEN);
 const inline = (s: string) =>
   tokenize(s).map((part, i) => {
     if (part.startsWith('**') && part.endsWith('**'))
-      return <strong key={i} className="font-bold text-natural-900">{part.slice(2, -2)}</strong>;
+      return <strong key={i} className="font-extrabold text-natural-900">{part.slice(2, -2)}</strong>;
     // 反引號包起來的日期也走日期樣式 —— AI 加不加反引號，看起來都一樣
     if (part.startsWith('`') && part.endsWith('`') && !DATE.test(part.slice(1, -1)))
       return <code key={i} className="px-1 py-0.5 bg-natural-100 rounded text-[11px] font-mono text-clinical-700">{part.slice(1, -1)}</code>;
@@ -54,7 +54,7 @@ export default function Markdown({ text }: { text: string }) {
     if (h) {
       const size = h[1].length <= 2 ? 'text-sm' : 'text-xs';
       out.push(
-        <h3 key={i} className={`${size} font-bold text-natural-900 mt-4 mb-1.5 first:mt-0`}>{inline(h[2])}</h3>
+        <h3 key={i} className={`${size} font-extrabold text-natural-900 mt-4 mb-1.5 first:mt-0`}>{inline(h[2])}</h3>
       );
       i++;
       continue;

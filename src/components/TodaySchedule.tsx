@@ -109,7 +109,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
         >
           {p.bedNumber}
         </span>
-        <span className={`text-[15px] font-bold truncate ${GENDER_TEXT[p.gender] ?? GENDER_TEXT.Other}`}>{p.name}</span>
+        <span className={`text-[15px] font-extrabold truncate ${GENDER_TEXT[p.gender] ?? GENDER_TEXT.Other}`}>{p.name}</span>
         <span className="text-xs text-natural-400 tabular-nums shrink-0">{p.age}</span>
       </>
     );

@@ -235,7 +235,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         <div className="shrink-0 bg-chrome px-4 py-3.5 sm:px-5 flex justify-between items-center">
           <div className="flex items-center gap-2 min-w-0">
             <Clipboard className="w-4 h-4 text-sage-600 shrink-0" />
-            <h3 className="text-base font-bold text-natural-900 leading-tight">匯入病患</h3>
+            <h3 className="text-base font-extrabold text-natural-900 leading-tight">匯入病患</h3>
           </div>
           <button
             onClick={onCancel}

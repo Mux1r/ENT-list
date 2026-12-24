@@ -55,7 +55,7 @@ export default function PatientForm({ patient, onSubmit, onCancel, onDelete }: P
         <div className="shrink-0 bg-white px-4 py-3.5 sm:px-5 border-b border-natural-100 flex justify-between items-center">
           <div className="flex items-center gap-2">
             {patient ? <FileEdit className="w-4 h-4 text-sage-600 shrink-0" /> : <UserPlus className="w-4 h-4 text-sage-600 shrink-0" />}
-            <h3 className="text-base font-bold text-natural-900">{patient ? '編輯病患' : '新增病患'}</h3>
+            <h3 className="text-base font-extrabold text-natural-900">{patient ? '編輯病患' : '新增病患'}</h3>
           </div>
           <button
             type="button"

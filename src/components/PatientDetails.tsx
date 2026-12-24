@@ -954,7 +954,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, onDe
             onChange={(e) => handleLocalChange('name', e.target.value)}
             onBlur={() => syncField('name', localFields.name.trim() || patient.name)}
             placeholder="姓名"
-            className={`min-w-0 font-bold tracking-tight outline-hidden transition-all duration-200 ease-out ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other} ${
+            className={`min-w-0 font-extrabold tracking-tight outline-hidden transition-all duration-200 ease-out ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other} ${
               editHeader
                 ? 'flex-1 text-sm h-[28px] px-2 rounded-lg bg-white border border-natural-200 focus:border-sage-500'
                 : 'text-[17px] h-[28px] px-0 bg-transparent border border-transparent [field-sizing:content] max-w-[120px] truncate pointer-events-none'
