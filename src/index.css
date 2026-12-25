@@ -27,27 +27,27 @@
   --font-weight-extrabold: 600;
 
   /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
-  --color-natural-50: #faf7f6;
-  --color-natural-100: #e9e6e5;
-  --color-natural-200: #cfcccb;
-  --color-natural-300: #9d9a99;
-  --color-natural-400: #706d6c;
-  --color-natural-500: #62605f;
-  --color-natural-600: #403e3e;
-  --color-natural-700: #312f2e;
-  --color-natural-800: #262423;
-  --color-natural-900: #1e1c1b;
+  --color-natural-50: #f7f7fa;
+  --color-natural-100: #e6e6ea;
+  --color-natural-200: #cdcdd3;
+  --color-natural-300: #9a9aa3;
+  --color-natural-400: #6f6f78;
+  --color-natural-500: #5f5f68;
+  --color-natural-600: #404048;
+  --color-natural-700: #32323a;
+  --color-natural-800: #26262c;
+  --color-natural-900: #1d1d23;
 
-  /* 主色：藕荷紫 */
-  --color-main-50: #f8f1f9;
-  --color-main-100: #efe2f1;
-  --color-main-200: #dec8e1;
-  --color-main-300: #cbadcf;
-  --color-main-400: #b592ba;
-  --color-main-500: #9b74a2;
-  --color-main-600: #85608b;
-  --color-main-700: #6a486f;
-  --color-main-800: #543758;
+  /* 主色：藍紫 */
+  --color-main-50: #f5f4fe;
+  --color-main-100: #e8e4fd;
+  --color-main-200: #d3cbfb;
+  --color-main-300: #baadf4;
+  --color-main-400: #a18ee8;
+  --color-main-500: #7c65c6;
+  --color-main-600: #6e56b6;
+  --color-main-700: #584594;
+  --color-main-800: #42346e;
 
   /* 警示：偏高、異常、過期、刪除 */
   --color-alert-50: #fdf1f0;
@@ -59,13 +59,13 @@
   --color-alert-800: #81342f;
 
   /* 藍：男、偏低、出院日。粉：女 */
-  --color-info-50: #edf2f6;
-  --color-info-100: #d4dfe8;
-  --color-info-500: #5c7990;
-  --color-info-600: #577389;
-  --color-info-700: #435c70;
-  --color-pink-500: #ba728d;
-  --color-pink-600: #98526d;
+  --color-info-50: #edf4fb;
+  --color-info-100: #d6e5f4;
+  --color-info-500: #4b7ca9;
+  --color-info-600: #3e709d;
+  --color-info-700: #315a80;
+  --color-pink-500: #c55e8a;
+  --color-pink-600: #a74370;
 
   /* 待辦提醒 */
   --color-todo: #f0957f;
@@ -73,83 +73,83 @@
 }
 
 :root {
-  --chrome: #fcf8f5;
+  --chrome: #f9f9fc;
   --surface: #ffffff;
-  --lift-shadow: rgb(28 26 28 / 0.05);
+  --lift-shadow: rgb(26 26 36 / 0.05);
   color-scheme: light;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
-  --glass-line: rgb(40 36 38 / 0.14);
-  --bar-btn-line: rgb(40 36 38 / 0.24);
-  --glass-in: rgb(40 36 38 / 0.035);
-  --glass-shadow: 0 6px 20px -10px rgb(40 36 38 / 0.18);
-  --scrim: rgb(24 22 24 / 0.2);
+  --glass-line: rgb(32 32 46 / 0.14);
+  --bar-btn-line: rgb(32 32 46 / 0.24);
+  --glass-in: rgb(32 32 46 / 0.035);
+  --glass-shadow: 0 6px 20px -10px rgb(32 32 46 / 0.18);
+  --scrim: rgb(22 22 30 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --main: #84597f;
-  --wash-a: color-mix(in srgb, #ffceaa 48%, transparent);
-  --wash-b: color-mix(in srgb, #efc2e6 42%, transparent);
-  --tone-hue: 322;
+  --main: #6a51b3;
+  --wash-a: color-mix(in srgb, #f58aa8 30%, transparent);
+  --wash-b: color-mix(in srgb, #8f8cf2 30%, transparent);
+  --tone-hue: 292;
 }
 
-/* 深色模式：石墨灰底（--chrome），清單和卡片再亮一階（--surface） */
+/* 深色模式：冷灰底（--chrome），清單和卡片再亮一階（--surface） */
 html.dark {
-  --chrome: #111113;
-  --surface: #202023;
+  --chrome: #111318;
+  --surface: #1f2026;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(40 39 43 / 0.42);
-  --glass-modal: rgb(40 39 43 / 0.5);
+  --glass-pop: rgb(38 38 47 / 0.42);
+  --glass-modal: rgb(38 38 47 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --field: #18181a;
+  --field: #17181e;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #ff8ea0 19%, transparent);
-  --wash-b: color-mix(in srgb, #c987e6 24%, transparent);
+  --wash-a: color-mix(in srgb, #d968a8 20%, transparent);
+  --wash-b: color-mix(in srgb, #7a74ea 28%, transparent);
 
-  --color-natural-50: #201f22;
+  --color-natural-50: #202024;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
-  --color-natural-100: #343336;
-  --color-natural-200: #424144;
-  --color-natural-300: #6e6d70;
-  --color-natural-400: #939295;
-  --color-natural-500: #a7a6aa;
-  --color-natural-600: #bcbbbf;
-  --color-natural-700: #cdccd0;
-  --color-natural-800: #dad9dd;
-  --color-natural-900: #e5e4e8;
+  --color-natural-100: #333339;
+  --color-natural-200: #43434a;
+  --color-natural-300: #6d6e77;
+  --color-natural-400: #94949e;
+  --color-natural-500: #a8a8b1;
+  --color-natural-600: #bdbdc5;
+  --color-natural-700: #cecfd5;
+  --color-natural-800: #dcdce1;
+  --color-natural-900: #e6e6ea;
 
-  --color-main-50: #322733;
-  --color-main-100: #3f3141;
-  --color-main-200: #544057;
-  --color-main-300: #715775;
-  --color-main-400: #9d7aa2;
-  --color-main-500: #b08cb5;
-  --color-main-600: #bf9bc5;
-  --color-main-700: #d1b1d6;
-  --color-main-800: #e0c4e4;
+  --color-main-50: #2c2740;
+  --color-main-100: #373053;
+  --color-main-200: #493e70;
+  --color-main-300: #65569c;
+  --color-main-400: #8e7cd4;
+  --color-main-500: #a08fe5;
+  --color-main-600: #b2a4f1;
+  --color-main-700: #c5bbf7;
+  --color-main-800: #d4cefa;
 
-  --color-alert-50: #352624;
-  --color-alert-100: #44302d;
-  --color-alert-200: #5a3e3b;
-  --color-alert-500: #cf8881;
-  --color-alert-600: #da978f;
-  --color-alert-700: #e4ada6;
-  --color-alert-800: #edc1bc;
+  --color-alert-50: #3c2224;
+  --color-alert-100: #4d2a2d;
+  --color-alert-200: #713a40;
+  --color-alert-500: #e4828c;
+  --color-alert-600: #ed9aa1;
+  --color-alert-700: #f2b5b9;
+  --color-alert-800: #f6c9cb;
 
-  --color-info-50: #282f34;
-  --color-info-100: #313a42;
-  --color-info-500: #86a7c2;
-  --color-info-600: #96b4cc;
-  --color-info-700: #acc5da;
+  --color-info-50: #232c36;
+  --color-info-100: #2a3846;
+  --color-info-500: #78a6d3;
+  --color-info-600: #8db7e0;
+  --color-info-700: #a8c8e7;
 
-  --color-pink-500: #cc91a6;
-  --color-pink-600: #d9a2b5;
+  --color-pink-500: #d988a8;
+  --color-pink-600: #e8a1bc;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -166,22 +166,22 @@ html.dark .hover\:bg-white:hover {
 
 /* 深色模式實心徽章與主按鈕：保留文字用粉彩，實心填充改用深一階，確保白字對比 >= 4.5:1 */
 html.dark .bg-main-500 {
-  background-color: #846189 !important;
+  background-color: #6f59b5 !important;
 }
 html.dark .hover\:bg-main-600:hover {
-  background-color: #745379 !important;
+  background-color: #5f4b9e !important;
 }
 html.dark .bg-alert-500 {
-  background-color: #ac514b !important;
+  background-color: #aa4752 !important;
 }
 html.dark .hover\:bg-alert-600:hover {
-  background-color: #97453f !important;
+  background-color: #933a45 !important;
 }
 html.dark .bg-info-600 {
-  background-color: #4e6d85 !important;
+  background-color: #3d6b96 !important;
 }
 html.dark .bg-pink-500 {
-  background-color: #98556f !important;
+  background-color: #a2496f !important;
 }
 
 body {
