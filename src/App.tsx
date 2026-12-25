@@ -426,10 +426,8 @@ export default function App() {
   const view = selectedPatientId ? `3${selectedPatientId}` : `${NAV.indexOf(current)}`;
   const pageRef = useRef<HTMLDivElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
-  const actionsRef = useRef<HTMLDivElement>(null);
   anim.useTurn(pageRef, view);
   anim.useTurn(barRef, selectedPatientId ? 1 : 0);
-  anim.useTurn(actionsRef, selectedPatientId ? 2 : showSchedule ? 1 : 0);
   // 病患內頁從最上面開始看，返回時回到清單原本的位置
   const scrolled = useRef<Record<string, number>>({});
   useLayoutEffect(() => {
@@ -1064,7 +1062,7 @@ export default function App() {
           </div>
 
           {/* 右側動作：病患內頁和清單各一組。搜尋列先收起來，沒在用 */}
-          <div ref={actionsRef} className="flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1 justify-end">
+          <div className="flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1 justify-end">
             {selectedPatientId ? (
               <>
                 {selectedPatient && (
@@ -1200,7 +1198,7 @@ export default function App() {
               title="匯入病患"
               aria-label="匯入病患"
               data-tour="import"
-              className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 z-30 w-13 h-13 flex items-center justify-center btn-main rounded-full"
+              className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 z-10 w-13 h-13 flex items-center justify-center btn-main rounded-full"
             >
               <FileUp className="w-5 h-5" />
             </motion.button>

@@ -42,12 +42,14 @@ export const fold = {
 };
 
 /** 分頁、日期、內外頁換內容：新的直接換上，從旁邊滑一小段到位。不留舊的也不淡入，才不會有殘影或空白。
- *  order 變大是往後，從右邊進來；變小是往前，從左邊。ref 是一直都在的外框。Synaphis 的 turn 是同一段 */
-export function useTurn(ref: RefObject<HTMLElement | null>, order: number | string) {
+ *  order 變大是往後，從右邊進來；變小是往前，從左邊。ref 是一直都在的外框；外框裡有每頁都一樣的東西（日期列、篩選列）時，
+ *  用 part 指定只滑哪些，一樣的才不會跟著跳。Synaphis 的 turn 是同一段 */
+export function useTurn(ref: RefObject<HTMLElement | null>, order: number | string, part?: string) {
   const last = useRef(order);
   useLayoutEffect(() => {
     if (order !== last.current && !still()) {
-      ref.current?.animate({ transform: [`translateX(${order > last.current ? 10 : -10}px)`, 'none'] }, { duration: 260, easing: `cubic-bezier(${ease})` });
+      const from = `translateX(${order > last.current ? 4 : -4}px)`;
+      (part ? ref.current?.querySelectorAll(part) : [ref.current])?.forEach(el => el?.animate({ transform: [from, 'none'] }, { duration: 220, easing: `cubic-bezier(${ease})` }));
     }
     last.current = order;
   }, [order]);

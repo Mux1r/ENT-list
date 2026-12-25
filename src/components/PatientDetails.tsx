@@ -182,11 +182,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   // 分頁共用的「哪一天」；檢驗/檢查是累積資料，不受它影響
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const [selectedDay, setSelectedDay] = useState(todayStr);
-  // 換分頁整塊滑入；前後一天只動內容，日期列不動，才能連按。待辦每天都是同一份，不動
+  // 換分頁只滑內容，日期列不動；換日期只滑日期，沒變的內容不動
   const contentRef = useRef<HTMLDivElement>(null);
-  const dayRef = useRef<HTMLDivElement>(null);
-  anim.useTurn(contentRef, TABS.findIndex(t => t.key === activeTab));
-  anim.useTurn(dayRef, selectedDay);
+  anim.useTurn(contentRef, TABS.findIndex(t => t.key === activeTab), '[data-turn]');
+  anim.useTurn(contentRef, selectedDay, '[data-day]');
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [showWeek, setShowWeek] = useState(false);
   const [jsonText, setJsonText] = useState('');
@@ -856,7 +855,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 showWeek ? 'bg-natural-100 text-natural-700' : 'text-natural-500 hover:bg-natural-50'
               }`}
             >
-              <span key={selectedDay} className="tick">{selectedDay === todayStr ? 'Today' : format(new Date(selectedDay), 'MM/dd (EEE)')}</span>
+              <span data-day className="inline-block">{selectedDay === todayStr ? 'Today' : format(new Date(selectedDay), 'MM/dd (EEE)')}</span>
             </button>
             {/* 未來的日期可以選：查房當下就把之後要做的事先排進去 */}
             <button onClick={() => shiftDay(1)} title="後一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-main-600 hover:bg-natural-50">
@@ -978,12 +977,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             className={`shrink-0 text-xs font-medium tabular-nums outline-hidden appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
               editHeader
                 ?'w-12 h-[28px] px-1.5 rounded-lg border text-natural-700 font-bold text-center focus:border-main-500'
-                :'w-7 h-[28px] px-0 bg-transparent border border-transparent text-natural-400 text-left pointer-events-none'
+                :'[field-sizing:content] h-[28px] px-0 bg-transparent border border-transparent text-natural-400 text-left pointer-events-none'
             }`}
           />
 
           {/* 右側槽位：去膠囊語意文字 ↔ 性別鈕 */}
-          <div className="ml-auto shrink-0 flex items-center gap-3">
+          <div className="ml-auto shrink-0 flex items-center gap-3 max-[350px]:gap-1.5">
             {editHeader ? (
               <div className="flex rounded-lg overflow-hidden border border-natural-200 text-[11px] font-bold h-[28px]">
                 <button
@@ -1327,7 +1326,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 )}
               </>
             ))}
-            <div ref={dayRef} className="px-4 sm:px-6 pb-5 pt-1">
+            <div data-turn className="px-4 sm:px-6 pb-5 pt-1">
               {briefingInlineError && (
                 <p className="shake mb-3 text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3 py-2">{briefingInlineError}</p>
               )}
@@ -1558,7 +1557,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         {activeTab === 'med' && (
           <div className={tabCardClass}>
             {tabBar(openAddMed, day => medsOnDay(day).length)}
-            <div ref={dayRef} className="px-4 sm:px-6 pb-5 pt-1">
+            <div data-turn className="px-4 sm:px-6 pb-5 pt-1">
                   {(() => {
                     const meds = patient.medications || [];
                     const active = medsOnDay(selectedDay);
@@ -1632,7 +1631,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         {activeTab === 'lab' && (
           <div className={tabCardClass}>
             {tabBar(openAddLab, day => (patient.labTests || []).filter(l => (l.resultDate || l.orderedDate) === day).length, undefined, undefined, true)}
-            <div className="px-4 sm:px-6 pb-5 pt-2">
+            <div data-turn className="px-4 sm:px-6 pb-5 pt-2">
                   {(() => {
                     const labs = patient.labTests || [];
                     const pending = labs.filter(l => l.status === 'pending');
@@ -1769,7 +1768,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         {activeTab === 'exam' && (
           <div className={tabCardClass}>
             {tabBar(openAddExam, day => (patient.examinations || []).filter(e => e.orderedDate === day).length, undefined, undefined, true)}
-            <div className="px-4 sm:px-6 pb-5 pt-2">
+            <div data-turn className="px-4 sm:px-6 pb-5 pt-2">
                   {(() => {
                     // 新的排前面；日期缺漏的沉底
                     const all = [...(patient.examinations || [])]
@@ -1909,7 +1908,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 </button>
               ) : undefined,
             )}
-            <div className="px-4 sm:px-6 pb-5 pt-1">
+            <div data-turn className="px-4 sm:px-6 pb-5 pt-1">
               {(() => {
                 const check = shownCheck;
                 // key 用位置編號，不用文字內容：打字時才不會整列重建、游標跑掉
