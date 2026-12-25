@@ -89,8 +89,8 @@
   --page: var(--chrome);
   --main: #f5a5a4; /* 主色按鈕：淡粉底配深字，白字會看不清楚 */
   --on-main: #4a2024;
-  --wash-a: color-mix(in srgb, #f79a98 36%, transparent);
-  --wash-b: color-mix(in srgb, #f8d2b4 52%, transparent);
+  --wash-a: color-mix(in srgb, #fbb8b2 34%, transparent);
+  --wash-b: color-mix(in srgb, #fae3cd 52%, transparent);
   --tone-hue: 22;
 }
 
@@ -110,8 +110,8 @@ html.dark {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #1a191b;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #e8798a 22%, transparent);
-  --wash-b: color-mix(in srgb, #e59a7c 11%, transparent);
+  --wash-a: color-mix(in srgb, #e8919c 14%, transparent);
+  --wash-b: color-mix(in srgb, #e8ad92 7%, transparent);
 
   --color-natural-50: #242120;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
