@@ -378,8 +378,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   const updateNotes = (checkId: string, fn: (notes: ENTChecklist['notes']) => ENTChecklist['notes']) =>
     updateCheck(checkId, c => ({ ...c, notes: fn(normalizeNotes(c.notes)) }));
 
-  const handleToggleNoteCompletion = (checkId: string, index: number) =>
+  // 打勾或取消的那一則會換到另一區：等其他列滑開再淡入，字才不會疊在一起
+  const toggled = useRef('');
+  const handleToggleNoteCompletion = (checkId: string, index: number) => {
+    toggled.current = `${checkId}:${index}`;
     updateNotes(checkId, notes => notes.map((n, i) => (i === index ? { ...n, completed: !n.completed } : n)));
+  };
 
   const handleReorderActiveTodos = (nextOrder: { checkId: string; idx: number }[]) => {
     // 寫入明確 order（0, 1, 2...），讓跨日期的未完成待辦也能自由拖曳到最頂端或最底端
@@ -1923,6 +1927,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                             editData={editData}
                             todayStr={todayStr}
                             focusNote={focusNote}
+                            fadeIn={toggled.current === item.stableKey}
                             onToggle={handleToggleNoteCompletion}
                             onChangeText={handleUpdateNoteText}
                             onEnter={() => addNote(check.id)}
@@ -1939,9 +1944,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           <motion.li
                             key={stableKey}
                             layout="position"
-                            layoutId={stableKey}
-                            transition={{ duration: 0.26, ease: anim.ease }}
-                            style={{ opacity: 0.5 }}
+                            initial={toggled.current === stableKey && { opacity: 0 }}
+                            animate={{ opacity: 0.5 }}
+                            transition={{ duration: 0.26, ease: anim.ease, opacity: { delay: 0.12, duration: 0.2 } }}
                             className="flex gap-2 items-start min-h-[42px] py-2"
                           >
                             {/* 編輯態留白對齊未完成項目的手把欄 */}
@@ -2599,6 +2604,7 @@ const TodoReorderRow: React.FC<{
   editData: boolean;
   todayStr: string;
   focusNote: string;
+  fadeIn: boolean;
   onToggle: (checkId: string, idx: number) => void;
   onChangeText: (checkId: string, idx: number, text: string) => void;
   onEnter: () => void;
@@ -2608,6 +2614,7 @@ const TodoReorderRow: React.FC<{
   editData,
   todayStr,
   focusNote,
+  fadeIn,
   onToggle,
   onChangeText,
   onEnter,
@@ -2620,7 +2627,8 @@ const TodoReorderRow: React.FC<{
   return (
     <Reorder.Item
       value={item}
-      layoutId={item.stableKey}
+      initial={fadeIn && { opacity: 0 }}
+      animate={{ opacity: 1 }}
       dragListener={false}
       dragControls={dragControls}
       onDragStart={() => setDragging(true)}
@@ -2631,6 +2639,7 @@ const TodoReorderRow: React.FC<{
         stiffness: 750,
         damping: 44,
         mass: 0.55,
+        opacity: { delay: 0.12, duration: 0.2 },
       }}
       className={`relative flex gap-2 items-start min-h-[42px] py-2 rounded-lg group/item transition-shadow duration-100 ${
         dragging ? 'z-20 bg-[var(--surface)] shadow-md ring-1 ring-sage-300/80 select-none' : 'z-0 shadow-none'
