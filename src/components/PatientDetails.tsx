@@ -927,13 +927,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   };
 
   return (
-    <div className="text-natural-600 flex-1 sm:flex-none flex flex-col sm:rounded-2xl sm:border sm:border-natural-200 sm:overflow-hidden">
-      {/* Patient Header Section：與 Topbar 及頁籤底槽直接露出頁面背景，讓下方選中分頁與內容區自然浮起 */}
-      <div
-        className={`px-4 sm:px-6 pt-3.5 pb-3.5 transition-colors duration-200 ease-out ${
-          editHeader ? 'bg-main-50/45' : ''
-        }`}
-      >
+    // 整頁墊一張和病患列表一樣的底，漸層才不會壓在字後面。底畫在 ::before，才會在分頁的外形下面
+    <div className="relative before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:bg-[var(--sheet)] text-natural-600 flex-1 sm:flex-none flex flex-col rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border sm:overflow-hidden">
+      <div className="px-4 sm:px-6 py-3.5">
         {/* Row 1: 床號 · 姓名 · 年齡 ｜ 右側（檢視：去膠囊語意文字；編輯：男/女） */}
         <div className="relative flex items-center gap-2 min-h-[32px]">
           <div className="shrink-0">
@@ -1137,7 +1133,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           onBlur={() => syncField('diagnosis', localFields.diagnosis)}
           rows={1}
           placeholder={editHeader ? '診斷' : '未填診斷'}
-          className={`mt-2 w-full [field-sizing:content] min-h-[2.8em] text-[13px] font-semibold leading-relaxed resize-none outline-hidden placeholder-natural-300 ${
+          className={`mt-2 w-full [field-sizing:content] min-h-[2.8em] text-[13px] font-medium leading-relaxed resize-none outline-hidden placeholder-natural-300 ${
             editHeader
               ?'px-3 py-2 rounded-xl border text-natural-800 focus:border-main-500 focus:ring-2 focus:ring-main-500/15'
               :'px-0 py-0 rounded-none bg-transparent border border-transparent text-natural-700 pointer-events-none overflow-hidden'
@@ -1155,7 +1151,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <p className="pt-2 border-t border-natural-200/70 text-xs leading-relaxed break-words">
                 <span
                   title={patient.opDate ? `手術日 ${patient.opDate}` : '手術'}
-                  className="inline-flex items-center gap-1 text-main-700 font-mono font-bold text-[11px] leading-none tabular-nums align-middle -mt-[1px] mr-1.5"
+                  className="inline-flex items-center gap-1 text-natural-500 font-mono font-bold text-[11px] leading-none tabular-nums align-middle -mt-[1px] mr-1.5"
                 >
                   <Scissors className="w-3 h-3 shrink-0" />
                   {patient.opDate && (
@@ -1250,7 +1246,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         </div>
       </div>
 
-      {/* ═══ Tabs：頁籤底槽與上方病患摘要同色無縫銜接，選中頁籤＋內容區連成抬升表面 ═══ */}
+      {/* ═══ Tabs：頁籤列和上方病患摘要同一張底，選中頁籤＋內容區連成抬升表面 ═══ */}
       <div className="folder flex-1 flex flex-col">
       <FolderShape active={activeTab} bleed />
       <div className="flex px-2.5 pt-1 gap-1">
