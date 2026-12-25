@@ -36,6 +36,7 @@ export function createSeedPatients(): Patient[] {
     {
       id: 'demo-1',
       name: '王大明',
+      secondLine: '測試甲',
       bedNumber: '1405-2',
       age: 62,
       gender: 'Male',

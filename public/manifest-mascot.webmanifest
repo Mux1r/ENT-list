@@ -4,7 +4,7 @@
   "short_name": "Vitas 查房",
   "description": "Ward Round Patient Management",
   "theme_color": "#61775a",
-  "background_color": "#f3efe8",
+  "background_color": "#f7f4ef",
   "display": "standalone",
   "lang": "zh-TW",
   "start_url": "/vitas/?icon=mascot",

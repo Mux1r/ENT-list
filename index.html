@@ -10,7 +10,7 @@
     </script>
     <title>Vitas 查房</title>
     <meta name="apple-mobile-web-app-title" content="Vitas 查房" />
-    <meta name="theme-color" content="#f3efe8" />
+    <meta name="theme-color" content="#f7f4ef" />
     <!-- 先決定深淺色再開始畫，深色才不會先閃一下白底；App.tsx 直接讀這裡的結果 -->
     <script>
       (function () {
@@ -18,7 +18,7 @@
         try { saved = localStorage.getItem("ent_list_theme"); } catch (e) {}
         var dark = saved === "dark" || (saved !== "light" && matchMedia("(prefers-color-scheme: dark)").matches);
         document.documentElement.classList.toggle("dark", dark);
-        document.querySelector("meta[name=theme-color]").content = dark ? "#191918" : "#f3efe8";
+        document.querySelector("meta[name=theme-color]").content = dark ? "#191918" : "#f7f4ef";
       })();
     </script>
     <link rel="icon" href="/vitas/icons/pwa-64x64.png?v=3" type="image/png" />
@@ -53,7 +53,7 @@
   <body>
     <!-- 開場畫面：純 HTML/CSS，JS 還沒下載完就看得到；App 準備好後呼叫 window.__hideSplash() -->
     <style>
-      #splash { --bg: #f3efe8; --ink: #332f2a; --mut: #665f55; --acc: #61775a; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
+      #splash { --bg: #f7f4ef; --ink: #332f2a; --mut: #665f55; --acc: #61775a; position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: var(--bg); font-family: system-ui, -apple-system, "Microsoft JhengHei", sans-serif; text-align: center; }
       .dark #splash { --bg: #191918; --ink: #e6e6da; --mut: #939388; --acc: #93b39d; }
       #splash > * { animation: sp-in .3s; }
       @keyframes sp-in { from { opacity: 0; } }

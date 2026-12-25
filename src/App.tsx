@@ -111,6 +111,13 @@ interface ImportResult {
   sync?: { total: number; done: number; running: boolean; failed: DetailTarget[] };
 }
 
+/** 我們是二線時，名字旁邊寫一線（主責）醫師 */
+const FirstLine = ({ patient }: { patient: Patient }) => patient.secondLine ? (
+  <span title={`一線（主責）醫師：${patient.secondLine}`} className="min-w-0 truncate px-1.5 py-0.5 rounded border border-main-200 bg-main-50 text-[10px] font-bold text-main-700 leading-none">
+    {patient.secondLine}
+  </span>
+) : null;
+
 export default function App() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
@@ -1563,7 +1570,7 @@ export default function App() {
                               </div>
                             )}
                             <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2.5">
+                              <div className="flex items-center gap-2.5 max-[350px]:gap-1.5">
                                 {/* 床號 = 唯一色塊錨點（承載狀態色） */}
                                 <button
                                   disabled={isEditMode}
@@ -1584,23 +1591,16 @@ export default function App() {
                                   onClick={() => setSelectedPatientId(patient.id)}
                                   className="flex-1 min-w-0 text-left disabled:pointer-events-none"
                                 >
-                                  <div className="flex items-center gap-2">
+                                  <div className="flex items-center gap-2 max-[350px]:gap-1">
                                     <span className={`text-[15px] font-extrabold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>
                                       {patient.name}
                                     </span>
                                     <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
-                                    {patient.secondLine && (
-                                      <span
-                                        title={`二線病患，主責醫師：${patient.secondLine}`}
-                                        className="shrink-0 px-1.5 py-0.5 rounded border border-main-200 bg-main-50 text-[10px] font-bold text-main-700 leading-none whitespace-nowrap"
-                                      >
-                                        二線・{patient.secondLine}
-                                      </span>
-                                    )}
+                                    <FirstLine patient={patient} />
                                   </div>
                                 </button>
                                 {/* 去膠囊化：純語意色文字呈現出院日與 POD */}
-                                <div className="shrink-0 flex items-center gap-2.5">
+                                <div className="shrink-0 flex items-center gap-2.5 max-[350px]:gap-1.5">
                                   {patient.dischargeDate && (
                                     <button
                                       disabled={isEditMode}
@@ -1791,31 +1791,28 @@ export default function App() {
 
         <AnimatePresence>
           {showPatientSwitcher && (
-            <>
-              <motion.div {...anim.scrim} className="fixed inset-0 scrim z-40" onClick={() => setShowPatientSwitcher(false)} />
-              <motion.div {...anim.drawer('left')}
-                className="fixed top-0 left-0 bottom-0 w-72 glass-modal [--surface:var(--color-natural-100)] border-y-0 border-l-0 z-50 flex flex-col"
-              >
-                <div className="h-14 sm:h-15 px-4 border-b border-natural-200/70 flex items-center justify-between shrink-0">
+            <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
+              <motion.div {...anim.scrim} className="absolute inset-0 scrim" onClick={() => setShowPatientSwitcher(false)} />
+              <motion.div {...anim.modal} role="dialog" aria-modal="true" aria-labelledby="switcher-title" className="relative w-full max-w-md max-h-[80vh] flex flex-col rounded-3xl glass-modal">
+                <div className="h-14 px-5 border-b border-natural-200/70 flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-2">
                     <Users className="w-4 h-4 text-main-600 shrink-0" />
-                    <p className="text-sm font-bold text-natural-900 tracking-tight">切換病患</p>
+                    <h2 id="switcher-title" className="text-sm font-bold text-natural-900">切換病患</h2>
                   </div>
                   <button
                     onClick={() => setShowPatientSwitcher(false)}
                     aria-label="關閉"
-                    className="p-1.5 -mr-1 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100"
+                    className="p-1.5 -mr-1.5 rounded-full text-natural-400 hover:text-natural-700 hover:bg-natural-100"
                   >
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                <div className="flex-1 overflow-y-auto overflow-x-hidden px-2 py-2 space-y-0.5">
+                <div className="flex-1 overflow-y-auto overflow-x-hidden p-2.5 space-y-0.5">
                   {/* 用主頁同一份排序結果，順序才一致；床號色票／病房分隔線也跟主頁一致 */}
                   {sortedPatients.map((patient, i) => {
                     const ward = wardOf(patient.bedNumber);
                     const newWard = i === 0 || ward !== wardOf(sortedPatients[i - 1].bedNumber);
                     const status = STATUS_TONE[patient.status] ?? STATUS_TONE.Discharged;
-                    // 抽屜窄，badge 只留數字／日期，標題寫全稱
                     const opDay = patient.opDate ? new Date(patient.opDate + 'T00:00') : null;
                     const pod = opDay && !isNaN(opDay.getTime())
                       ? differenceInCalendarDays(new Date(), opDay)
@@ -1832,7 +1829,7 @@ export default function App() {
                     <button
                       onClick={() => { setSelectedPatientId(patient.id); setShowPatientSwitcher(false); }}
                       className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-left ${
-                        patient.id === selectedPatientId ? 'bg-white shadow-2xs' : 'hover:bg-white/60'
+                        patient.id === selectedPatientId ? 'bg-main-500/12' : 'hover:bg-natural-500/8'
                       }`}
                     >
                       <span
@@ -1845,6 +1842,7 @@ export default function App() {
                         <div className="flex items-center gap-1.5">
                           <span className={`text-sm font-extrabold leading-snug truncate ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other}`}>{patient.name}</span>
                           <span className="text-xs text-natural-400 leading-none tabular-nums shrink-0">{patient.age}</span>
+                          <FirstLine patient={patient} />
                         </div>
                         <p className="text-xs text-natural-500 truncate mt-0.5">{splitDiagnosisProblems(patient.diagnosis, patient.problems).primary || '—'}</p>
                       </div>
@@ -1876,7 +1874,7 @@ export default function App() {
                   })}
                 </div>
               </motion.div>
-            </>
+            </div>
           )}
         </AnimatePresence>
 

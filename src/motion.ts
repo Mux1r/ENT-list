@@ -31,7 +31,7 @@ export const scrim = enter('', 0.34); // 彈窗後面的遮罩
 export const menu = enter('translateY(-6px)', 0.24); // 下拉選單
 export const rise = enter('translateY(12px)', 0.28); // 從下方浮出：提示、清單項目
 export const sheet = enter('translateY(100%)', 0.45, false); // 蓋滿畫面的一頁：設定、詳情，從底部整頁滑上來
-export const drawer = (side: 'left' | 'right') => enter(`translateX(${side === 'left' ? -100 : 100}%)`, 0.4, false);
+export const drawer = enter('translateX(100%)', 0.4, false); // 從右邊滑進來的一欄
 
 /** 展開收合：高度從 0 長到內容的高度 */
 export const fold = {
