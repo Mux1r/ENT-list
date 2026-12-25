@@ -9,7 +9,7 @@ import { flushSync } from 'react-dom';
 // 用法：import * as anim，<motion.div {...anim.modal}>，外面包 <AnimatePresence> 才有關閉的動畫。
 const ease = [0.32, 0.72, 0, 1] as const;
 /** 系統開了「減少動態效果」 */
-export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /** 從 start 滑到定點，同時淡入；fades = false 只滑不淡 */
 const enter = (start: string, duration: number, fades = true) => {

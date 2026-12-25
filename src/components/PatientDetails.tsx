@@ -251,7 +251,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
 
   const handleDirectGmrBriefing = async () => {
     if (!patient.chartNumber) {
-      setBriefingInlineError('此病患沒有病歷號，請使用「貼上交班」手動匯入。');
+      setBriefingInlineError('此病患沒有病歷號，請改用「貼上 JSON」。');
       return;
     }
     const cfg = loadHisConfig();
@@ -290,6 +290,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
     }
   };
   const [briefingCopied, setBriefingCopied] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const [conflicts, setConflicts] = useState<ConflictItem[]>([]);
   const [pendingMerged, setPendingMerged] = useState<Patient | null>(null);
   const [checksInfo, setChecksInfo] = useState<{ added: number; updated: number } | null>(null);
@@ -904,7 +905,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     <span
                       className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                         isPicked
-                          ? 'bg-[var(--main)] border-[var(--main)] text-[var(--on-main)] shadow-sm'
+                          ? 'bg-[var(--main)] border-[var(--main)] text-white shadow-sm'
                           : `bg-white text-natural-500 group-hover:border-main-300 ${day === todayStr ? 'border-main-300' : 'border-natural-200'}`
                       }`}
                     >
@@ -927,8 +928,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   };
 
   return (
-    // 整頁墊一張和病患列表一樣的底，漸層才不會壓在字後面。底畫在 ::before，才會在分頁的外形下面
-    <div className="relative before:absolute before:inset-0 before:-z-1 before:rounded-[inherit] before:bg-[var(--sheet)] text-natural-600 flex-1 sm:flex-none flex flex-col rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border sm:overflow-hidden">
+    <div className="text-natural-600 flex-1 sm:flex-none flex flex-col sm:rounded-2xl sm:border sm:border-natural-200 sm:overflow-hidden">
       <div className="px-4 sm:px-6 py-3.5">
         {/* Row 1: 床號 · 姓名 · 年齡 ｜ 右側（檢視：去膠囊語意文字；編輯：男/女） */}
         <div className="relative flex items-center gap-2 min-h-[32px]">
@@ -1110,7 +1110,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           <p className="text-xs font-bold text-natural-700 line-clamp-2">{asText(s.diagnosis) || '未填診斷'}</p>
                           {(s.opDate || s.opProcedure) && (
                             <p className="flex items-center gap-1 text-[11px] text-natural-400">
-                              <Scissors className="w-3 h-3 text-main-600 shrink-0" />
+                              <Scissors className="w-3 h-3 text-clay-600 shrink-0" />
                               <span className="truncate">{[s.opDate, s.opProcedure].filter(Boolean).join(' ')}</span>
                             </p>
                           )}
@@ -1158,7 +1158,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     <span>{patient.opDate.length >= 10 ? patient.opDate.slice(5).replace('-', '/') : patient.opDate}</span>
                   )}
                   {opLabel && pod! > 0 && (
-                    <span className="text-main-600 font-semibold">· {opLabel}</span>
+                    <span className="text-clay-600 font-semibold">· {opLabel}</span>
                   )}
                 </span>
                 {patient.opDate && patient.opProcedure && (
@@ -1282,15 +1282,55 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         {activeTab === 'briefing' && (
           <div className={tabCardClass}>
             {tabBar(null, day => (nursing?.byDate?.[day] ? 1 : 0), (
-              <button
-                onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
-                title="複製"
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-main-600 hover:bg-main-50"
-              >
-                {briefingCopied ? <CheckIcon className="draw w-4 h-4" /> : <Copy className="w-4 h-4" />}
-              </button>
+              <>
+                <button
+                  onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
+                  title="複製"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-main-600 hover:bg-main-50"
+                >
+                  {briefingCopied ? <CheckIcon className="draw w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                </button>
+                {!editData && (
+                  <div className="relative">
+                    <button
+                      onClick={() => setImportOpen(o => !o)}
+                      disabled={gmrGenerating}
+                      title={gmrGenerating ? 'GMR 更新中…' : '匯入交班'}
+                      aria-label="匯入交班"
+                      aria-haspopup="menu"
+                      aria-expanded={importOpen}
+                      className="w-8 h-8 flex items-center justify-center rounded-lg text-main-600 hover:bg-main-50"
+                    >
+                      {gmrGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    </button>
+                    <AnimatePresence>
+                      {importOpen && (
+                        <>
+                          <div className="fixed inset-0 z-40" onClick={() => setImportOpen(false)} />
+                          <motion.div {...anim.menu} role="menu" className="absolute top-full right-0 mt-1.5 p-1.5 w-40 glass [--tone:var(--surface)] rounded-[22px] z-50">
+                            {([['GMR 產生', Sparkles, handleDirectGmrBriefing], ['貼上 JSON', ClipboardPaste, onOpenJson]] as const).map(([label, Icon, run]) => (
+                              <button
+                                key={label}
+                                role="menuitem"
+                                onClick={() => { setImportOpen(false); run?.(); }}
+                                className="w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] font-bold text-natural-700 text-left hover:bg-natural-50"
+                              >
+                                <Icon className="w-[15px] h-[15px] shrink-0 text-main-600" />
+                                {label}
+                              </button>
+                            ))}
+                          </motion.div>
+                        </>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                )}
+              </>
             ))}
             <div ref={dayRef} className="px-4 sm:px-6 pb-5 pt-1">
+              {briefingInlineError && (
+                <p className="shake mb-3 text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3 py-2">{briefingInlineError}</p>
+              )}
               {/* 固定顯示於交班上方：生命徵象列（Vitals & Drain），固定欄格不因內容多寡跑版 */}
               {!editData && patient.chartNumber && (() => {
                 const dayData = nursing?.byDate?.[selectedDay];
@@ -1425,7 +1465,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     {hasRow2 && (
                       <div className="flex items-start justify-between gap-3 pt-1.5 border-t border-natural-100/80">
                         <div className="min-w-0">
-                          <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-main-600 leading-none mb-0.5">
+                          <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-0.5">
                             <span>Drain</span>
                             {dayData?.drainEntries && dayData.drainEntries.length > 1 && (
                               <span className="text-[9px] font-mono font-normal text-natural-400 truncate">
@@ -1434,7 +1474,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                             )}
                           </div>
                           <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
-                            dayData?.drainTotalMl ? 'text-main-700' : 'text-natural-200 font-normal'
+                            dayData?.drainTotalMl ? 'text-clay-700' : 'text-natural-200 font-normal'
                           }`}>
                             {dayData?.drainTotalMl ? `${dayData.drainTotalMl} mL` : '—'}
                           </div>
@@ -1510,34 +1550,6 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 </p>
               )}
 
-              {!editData && (
-                <div className="mt-4 pt-3 border-t border-natural-100 space-y-2">
-                  {briefingInlineError && (
-                    <p className="shake text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3 py-2">
-                      {briefingInlineError}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <button
-                      onClick={handleDirectGmrBriefing}
-                      disabled={gmrGenerating}
-                      title={gmrGenerating ? 'GMR 更新中…' : 'GMR AI 更新交班'}
-                      aria-label="GMR AI 更新交班"
-                      className="w-9 h-9 flex items-center justify-center btn-main disabled:opacity-60 rounded-xl"
-                    >
-                      {gmrGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                    </button>
-                    <button
-                      onClick={() => onOpenJson?.()}
-                      title="匯入交班 / 貼上 JSON"
-                      aria-label="匯入交班 / 貼上 JSON"
-                      className="w-9 h-9 flex items-center justify-center bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-600 hover:text-main-700 rounded-xl"
-                    >
-                      <ClipboardPaste className="w-4 h-4" />
-                    </button>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         )}
@@ -1822,7 +1834,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                 <span className="text-[11px] font-mono text-natural-400 shrink-0 tabular-nums">{exam.orderedDate.length >= 10 ? exam.orderedDate.slice(5).replace('-', '/') : exam.orderedDate}</span>
                                 <span className="text-sm font-bold text-natural-900 truncate select-text">{exam.name}</span>
                                 {exam.status === 'pending' && (
-                                  <span className="text-[11px] font-bold text-main-600 shrink-0">待報告</span>
+                                  <span className="text-[11px] font-bold text-clay-600 shrink-0">待報告</span>
                                 )}
                                 {exam.isAbnormal && (
                                   <span className="text-[11px] font-bold text-alert-600 shrink-0">異常</span>
@@ -1953,9 +1965,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             >
               <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-natural-100">
                 <div className="flex items-center gap-2 min-w-0">
-                  <ClipboardPaste className="w-4 h-4 text-main-500 shrink-0" />
+                  <ClipboardPaste className="max-sm:hidden w-4 h-4 text-main-500 shrink-0" />
                   <h3 className="font-serif font-bold text-natural-900 truncate">
-                    {conflicts.length > 0 ? `資料衝突（${conflicts.length}）` : '貼上交班 / JSON'}
+                    {conflicts.length > 0 ? `資料衝突（${conflicts.length}）` : '貼上 JSON'}
                   </h3>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -1968,9 +1980,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                         className="flex items-center gap-1.5 btn-main disabled:opacity-60 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap"
                       >
                         {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                        {gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生'}
+                        {gmrGenerating ? '產生中…' : 'GMR 產生'}
                       </button>
-                      <button
+                      <button title="複製 Prompt"
                         onClick={() => {
                           navigator.clipboard.writeText(BRIEFING_PROMPT);
                           setPromptCopied(true);
@@ -1979,7 +1991,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                         className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-main-400 hover:text-main-600 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap"
                       >
                         {promptCopied ? <CheckIcon className="draw w-3.5 h-3.5 text-main-500" /> : <Copy className="w-3.5 h-3.5" />}
-                        {promptCopied ? '已複製' : '複製 Prompt'}
+                        <span className="max-sm:hidden">{promptCopied ? '已複製' : '複製 Prompt'}</span>
                       </button>
                     </>
                   )}
@@ -2592,22 +2604,6 @@ const TodoRow: React.FC<{
         <GripVertical className="w-4 h-4 shrink-0" />
       </div>
 
-      {/* 圓形勾選框：按下的縮放用 motion.css，不用 motion 的 whileTap，免得和拖曳的位移打架 */}
-      <button
-        type="button"
-        onClick={toggle}
-        role="checkbox"
-        aria-checked={done}
-        aria-label={done ? '取消完成' : '標為完成'}
-        className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
-      >
-        <span className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
-          done ? 'bg-main-500/50 border-transparent' : 'bg-white border-natural-300 group-hover/item:border-main-400'
-        }`}>
-          <CheckIcon className="check w-3 h-3 text-white" strokeWidth={3} />
-        </span>
-      </button>
-
       <div className={`flex-1 min-w-0 flex items-start gap-2 pt-0.5 ${dragging ? 'pointer-events-none select-none' : ''}`}>
         <LiveInput
           value={note.text}
@@ -2639,6 +2635,22 @@ const TodoRow: React.FC<{
         }`}
       >
         <Trash2 className="w-3.5 h-3.5 shrink-0" />
+      </button>
+
+      {/* 圓形勾選框（固定在最右邊）：按下的縮放用 motion.css，不用 motion 的 whileTap，免得和拖曳的位移打架 */}
+      <button
+        type="button"
+        onClick={toggle}
+        role="checkbox"
+        aria-checked={done}
+        aria-label={done ? '取消完成' : '標為完成'}
+        className="w-7 h-7 -mr-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
+      >
+        <span className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
+          done ? 'bg-main-500/50 border-transparent' : 'bg-white border-natural-300 group-hover/item:border-main-400'
+        }`}>
+          <CheckIcon className="check w-3 h-3 text-white" strokeWidth={3} />
+        </span>
       </button>
     </Reorder.Item>
   );

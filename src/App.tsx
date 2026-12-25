@@ -1131,15 +1131,6 @@ export default function App() {
                     </button>
                   </>
                 )}
-                {/* 手動新增收進匯入彈窗裡，日常都是醫院系統／截圖匯入 */}
-                <button
-                  onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
-                  title="匯入"
-                  data-tour="import"
-                  className="flex items-center gap-1.5 h-8 px-2 sm:px-3 btn-main rounded-full text-xs font-bold shrink-0"
-                >
-                  <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
-                </button>
               </>
             )}
           </div>
@@ -1198,6 +1189,21 @@ export default function App() {
                 </div>
               </div>
             </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* 匯入：懸浮在右下角。手動新增收在匯入彈窗裡，日常都是醫院系統／截圖匯入 */}
+        <AnimatePresence>
+          {!selectedPatientId && !showSchedule && !isEditMode && (
+            <motion.button {...anim.rise}
+              onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
+              title="匯入病患"
+              aria-label="匯入病患"
+              data-tour="import"
+              className="fixed right-4 sm:right-6 bottom-[max(1rem,env(safe-area-inset-bottom))] sm:bottom-6 z-30 w-13 h-13 flex items-center justify-center btn-main rounded-full"
+            >
+              <FileUp className="w-5 h-5" />
+            </motion.button>
           )}
         </AnimatePresence>
 
@@ -1456,7 +1462,7 @@ export default function App() {
                     };
 
                     return (
-                      <div className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
+                      <div className="bg-[var(--sheet)] flex-1 sm:flex-none pb-20 lg:pb-0 rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
                         {groups.map((g, gi) => {
                           const open = isMonthOpen(g.key);
                           return (
@@ -1520,7 +1526,7 @@ export default function App() {
                     );
                   })()
                 ) : (
-                  <SlideList className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
+                  <SlideList className="bg-[var(--sheet)] flex-1 sm:flex-none pb-20 lg:pb-0 rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
                     {sortedPatients.map((patient, i) => {
                       const isSelected = selectedIds.has(patient.id);
                       const ward = wardOf(patient.bedNumber);
@@ -1611,7 +1617,7 @@ export default function App() {
                                   {opLabel && (
                                     <span
                                       className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold leading-none tabular-nums whitespace-nowrap ${
-                                        pod! <= 0 ? 'text-main-700' : 'text-main-600'
+                                        pod! <= 0 ? 'text-clay-700' : 'text-clay-600'
                                       }`}
                                       title={`手術日 ${patient.opDate}${patient.opProcedure ? `：${patient.opProcedure}` : ''}`}
                                     >
@@ -1858,7 +1864,7 @@ export default function App() {
                           <span
                             title={pod <= 0 ? `手術日 ${patient.opDate}` : `POD ${pod}`}
                             className={`inline-flex items-center gap-0.5 text-[10px] font-mono font-bold leading-none tabular-nums whitespace-nowrap ${
-                              pod <= 0 ? 'text-main-700' : 'text-main-600'
+                              pod <= 0 ? 'text-clay-700' : 'text-clay-600'
                             }`}
                           >
                             {pod <= 0 && <Scissors className="w-2.5 h-2.5 shrink-0" />}

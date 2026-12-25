@@ -27,130 +27,136 @@
   --font-weight-extrabold: 600;
 
   /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
-  --color-natural-50: #fcf7f5;
-  --color-natural-100: #eae5e3;
-  --color-natural-200: #d1cdca;
-  --color-natural-300: #9f9a98;
-  --color-natural-400: #726e6c;
-  --color-natural-500: #635f5d;
-  --color-natural-600: #44403e;
-  --color-natural-700: #353230;
-  --color-natural-800: #292624;
-  --color-natural-900: #211d1c;
+  --color-natural-50: #faf7f2;
+  --color-natural-100: #ece6dc;
+  --color-natural-200: #d5cbbd;
+  --color-natural-300: #a3998a;
+  --color-natural-400: #847a6d;
+  --color-natural-500: #665f55;
+  --color-natural-600: #433e38;
+  --color-natural-700: #332f2a;
+  --color-natural-800: #272420;
+  --color-natural-900: #1e1c19;
 
-  /* 主色是柔和的珊瑚粉：500 給圖示和勾選，其他都是米色和米棕（床號框、小字），才不會到處都紅；大按鈕用更淡的 --main。警示的紅比較深，不會混淆 */
-  --color-main-50: #fbf6f0;
-  --color-main-100: #f6ebdf;
-  --color-main-200: #ebd7c3;
-  --color-main-300: #d8bda5;
-  --color-main-400: #ba9a83;
-  --color-main-500: #d46d6f;
-  --color-main-600: #745a4c;
-  --color-main-700: #5e483c;
-  --color-main-800: #48362d;
+  /* 主色：鼠尾草綠 */
+  --color-main-50: #f1f5ef;
+  --color-main-100: #e2eae0;
+  --color-main-200: #c8d5c4;
+  --color-main-300: #aebfa8;
+  --color-main-400: #93a78c;
+  --color-main-500: #758c6d;
+  --color-main-600: #61775a;
+  --color-main-700: #495d43;
+  --color-main-800: #384933;
 
   /* 警示：偏高、異常、過期、刪除 */
-  --color-alert-50: #fef1f3;
-  --color-alert-100: #ffe1e4;
-  --color-alert-200: #fdc2ca;
-  --color-alert-500: #c33d59;
-  --color-alert-600: #af2f4c;
-  --color-alert-700: #8f263d;
-  --color-alert-800: #6e2030;
+  --color-alert-50: #fcf2ee;
+  --color-alert-100: #f5ded6;
+  --color-alert-200: #ecc0b1;
+  --color-alert-500: #cc6d50;
+  --color-alert-600: #b75b3f;
+  --color-alert-700: #984932;
+  --color-alert-800: #7c3a27;
 
   /* 藍：男、偏低、出院日。粉：女 */
-  --color-info-50: #edf4fb;
-  --color-info-100: #d6e5f4;
-  --color-info-500: #4b7ca9;
-  --color-info-600: #3e709d;
-  --color-info-700: #315a80;
-  --color-pink-500: #c55e8a;
-  --color-pink-600: #a74370;
+  --color-info-50: #edf2f6;
+  --color-info-100: #d4dfe8;
+  --color-info-500: #6f8ba1;
+  --color-info-600: #577389;
+  --color-info-700: #435c70;
+  --color-pink-500: #b67b7b;
+  --color-pink-600: #995f60;
+
+  /* 赭：手術日、POD、引流量、待報告 */
+  --color-clay-600: #966d4e;
+  --color-clay-700: #7a563b;
 
   /* 待辦提醒 */
-  --color-todo: #f0957f;
-  --color-todo-ink: #3a1710;
+  --color-todo: #bd6045;
+  --color-todo-ink: #fff;
 }
 
 :root {
-  --chrome: #fbf7f2;
+  --chrome: #f3efe8;
   --surface: #ffffff;
-  --lift-shadow: rgb(44 34 28 / 0.05);
+  --lift-shadow: rgb(42 40 36 / 0.07);
   color-scheme: light;
   --glass-bar: rgb(255 255 255 / 0.16);
   --glass-pop: rgb(255 255 255 / 0.42);
   --glass-modal: rgb(255 255 255 / 0.52);
-  --glass-line: rgb(44 34 28 / 0.14);
-  --bar-btn-line: rgb(44 34 28 / 0.24);
-  --glass-in: rgb(44 34 28 / 0.035);
-  --glass-shadow: 0 6px 20px -10px rgb(44 34 28 / 0.18);
-  --scrim: rgb(28 23 20 / 0.2);
+  --glass-line: rgb(42 40 36 / 0.14);
+  --bar-btn-line: rgb(42 40 36 / 0.24);
+  --glass-in: rgb(42 40 36 / 0.035);
+  --glass-shadow: 0 6px 20px -10px rgb(42 40 36 / 0.18);
+  --scrim: rgb(30 28 25 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --main: #f5a5a4; /* 主色按鈕：淡粉底配深字，白字會看不清楚 */
-  --on-main: #4a2024;
-  --wash-a: color-mix(in srgb, #f5cbb6 42%, transparent);
-  --wash-b: color-mix(in srgb, #f3e0c8 56%, transparent);
-  --tone-hue: 22;
+  --main: #61775a;
+  --tone-hue: 135;
+  /* 只有 Vitas 不用漸層：像紙一樣的純米色，白卡片浮在上面 */
+  --wash-a: transparent;
+  --wash-b: transparent;
+  --sheet: var(--surface);
 }
 
 /* 深色模式：暖黑底（--chrome），清單和卡片再亮一階（--surface） */
 html.dark {
-  --chrome: #141414;
-  --surface: #232222;
+  --chrome: #191918;
+  --surface: #262624;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(40 39 39 / 0.42);
-  --glass-modal: rgb(40 39 39 / 0.5);
+  --glass-pop: rgb(43 43 42 / 0.42);
+  --glass-modal: rgb(43 43 42 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --field: #1a1919;
+  --field: #1d1d1b;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #d9a18c 13%, transparent);
-  --wash-b: color-mix(in srgb, #d8b09c 7%, transparent);
 
-  --color-natural-50: #242120;
+  --color-natural-50: #20201d;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
-  --color-natural-100: #383533;
-  --color-natural-200: #484443;
-  --color-natural-300: #716e6c;
-  --color-natural-400: #989493;
-  --color-natural-500: #aca8a7;
-  --color-natural-600: #c1bdbb;
-  --color-natural-700: #d2cecd;
-  --color-natural-800: #dfdbda;
-  --color-natural-900: #e9e5e4;
+  --color-natural-100: #34342e;
+  --color-natural-200: #42423b;
+  --color-natural-300: #6e6e64;
+  --color-natural-400: #939388;
+  --color-natural-500: #a8a89c;
+  --color-natural-600: #bdbdb0;
+  --color-natural-700: #cecec0;
+  --color-natural-800: #dbdbcd;
+  --color-natural-900: #e6e6da;
 
-  --color-main-50: #2c2825;
-  --color-main-100: #3b3430;
-  --color-main-200: #514640;
-  --color-main-300: #715f55;
-  --color-main-400: #a08676;
-  --color-main-500: #ee9f9c;
-  --color-main-600: #d9bfa9;
-  --color-main-700: #e3cebc;
-  --color-main-800: #ecddcf;
+  --color-main-50: #252e27;
+  --color-main-100: #2e3a31;
+  --color-main-200: #3d4d40;
+  --color-main-300: #526856;
+  --color-main-400: #72917b;
+  --color-main-500: #84a48e;
+  --color-main-600: #93b39d;
+  --color-main-700: #aac6b2;
+  --color-main-800: #bed6c5;
 
-  --color-alert-50: #3d2024;
-  --color-alert-100: #4f282d;
-  --color-alert-200: #743841;
-  --color-alert-500: #e27a8c;
-  --color-alert-600: #ed93a1;
-  --color-alert-700: #f2b0b8;
-  --color-alert-800: #f6c6cc;
+  --color-alert-50: #332724;
+  --color-alert-100: #42312d;
+  --color-alert-200: #57403b;
+  --color-alert-500: #c88d80;
+  --color-alert-600: #d39b8e;
+  --color-alert-700: #deb0a5;
+  --color-alert-800: #e8c4bb;
 
-  --color-info-50: #232c36;
-  --color-info-100: #2a3846;
-  --color-info-500: #78a6d3;
-  --color-info-600: #8db7e0;
-  --color-info-700: #a8c8e7;
+  --color-info-50: #282f34;
+  --color-info-100: #313a42;
+  --color-info-500: #86a7c2;
+  --color-info-600: #96b4cc;
+  --color-info-700: #acc5da;
 
-  --color-pink-500: #d988a8;
-  --color-pink-600: #e8a1bc;
+  --color-pink-500: #c48d93;
+  --color-pink-600: #d19ea4;
+
+  --color-clay-600: #c2a987;
+  --color-clay-700: #d0b999;
 }
 
 @media (prefers-reduced-transparency: reduce) {
@@ -165,23 +171,21 @@ html.dark .hover\:bg-white:hover {
   background-color: var(--color-natural-100) !important;
 }
 
-.btn-main { color: var(--on-main); }
-
 /* 深色模式實心徽章：保留文字用粉彩，實心填充改用深一階，確保白字對比 >= 4.5:1 */
 html.dark .bg-main-500 {
-  background-color: #d46d6f !important;
+  background-color: #5a7862 !important;
 }
 html.dark .bg-alert-500 {
-  background-color: #aa4752 !important;
+  background-color: #a35947 !important;
 }
 html.dark .hover\:bg-alert-600:hover {
-  background-color: #933a45 !important;
+  background-color: #8f4c3c !important;
 }
 html.dark .bg-info-600 {
-  background-color: #3d6b96 !important;
+  background-color: #4e6d85 !important;
 }
 html.dark .bg-pink-500 {
-  background-color: #a2496f !important;
+  background-color: #945b61 !important;
 }
 
 body {

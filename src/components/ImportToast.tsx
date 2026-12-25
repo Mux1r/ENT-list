@@ -20,7 +20,7 @@ export default function ImportToast({ summary, note, sync, onUndo, onRetry, onCl
   return (
     <motion.div {...anim.rise}
       role="status"
-      className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-6 z-40 mx-auto max-w-md glass-modal rounded-2xl overflow-hidden"
+      className="fixed inset-x-3 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4rem)] sm:bottom-6 z-40 mx-auto max-w-md glass-modal rounded-2xl overflow-hidden"
     >
       <div className="flex items-center gap-3 pl-4 pr-2 py-2.5">
         {running ? <Loader2 className="w-4 h-4 shrink-0 text-main-600 animate-spin" />

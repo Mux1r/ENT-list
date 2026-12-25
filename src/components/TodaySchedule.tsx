@@ -186,7 +186,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                   <span
                     className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                       isPicked
-                        ? 'bg-[var(--main)] border-[var(--main)] text-[var(--on-main)] shadow-sm'
+                        ? 'bg-[var(--main)] border-[var(--main)] text-white shadow-sm'
                         : `bg-white text-natural-500 group-hover:border-main-300 ${day === today ? 'border-main-300' : 'border-natural-200'}`
                     }`}
                   >
@@ -242,22 +242,6 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                         const checked = n.completed || justDone.has(doneKey(p.id, n.text));
                         return (
                           <li key={n.text} className="flex items-center gap-2 py-1.5">
-                            <button
-                              role="checkbox"
-                              aria-checked={checked}
-                              type="button"
-                              onClick={() => toggleTodo(p, n.text, !checked)}
-                              title={checked ? '取消完成' : '標為完成'}
-                              className="w-6 h-6 -ml-0.5 flex items-center justify-center shrink-0 cursor-pointer"
-                            >
-                              <span
-                                className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
-                                  checked ? 'bg-main-500 border-main-500' : 'bg-white border-natural-300 hover:border-main-400'
-                                }`}
-                              >
-                                <Check className="check w-3 h-3 text-white" strokeWidth={3} />
-                              </span>
-                            </button>
                             <span className={`text-xs ${checked ? 'text-natural-300' : 'text-natural-700'}`}><span className={`strike ${checked ? 'done' : ''}`}>{n.text}</span></span>
                             {/* 逾期＝紅、今天＝主色、之後才要做的＝藍，與查房頁同一套 */}
                             <span
@@ -268,6 +252,22 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                             >
                               {relDay(n.day)}
                             </span>
+                            <button
+                              role="checkbox"
+                              aria-checked={checked}
+                              type="button"
+                              onClick={() => toggleTodo(p, n.text, !checked)}
+                              title={checked ? '取消完成' : '標為完成'}
+                              className="w-6 h-6 -mr-0.5 flex items-center justify-center shrink-0 cursor-pointer"
+                            >
+                              <span
+                                className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
+                                  checked ? 'bg-main-500 border-main-500' : 'bg-white border-natural-300 hover:border-main-400'
+                                }`}
+                              >
+                                <Check className="check w-3 h-3 text-white" strokeWidth={3} />
+                              </span>
+                            </button>
                           </li>
                         );
                       })}
