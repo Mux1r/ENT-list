@@ -76,14 +76,12 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .spot::before { content: ""; background: rgb(0 0 0 / 0.35); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--l) var(--t), var(--l) var(--b), var(--r) var(--b), var(--r) var(--t), var(--l) var(--t)); transition: clip-path 0.3s ease; }
 :root:is(.dark, [data-theme="dark"]) .spot::before { background: rgb(0 0 0 / 0.55); }
 .spot > i { position: absolute; left: var(--l); top: var(--t); width: calc(var(--r) - var(--l)); height: calc(var(--b) - var(--t)); border-radius: 12px; outline: 2px solid var(--tone-primary); transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease; }
-/* motion.ts 的 swap。換圖示：整頁新舊疊著淡過去。換主題：新的從切換鈕往外展開，不會混成一片灰、字都不見。
-   顏色一次換好，不各自變色；只有切換鈕的滑塊照滑 */
+/* 換主題（motion.ts 的 swapTheme）：新的從切換鈕往外展開。顏色一次換好，展開時其他東西都不動 */
 ::view-transition { pointer-events: none; }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.34s; }
-.reveal::view-transition-old(root) { animation: none; }
-.reveal::view-transition-new(root) { animation: reveal 0.45s cubic-bezier(0.4, 0, 0.2, 1); mix-blend-mode: normal; }
+::view-transition-old(root) { animation: none; }
+::view-transition-new(root) { animation: reveal 0.45s cubic-bezier(0.4, 0, 0.2, 1); mix-blend-mode: normal; }
 @keyframes reveal { from { clip-path: circle(0 at var(--at)); } to { clip-path: circle(var(--r) at var(--at)); } }
-:active-view-transition :not(.seg, .seg *) { transition: none !important; }
+:active-view-transition *, :active-view-transition ::before, :active-view-transition ::after { transition: none !important; }
 /* 系統開了「減少動態效果」：留顏色和淡入淡出，位移全部關掉；轉圈的等待圖示照轉 */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after { transition-property: color, background-color, border-color, opacity !important; }

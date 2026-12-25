@@ -18,6 +18,7 @@
 }
 :root:is(.dark, [data-theme="dark"]) { --tone-l: 0.8; --tone-c: 0.11; }
 /* 頁面背景：底色 --page，左上角一暖一冷兩團淡色（--wash-a 在標誌後面，--wash-b 在名稱和右邊），往下到內容區就淡完。
+   位置可以用 --wash-a-at、--wash-b-at 改：兩色疊起來會髒的（例如金和藍），就拉開不要相疊。
    最上緣先收回 --page，手機狀態列和網址列才接得起來。
    page-wash：蓋滿畫面的一頁，用同一個背景；page-fade：捲到 top bar 上緣就淡掉，不露出半截字 */
 body { background: var(--page); }
@@ -25,13 +26,14 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
 body::before, .page-wash {
   background-image:
     linear-gradient(var(--page), transparent 2.5rem),
-    radial-gradient(14rem 16rem at 0 1rem, var(--wash-a), transparent),
-    radial-gradient(24rem 18rem at 15rem 0, var(--wash-b), transparent);
+    radial-gradient(var(--wash-a-at, 14rem 16rem at 0 1rem), var(--wash-a), transparent),
+    radial-gradient(var(--wash-b-at, 24rem 18rem at 15rem 0), var(--wash-b), transparent);
 }
 .page-wash { background-color: var(--page); box-shadow: 0 0 3rem rgb(0 0 0 / 0.16); } /* 陰影只在滑進滑出時看得到 */
 .page-fade { background: linear-gradient(var(--page) 20%, transparent); pointer-events: none; }
-/* 原始版標誌：彩色 SVG，淺色、深色各一張，圖檔由各 app 指定 */
-.brand-mark { display: block; background: center / contain no-repeat; }
+/* 原始版標誌：彩色 SVG，各 app 依序指定淺色、深色兩張。兩張一開始就載好，用大小切換，換主題時才不會空一下 */
+.brand-mark { display: block; background: center no-repeat; background-size: contain, 0; }
+:root:is(.dark, [data-theme="dark"]) .brand-mark { background-size: 0, contain; }
 /* --sheet：主畫面清單、卡片和搜尋框的底，六成實，只微微透出背景。系統開啟「降低透明度」時用實色 */
 :root { --sheet: color-mix(in srgb, var(--surface) 62%, transparent); --seg-thumb: rgb(255 255 255 / 0.62); }
 :root:is(.dark, [data-theme="dark"]) { --seg-thumb: rgb(255 255 255 / 0.13); }

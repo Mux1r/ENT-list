@@ -53,24 +53,28 @@ export function useTurn(ref: RefObject<HTMLElement | null>, order: number | stri
   }, [order]);
 }
 
-let swapping: Promise<unknown> | undefined, latest = 0;
-/** 換主題、換圖示，樣式在 motion.css。有給 from（按下的切換鈕）就從那裡往外展開，沒給就新舊疊著淡過去。
- *  只在設定頁用：Safari 拍舊畫面時會漏掉毛玻璃，設定頁剛好沒有 */
-export async function swap(update: () => void, from?: Element) {
+let revealing: Promise<unknown> | undefined, latest = 0;
+/** 換主題：切換鈕的滑塊先滑到底，整頁再從那裡往外展開成新的顏色，樣式在 motion.css。from 是按下的那半邊。
+ *  展開時不可以有別的動畫，Android 會在還在動的按鈕上畫出方格。只在設定頁用：Safari 拍舊畫面時會漏掉毛玻璃，設定頁剛好沒有 */
+export async function swapTheme(update: () => void, from: HTMLElement) {
   const me = ++latest;
-  await swapping; // 連按：這一次先播完再換成最後按的，中途硬切會閃
-  if (me !== latest) return;
+  await new Promise(requestAnimationFrame); // 滑塊下一格才開始動
+  await Promise.allSettled([revealing, ...from.parentElement!.getAnimations({ subtree: true }).map(a => a.finished)]);
+  if (me !== latest) return; // 連按：只換成最後按的
   if (still() || !document.startViewTransition) return update();
-  const { classList, style } = document.documentElement;
-  classList.toggle('reveal', !!from);
-  if (from) {
-    const { left, top, width, height } = from.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
-    style.setProperty('--at', `${x}px ${y}px`);
-    style.setProperty('--r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`); // 到最遠的角落
-  }
+  const { left, top, width, height } = from.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
+  const { style } = document.documentElement;
+  style.setProperty('--at', `${x}px ${y}px`);
+  style.setProperty('--r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`); // 到最遠的角落
   const { finished, updateCallbackDone } = document.startViewTransition(() => flushSync(update));
-  swapping = finished;
+  revealing = finished;
   await updateCallbackDone;
+}
+
+/** 換圖示：新標誌直接換上，輕輕放大到位。新舊不疊著淡，才不會看到兩個標誌 */
+export function swapIcon(update: () => void) {
+  flushSync(update);
+  if (!still()) document.querySelectorAll('.mark:not(.seg *)').forEach(el => el.animate({ scale: [0.8, 1] }, { duration: 260, easing: `cubic-bezier(${ease})` }));
 }
 
 /** 手機網址列和狀態列跟著頁面底色 */
