@@ -1148,11 +1148,8 @@ export default function App() {
         <AnimatePresence>
           {isEditMode && !selectedPatientId && !showSchedule && (
             <motion.div
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: 'auto', opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.16 }}
-              className="shrink-0 overflow-hidden bg-natural-100 text-natural-700 border-b border-natural-200"
+              {...anim.fold}
+              className="shrink-0 bg-natural-100 text-natural-700 border-b border-natural-200"
             >
               <div className="px-3 sm:px-6 py-2 flex items-center justify-between gap-2 text-xs">
                 <div className="flex items-center gap-3 whitespace-nowrap">

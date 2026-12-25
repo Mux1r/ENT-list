@@ -1,4 +1,4 @@
-import { startTransition, useOptimistic, type ReactNode } from 'react';
+import { useOptimistic, useTransition, type ReactNode } from 'react';
 import { toneStyle, type Tone } from './ControlTile';
 
 interface Option<T extends string> {
@@ -18,9 +18,10 @@ interface Props<T extends string> {
 /** 設定裡的二選一切換鈕，樣式是 control-center.css 的 .seg。滑塊先動，等整個 app 換好，連按才不會卡。 */
 export default function Segment<T extends string>({ label, options, value, onChange }: Props<T>) {
   const [shown, setShown] = useOptimistic(value);
+  const [pending, start] = useTransition();
   const choose = (next: T, seg: HTMLElement) => {
-    if (next === shown) return;
-    startTransition(async () => {
+    if (next === shown && !pending) return; // 還在換的時候一律照最後按的
+    start(async () => {
       setShown(next);
       await onChange(next, seg);
     });

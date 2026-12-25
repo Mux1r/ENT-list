@@ -261,7 +261,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                               className="w-6 h-6 -mr-0.5 flex items-center justify-center shrink-0 cursor-pointer"
                             >
                               <span
-                                className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
+                                className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors ${
                                   checked ? 'bg-main-500 border-main-500' : 'bg-white border-natural-300 hover:border-main-400'
                                 }`}
                               >

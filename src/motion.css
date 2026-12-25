@@ -79,7 +79,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 /* 換主題（motion.ts 的 swapTheme）：新的從切換鈕往外展開。顏色一次換好，展開時其他東西都不動 */
 ::view-transition { pointer-events: none; }
 ::view-transition-old(root) { animation: none; }
-::view-transition-new(root) { animation: reveal 0.45s cubic-bezier(0.4, 0, 0.2, 1); mix-blend-mode: normal; }
+::view-transition-new(root) { animation: reveal 0.45s ease; mix-blend-mode: normal; }
 @keyframes reveal { from { clip-path: circle(0 at var(--at)); } to { clip-path: circle(var(--r) at var(--at)); } }
 :active-view-transition *, :active-view-transition ::before, :active-view-transition ::after { transition: none !important; }
 /* 系統開了「減少動態效果」：留顏色和淡入淡出，位移全部關掉；轉圈的等待圖示照轉 */

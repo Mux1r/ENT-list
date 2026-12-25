@@ -809,7 +809,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   };
   // ───────────────────────────────────────────────────────────────
 
-  const tabCardClass = `overflow-hidden transition-colors duration-200 ${
+  const tabCardClass = `overflow-hidden transition-colors ${
     editData ? 'bg-main-50/20' : ''
   }`;
 
@@ -819,7 +819,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
     return (
       <>
         {/* 左右兩側固定寬度且按鈕固定 h-8，切換編輯模式零高度跳動 */}
-        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData && !hideEditToggle ? 'bg-main-50/60' : ''}`}>
+        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors ${editData && !hideEditToggle ? 'bg-main-50/60' : ''}`}>
           <div className="w-16 shrink-0 flex items-center">
             {!hideEditToggle && (
               <button
@@ -2610,7 +2610,7 @@ const TodoRow: React.FC<{
           autoFocus={focusNote === `${checkId}-${idx}`}
           onChange={(v) => onChangeText(checkId, idx, v)}
           onEnter={onEnter}
-          className={`flex-1 min-w-0 bg-transparent text-sm font-medium leading-snug focus:outline-hidden border-b border-transparent focus:border-main-400 placeholder-natural-300 line-through transition-colors duration-200 ${
+          className={`flex-1 min-w-0 bg-transparent text-sm font-medium leading-snug focus:outline-hidden border-b border-transparent focus:border-main-400 placeholder-natural-300 line-through transition-colors ${
             done ? 'text-natural-400/60' : 'text-natural-900 decoration-transparent'
           }`}
         />
@@ -2645,7 +2645,7 @@ const TodoRow: React.FC<{
         aria-label={done ? '取消完成' : '標為完成'}
         className="w-7 h-7 -mr-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
       >
-        <span className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
+        <span className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors ${
           done ? 'bg-main-500/50 border-transparent' : 'bg-white border-natural-300 group-hover/item:border-main-400'
         }`}>
           <CheckIcon className="check w-3 h-3 text-white" strokeWidth={3} />

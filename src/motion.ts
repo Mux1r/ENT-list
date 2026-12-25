@@ -56,20 +56,25 @@ export function useTurn(ref: RefObject<HTMLElement | null>, order: number | stri
 }
 
 let revealing: Promise<unknown> | undefined, latest = 0;
-/** 換主題：切換鈕的滑塊先滑到底，整頁再從那裡往外展開成新的顏色，樣式在 motion.css。from 是按下的那半邊。
- *  展開時不可以有別的動畫，Android 會在還在動的按鈕上畫出方格。只在設定頁用：Safari 拍舊畫面時會漏掉毛玻璃，設定頁剛好沒有 */
+/** 換主題：按下就從切換鈕往外展開成新的顏色，樣式在 motion.css。from 是按下的那半邊。
+ *  展開時不可以有別的動畫，Android 會在還在動的按鈕上畫出方格，所以滑塊直接到位。只在設定頁用：Safari 拍舊畫面時會漏掉毛玻璃，設定頁剛好沒有 */
 export async function swapTheme(update: () => void, from: HTMLElement) {
   const me = ++latest;
-  await new Promise(requestAnimationFrame); // 滑塊下一格才開始動
-  await Promise.allSettled([revealing, ...from.parentElement!.getAnimations({ subtree: true }).map(a => a.finished)]);
-  if (me !== latest) return; // 連按：只換成最後按的
+  await revealing;
+  if (me !== latest) return; // 連按：等這次展開完，只換成最後按的
   if (still() || !document.startViewTransition) return update();
-  const { left, top, width, height } = from.getBoundingClientRect(), x = left + width / 2, y = top + height / 2;
-  const { style } = document.documentElement;
-  style.setProperty('--at', `${x}px ${y}px`);
-  style.setProperty('--r', `${Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))}px`); // 到最遠的角落
-  const { finished, updateCallbackDone } = document.startViewTransition(() => flushSync(update));
-  revealing = finished;
+  const root = document.documentElement, { left, top, width, height } = from.getBoundingClientRect();
+  // 拍下的畫面連手機網址列一起算，座標和頁面不同：在按鈕中心放一個看不見的點一起拍，再問它在照片裡的哪裡
+  const dot = document.body.appendChild(document.createElement('i'));
+  dot.style.cssText = `position: fixed; left: ${left + width / 2}px; top: ${top + height / 2}px; width: 1px; height: 1px; view-transition-name: dot`;
+  const { finished, ready, updateCallbackDone } = document.startViewTransition(() => flushSync(update));
+  revealing = finished.finally(() => dot.remove());
+  ready.then(() => {
+    const photo = getComputedStyle(root, '::view-transition-group(root)');
+    const { e: x, f: y } = new DOMMatrix(getComputedStyle(root, '::view-transition-group(dot)').transform);
+    root.style.setProperty('--at', `${x}px ${y}px`);
+    root.style.setProperty('--r', `${Math.hypot(Math.max(x, parseFloat(photo.width) - x), Math.max(y, parseFloat(photo.height) - y))}px`); // 到最遠的角落
+  }, () => {}); // 切到別的 app 時瀏覽器會略過動畫，直接換色
   await updateCallbackDone;
 }
 
