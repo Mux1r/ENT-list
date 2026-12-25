@@ -68,7 +68,7 @@ npx tsx src/components/Markdown.check.tsx
 
 ## 樣式
 
-Tailwind v4，`@theme` 色票定義在 [index.css](src/index.css)：`natural-*`（中性灰，字和框線）、`main-*`（主色，取自角色圖示：500 緞帶暖紅，其他是頭髮的米棕）、`alert-*`（紅，偏高／過期／刪除）、`info-*`（藍，男／偏低／出院日）、`pink-*`（女）、`todo`（蜜桃，待辦提醒）。不要再加綠色和土黃色，灰階只帶一點暖，不要偏黃。用這些 token，不要用 Tailwind 預設的 `gray-*` / `red-*`。等寬字型 JetBrains Mono。
+Tailwind v4，`@theme` 色票定義在 [index.css](src/index.css)：`natural-*`（中性灰，字和框線）、`main-*`（主色，柔和的珊瑚粉；600 以上是玫瑰棕小字。大按鈕用更淡的 `--main` 配深字 `--on-main`）、`alert-*`（紅，偏高／過期／刪除）、`info-*`（藍，男／偏低／出院日）、`pink-*`（女）、`todo`（蜜桃，待辦提醒）。不要再加綠色和土黃色，灰階只帶一點暖，不要偏黃。用這些 token，不要用 Tailwind 預設的 `gray-*` / `red-*`。等寬字型 JetBrains Mono。
 
 ### 院內造字字型（`HospitalEUDC`）統一規範
 - 本專案與 `his-bridge`、`tung-dr-helper`、`DS` 共用同一套院內造字字型（`his-bridge/fonts/hospital-eudc.ttf`，由各院內 HIS Bridge 節點透過 `/fonts/hospital-eudc.ttf` 提供）。

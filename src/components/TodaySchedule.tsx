@@ -186,7 +186,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                   <span
                     className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                       isPicked
-                        ? 'bg-[var(--main)] border-[var(--main)] text-white shadow-sm'
+                        ? 'bg-[var(--main)] border-[var(--main)] text-[var(--on-main)] shadow-sm'
                         : `bg-white text-natural-500 group-hover:border-main-300 ${day === today ? 'border-main-300' : 'border-natural-200'}`
                     }`}
                   >
@@ -259,7 +259,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                               </span>
                             </button>
                             <span className={`text-xs ${checked ? 'text-natural-300' : 'text-natural-700'}`}><span className={`strike ${checked ? 'done' : ''}`}>{n.text}</span></span>
-                            {/* 逾期＝紅褐、今天＝綠、之後才要做的＝藍灰，與查房頁同一套 */}
+                            {/* 逾期＝紅、今天＝主色、之後才要做的＝藍，與查房頁同一套 */}
                             <span
                               className={`ml-auto shrink-0 text-[10px] font-bold tabular-nums empty:hidden ${
                                 checked ? 'text-natural-300' : n.day < today ? 'text-alert-500' : n.day === today ? 'text-main-600' : 'text-info-500'

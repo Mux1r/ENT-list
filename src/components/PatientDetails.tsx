@@ -904,7 +904,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     <span
                       className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                         isPicked
-                          ? 'bg-[var(--main)] border-[var(--main)] text-white shadow-sm'
+                          ? 'bg-[var(--main)] border-[var(--main)] text-[var(--on-main)] shadow-sm'
                           : `bg-white text-natural-500 group-hover:border-main-300 ${day === todayStr ? 'border-main-300' : 'border-natural-200'}`
                       }`}
                     >

@@ -251,7 +251,7 @@ function Chips({ label, choices, value, onChange }: { label: string; choices: st
           key={c}
           onClick={() => onChange(value === c ? null : c)}
           aria-pressed={value === c}
-          className={`flex-1 h-10 rounded-xl border text-xs font-bold ${value === c ? 'bg-[var(--main)] border-[var(--main)] text-white' : 'border-natural-200 text-natural-600 hover:bg-natural-100'}`}
+          className={`flex-1 h-10 rounded-xl border text-xs font-bold ${value === c ? 'bg-[var(--main)] border-[var(--main)] text-[var(--on-main)]' : 'border-natural-200 text-natural-600 hover:bg-natural-100'}`}
         >
           {c}
         </button>

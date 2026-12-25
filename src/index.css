@@ -38,25 +38,25 @@
   --color-natural-800: #292624;
   --color-natural-900: #211d1c;
 
-  /* 主色取自角色圖示：500 是緞帶的暖紅（實心、圖示），其他是頭髮的米棕（小字、床號框），才不會和警示的紅混淆 */
-  --color-main-50: #fdf5ef;
-  --color-main-100: #fae7d9;
-  --color-main-200: #f4d1ba;
-  --color-main-300: #e4b69a;
-  --color-main-400: #c69176;
-  --color-main-500: #bf4c2d;
-  --color-main-600: #865544;
-  --color-main-700: #6d4435;
-  --color-main-800: #543429;
+  /* 主色是柔和的珊瑚粉：500 給圖示和勾選，600 以上是玫瑰棕小字；大按鈕用更淡的 --main。警示的紅比較深，不會混淆 */
+  --color-main-50: #fff5f3;
+  --color-main-100: #ffe6e3;
+  --color-main-200: #fdcdc9;
+  --color-main-300: #f3b1ac;
+  --color-main-400: #d78e89;
+  --color-main-500: #d46d6f;
+  --color-main-600: #8a514f;
+  --color-main-700: #71403e;
+  --color-main-800: #57312f;
 
   /* 警示：偏高、異常、過期、刪除 */
-  --color-alert-50: #fff1f1;
-  --color-alert-100: #ffdede;
-  --color-alert-200: #ffbcbe;
-  --color-alert-500: #cd2d49;
-  --color-alert-600: #bd1f3f;
-  --color-alert-700: #9a1c34;
-  --color-alert-800: #781828;
+  --color-alert-50: #fef1f3;
+  --color-alert-100: #ffe1e4;
+  --color-alert-200: #fdc2ca;
+  --color-alert-500: #c33d59;
+  --color-alert-600: #af2f4c;
+  --color-alert-700: #8f263d;
+  --color-alert-800: #6e2030;
 
   /* 藍：男、偏低、出院日。粉：女 */
   --color-info-50: #edf4fb;
@@ -87,10 +87,11 @@
   --scrim: rgb(28 23 20 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --main: #bf4c2d;
-  --wash-a: color-mix(in srgb, #f0785a 34%, transparent);
-  --wash-b: color-mix(in srgb, #f2c79f 50%, transparent);
-  --tone-hue: 36;
+  --main: #f5a5a4; /* 主色按鈕：淡粉底配深字，白字會看不清楚 */
+  --on-main: #4a2024;
+  --wash-a: color-mix(in srgb, #f79a98 36%, transparent);
+  --wash-b: color-mix(in srgb, #f8d2b4 52%, transparent);
+  --tone-hue: 22;
 }
 
 /* 深色模式：暖黑底（--chrome），清單和卡片再亮一階（--surface） */
@@ -109,8 +110,8 @@ html.dark {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #1a191b;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #e2583e 24%, transparent);
-  --wash-b: color-mix(in srgb, #c94a6a 16%, transparent);
+  --wash-a: color-mix(in srgb, #e8798a 22%, transparent);
+  --wash-b: color-mix(in srgb, #e59a7c 11%, transparent);
 
   --color-natural-50: #242120;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
@@ -124,23 +125,23 @@ html.dark {
   --color-natural-800: #dfdbda;
   --color-natural-900: #e9e5e4;
 
-  --color-main-50: #2f2825;
-  --color-main-100: #3f342f;
-  --color-main-200: #58463e;
-  --color-main-300: #785c4f;
-  --color-main-400: #a8836e;
-  --color-main-500: #e5886f;
-  --color-main-600: #e2bba2;
-  --color-main-700: #eaccb6;
-  --color-main-800: #f0d9c8;
+  --color-main-50: #332726;
+  --color-main-100: #443131;
+  --color-main-200: #5f4141;
+  --color-main-300: #815655;
+  --color-main-400: #b57a79;
+  --color-main-500: #ee9f9c;
+  --color-main-600: #efb8af;
+  --color-main-700: #f3c9bf;
+  --color-main-800: #f6d8cf;
 
   --color-alert-50: #3d2024;
   --color-alert-100: #4f282d;
   --color-alert-200: #743841;
-  --color-alert-500: #ec7385;
-  --color-alert-600: #f38d9a;
-  --color-alert-700: #f6aeb5;
-  --color-alert-800: #f9c5ca;
+  --color-alert-500: #e27a8c;
+  --color-alert-600: #ed93a1;
+  --color-alert-700: #f2b0b8;
+  --color-alert-800: #f6c6cc;
 
   --color-info-50: #232c36;
   --color-info-100: #2a3846;
@@ -164,12 +165,11 @@ html.dark .hover\:bg-white:hover {
   background-color: var(--color-natural-100) !important;
 }
 
-/* 深色模式實心徽章與主按鈕：保留文字用粉彩，實心填充改用深一階，確保白字對比 >= 4.5:1 */
+.btn-main { color: var(--on-main); }
+
+/* 深色模式實心徽章：保留文字用粉彩，實心填充改用深一階，確保白字對比 >= 4.5:1 */
 html.dark .bg-main-500 {
-  background-color: #bf4c2d !important;
-}
-html.dark .hover\:bg-main-600:hover {
-  background-color: #a33e23 !important;
+  background-color: #d46d6f !important;
 }
 html.dark .bg-alert-500 {
   background-color: #aa4752 !important;
