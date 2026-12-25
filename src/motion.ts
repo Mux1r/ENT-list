@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom';
 // 進出場和換畫面的動畫，按鈕反饋在 motion.css。Rixvia、Pheluna、Vitas 用同一份，Synaphis 是同樣數值的 CSS，改了要四邊一起改。
 // 不閃的三個原則：
 //   1. 位移寫成 transform 字串，瀏覽器會交給 GPU，頁面在忙也不會頓
-//   2. 換內容時舊的疊著淡出、新的同時進來，中間沒有空白的一刻
+//   2. 換內容時新的直接換上再滑到位，新舊不疊在一起，中間也沒有空白
 //   3. 淡入淡出的元素裡面不放毛玻璃，不然模糊要等動畫結束才跳出來
 // 用法：import * as anim，<motion.div {...anim.modal}>，外面包 <AnimatePresence> 才有關閉的動畫。
 const ease = [0.32, 0.72, 0, 1] as const;
@@ -41,43 +41,15 @@ export const fold = {
   style: { overflow: 'hidden' },
 };
 
-/** 原地換內容。改變前呼叫，先留一份舊畫面；改變後執行回傳的函式，舊的停在原地淡出、新的同時滑入。
- *  dir：1 往後，從右邊進來；-1 往前，從左邊。Synaphis 的 turn 是同一段 */
-function turn(el: HTMLElement, dir: number) {
-  if (still()) return () => {};
-  const old = el.offsetParent && (el.cloneNode(true) as HTMLElement); // 原本是藏起來的就沒有舊畫面
-  const { left, top, width, height } = el.getBoundingClientRect();
-  const { opacity } = getComputedStyle(el); // 連按時從眼前的樣子接著淡
-  const inside = (box: HTMLElement) => [box, ...box.querySelectorAll('*')];
-  const was = inside(el).map(e => [e.scrollTop, (e as HTMLSelectElement).selectedIndex]); // 複製不會帶到捲動位置和選單選了什麼
-  const slide = (x: number) => `translateX(${dir * x}px)`;
-  return () => {
-    if (old) {
-      old.inert = true;
-      old.classList.add('leaving');
-      Object.assign(old.style, { position: 'fixed', inset: '0 auto auto 0', width: `${width}px`, height: `${height}px`, margin: '0' });
-      el.after(old);
-      const at = old.getBoundingClientRect(); // 外層有毛玻璃時 fixed 不是從畫面左上角算，量一次再補
-      Object.assign(old.style, { left: `${left - at.left}px`, top: `${top - at.top}px` });
-      inside(old).forEach((e, i) => {
-        if (was[i][0]) e.scrollTop = was[i][0];
-        if (was[i][1] > 0) (e as HTMLSelectElement).selectedIndex = was[i][1];
-      });
-      old.animate({ opacity: [opacity, '0'], transform: ['none', slide(-16)] }, { duration: 140, fill: 'forwards' }).onfinish = () => old.remove();
-    }
-    // 放最後：el 自己的變淡要先結算，不然會在這段動畫底下跑完，結束時閃一下
-    el.animate({ opacity: [0, 1], transform: [slide(16), 'none'] }, { duration: 260, easing: `cubic-bezier(${ease})` });
-  };
-}
-
-/** 分頁、日期、內外頁：order 變大往後，變小往前。ref 是一直都在的外框 */
+/** 分頁、日期、內外頁換內容：新的直接換上，從旁邊滑一小段到位。不留舊的也不淡入，才不會有殘影或空白。
+ *  order 變大是往後，從右邊進來；變小是往前，從左邊。ref 是一直都在的外框。Synaphis 的 turn 是同一段 */
 export function useTurn(ref: RefObject<HTMLElement | null>, order: number | string) {
   const last = useRef(order);
-  // render 的時候畫面還是舊的，正好留一份
-  const show = order !== last.current && ref.current ? turn(ref.current, order > last.current ? 1 : -1) : undefined;
   useLayoutEffect(() => {
+    if (order !== last.current && !still()) {
+      ref.current?.animate({ transform: [`translateX(${order > last.current ? 10 : -10}px)`, 'none'] }, { duration: 260, easing: `cubic-bezier(${ease})` });
+    }
     last.current = order;
-    show?.();
   }, [order]);
 }
 
