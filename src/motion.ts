@@ -55,6 +55,44 @@ export function useTurn(ref: RefObject<HTMLElement | null>, order: number | stri
   }, [order]);
 }
 
+/** 開場和解鎖畫面收掉：整頁淡掉，標誌飛到頁首（還要輸入 PIN 就飛到 PIN 畫面）。開場是大圓圖，路上換成小標誌。
+ *  頁首沒有標誌，或正被設定頁蓋住，就只淡掉 */
+export async function leave(page: HTMLElement) {
+  const hero = page.querySelector<HTMLElement>('.mark, img')!, a = hero.getBoundingClientRect(), { filter } = getComputedStyle(hero);
+  page.style.pointerEvents = 'none';
+  for (const el of page.children) el.animate({ opacity: 0 }, { duration: 100, fill: 'forwards' });
+  const fade = page.animate({ opacity: 0 }, { duration: 340, delay: 100, easing: 'ease-out', fill: 'forwards' }).finished; // 字先收掉，主畫面才露出來，兩邊不會疊在一起
+  const home = [...document.querySelectorAll<HTMLElement>('.pin-hero .mark, .glass-bar .mark')].find(el => {
+    const { left, top, width, height } = el.getBoundingClientRect();
+    return width && el.parentElement!.contains(document.elementFromPoint(left + width / 2, top + height / 2));
+  });
+  if (still() || !home) return fade;
+  const b = home.getBoundingClientRect(), fly = document.createElement('div');
+  home.getAnimations().forEach(a => a.finish()); // PIN 畫面的標誌不用再畫一次
+  fly.style.cssText = `position:fixed;z-index:10000;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;transform-origin:0 0;pointer-events:none`;
+  const put = (el: HTMLElement) => {
+    const copy = el.cloneNode(true) as HTMLElement;
+    copy.style.cssText = `position:absolute;inset:0;display:block;width:100%;height:100%;border-radius:50%;color:${getComputedStyle(el).color}`;
+    return fly.appendChild(copy);
+  };
+  const mark = put(home);
+  mark.animate({ strokeWidth: ['1.1', getComputedStyle(home).strokeWidth] }, 520); // 線條放大時細一點
+  if (hero.matches('img')) {
+    const photo = put(hero), swap = { duration: 520, fill: 'both' as const };
+    photo.style.filter = filter;
+    photo.animate({ opacity: [1, 1, 0, 0], offset: [0, 0.3, 0.6, 1] }, swap);
+    mark.animate({ opacity: [0, 0, 1, 1], offset: [0, 0.25, 0.5, 1] }, swap);
+  }
+  document.body.append(fly);
+  hero.style.visibility = home.style.visibility = 'hidden';
+  await fly.animate({ transform: ['none', `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})`] }, { duration: 520, easing: `cubic-bezier(${ease})`, fill: 'forwards' }).finished;
+  home.style.visibility = '';
+  fly.remove();
+}
+
+/** app 準備好了：收掉 index.html 的開場畫面 */
+export const openApp = () => (window as any).__hideSplash?.(leave);
+
 let revealing: Promise<unknown> | undefined, latest = 0;
 /** 換主題：按下就從切換鈕往外展開成新的顏色，樣式在 motion.css。from 是按下的那半邊。
  *  展開時不可以有別的動畫，Android 會在還在動的按鈕上畫出方格，所以滑塊直接到位。只在設定頁用：Safari 拍舊畫面時會漏掉毛玻璃，設定頁剛好沒有 */

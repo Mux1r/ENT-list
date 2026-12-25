@@ -1,33 +1,10 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { usePresence } from 'motion/react';
 import BrandMark from './BrandMark';
-import { still } from '../motion';
+import { leave, still } from '../motion';
 
 // 登入和密碼畫面，樣式在 unlock.css。Rixvia、Pheluna、Vitas 用同一份，Synaphis 是同樣的 HTML，改了要四邊一起改。
 // 外面包 <AnimatePresence>，離開時標誌會飛回頁首。
-
-/** 整頁淡掉，標誌飛到頁首的位置。頁首沒有標誌，或正被設定頁蓋住，就只淡掉 */
-async function leave(page: HTMLElement) {
-  const hero = page.querySelector<HTMLElement>('.pin-hero .mark')!, a = hero.getBoundingClientRect();
-  page.style.pointerEvents = 'none';
-  page.querySelector<HTMLElement>('.pin-form')!.animate({ opacity: 0 }, { duration: 100, fill: 'forwards' });
-  const fade = page.animate({ opacity: 0 }, { duration: 340, delay: 100, easing: 'ease-out', fill: 'forwards' }).finished; // 字先收掉，主畫面才露出來，兩邊不會疊在一起
-  const home = [...document.querySelectorAll<HTMLElement>('.glass-bar .mark')].find(el => {
-    const { left, top, width, height } = el.getBoundingClientRect();
-    return width && el.parentElement!.contains(document.elementFromPoint(left + width / 2, top + height / 2));
-  });
-  if (still() || !home) return fade;
-  const b = home.getBoundingClientRect(), fly = hero.cloneNode(true) as HTMLElement;
-  fly.style.cssText = `position:fixed;z-index:201;left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px;transform-origin:0 0;pointer-events:none`;
-  document.body.append(fly);
-  hero.style.visibility = home.style.visibility = 'hidden';
-  await fly.animate(
-    { transform: ['none', `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})`], strokeWidth: ['1.1', '1.6'] },
-    { duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
-  ).finished;
-  home.style.visibility = '';
-  fly.remove();
-}
 
 export default function UnlockScreen({ mascot, title, note, wide, children }: { mascot: boolean; title: ReactNode; note?: string; wide?: boolean; children: ReactNode; key?: string }) {
   const page = useRef<HTMLDivElement>(null);

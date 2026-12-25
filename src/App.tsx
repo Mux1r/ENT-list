@@ -320,7 +320,7 @@ export default function App() {
 
   // 開場畫面在 index.html；登入狀態確認後就收掉
   useEffect(() => {
-    if (!authLoading) (window as any).__hideSplash?.();
+    if (!authLoading) anim.openApp();
   }, [authLoading]);
 
   useEffect(() => {
