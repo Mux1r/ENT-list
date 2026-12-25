@@ -7,7 +7,7 @@ import { flushSync } from 'react-dom';
 //   2. 換內容時舊的疊著淡出、新的同時進來，中間沒有空白的一刻
 //   3. 淡入淡出的元素裡面不放毛玻璃，不然模糊要等動畫結束才跳出來
 // 用法：import * as anim，<motion.div {...anim.modal}>，外面包 <AnimatePresence> 才有關閉的動畫。
-export const ease = [0.32, 0.72, 0, 1] as const;
+const ease = [0.32, 0.72, 0, 1] as const;
 /** 系統開了「減少動態效果」 */
 export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 

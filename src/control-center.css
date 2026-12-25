@@ -74,7 +74,7 @@ body::before, .page-wash {
 .look > .seg { flex: 1; max-width: 160px; height: 40px; }
 .seg { position: relative; display: flex; flex-shrink: 0; width: 76px; height: 32px; padding: 3px; border: 0.5px solid var(--glass-line); border-radius: 999px; background: var(--glass-in); font-size: 12px; font-weight: 600; }
 .tile-big > .seg { width: 100%; }
-.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 0 0 0.5px var(--glass-line); transition: translate 0.25s var(--ease), scale 0.25s var(--ease); }
+.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 0 0 0.5px var(--glass-line); transition: translate 0.25s ease, scale 0.25s var(--ease); }
 .seg:has(> :last-child[aria-pressed="true"])::before { translate: 100%; }
 .seg:has(> :active)::before { scale: 0.92; }
 .seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; scale: none; transition: opacity 0.2s; }

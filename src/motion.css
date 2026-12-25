@@ -1,6 +1,9 @@
 /* 動畫和點按反饋。Rixvia、Pheluna、Vitas、Synaphis 四個 app 用同一份，改了要四邊一起改；React 的進出場在 motion.ts。
    按鈕和連結自動套用，可以點的卡片、清單列、文字加 .tap。只動 scale、translate、rotate、opacity 和顏色，不重排版面 */
-:root { --ease: cubic-bezier(0.32, 0.72, 0, 1); interpolate-size: allow-keywords; }
+:root {
+  --ease: cubic-bezier(0.32, 0.72, 0, 1); /* 進出場。從一處滑到另一處的（分頁、切換鈕）用內建的 ease，起步柔和，看得到它滑過去 */
+  interpolate-size: allow-keywords;
+}
 * { -webkit-tap-highlight-color: transparent; }
 :where(button, a[href], summary, [role="button"], .tap) {
   --go: 0; /* 圖示動多少：滑過 1，按下 1.6 */
@@ -48,7 +51,7 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 .strike.done { background-size: 100% 1px; }
 /* 開關：外面是 role="switch" 的按鈕。按住時圓點拉長 */
 .switch { position: relative; flex-shrink: 0; width: 38px; height: 23px; border-radius: 999px; background: color-mix(in srgb, currentColor 20%, transparent); transition: background-color 0.2s; }
-.switch::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 19px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: translate 0.25s var(--ease), width 0.2s var(--ease); }
+.switch::before { content: ""; position: absolute; inset: 2px auto 2px 2px; width: 19px; border-radius: 999px; background: #fff; box-shadow: 0 1px 3px rgb(0 0 0 / 0.25); transition: translate 0.25s ease, width 0.2s var(--ease); }
 [aria-checked="true"] > .switch { background: var(--main); }
 [aria-checked="true"] > .switch::before { translate: 15px; }
 :active > .switch::before { width: 23px; }
@@ -71,9 +74,9 @@ details[open]::details-content { block-size: auto; opacity: 1; }
 [aria-busy="true"] svg { animation: busy 0.8s linear infinite; }
 /* 教學的聚光燈：--l --t --r --b 是框的四邊。暗色中間挖一個洞，裡面的 <i> 是外框，兩個一起滑到下一個目標 */
 .spot, .spot::before { position: absolute; inset: 0; }
-.spot::before { content: ""; background: rgb(0 0 0 / 0.35); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--l) var(--t), var(--l) var(--b), var(--r) var(--b), var(--r) var(--t), var(--l) var(--t)); transition: clip-path 0.3s var(--ease); }
+.spot::before { content: ""; background: rgb(0 0 0 / 0.35); clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--l) var(--t), var(--l) var(--b), var(--r) var(--b), var(--r) var(--t), var(--l) var(--t)); transition: clip-path 0.3s ease; }
 :root:is(.dark, [data-theme="dark"]) .spot::before { background: rgb(0 0 0 / 0.55); }
-.spot > i { position: absolute; left: var(--l); top: var(--t); width: calc(var(--r) - var(--l)); height: calc(var(--b) - var(--t)); border-radius: 12px; outline: 2px solid var(--tone-primary); transition: left 0.3s var(--ease), top 0.3s var(--ease), width 0.3s var(--ease), height 0.3s var(--ease); }
+.spot > i { position: absolute; left: var(--l); top: var(--t); width: calc(var(--r) - var(--l)); height: calc(var(--b) - var(--t)); border-radius: 12px; outline: 2px solid var(--tone-primary); transition: left 0.3s ease, top 0.3s ease, width 0.3s ease, height 0.3s ease; }
 /* motion.ts 的 swap。換圖示：整頁新舊疊著淡過去。換主題：新的從切換鈕往外展開，不會混成一片灰、字都不見。
    顏色一次換好，不各自變色；只有切換鈕的滑塊照滑 */
 ::view-transition { pointer-events: none; }
