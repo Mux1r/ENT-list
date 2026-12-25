@@ -66,14 +66,14 @@ export default function InstallPrompt({
       return;
     }
     if (os === 'ios' || os === 'android' || hasDeferredPrompt) {
-      const t = window.setTimeout(() => setVisible(true), 800);
+      const t = window.setTimeout(() => setVisible(true), os === 'android' && !hasDeferredPrompt ? 4000 : 800); // Android 先等安裝視窗準備好，等不到才教手動步驟
       return () => window.clearTimeout(t);
     }
   }, [isStandalone, os, hasDeferredPrompt]);
 
   const subtitle =
     os === 'ios'
-      ? '加入主畫面，像 App 一樣全螢幕使用'
+      ? '點「分享」，再點「加入主畫面」'
       : '安裝到主畫面，像 App 一樣全螢幕使用';
 
   return (
@@ -133,7 +133,7 @@ export function InstallGuideModal({ appName, onClose }: GuideProps) {
   const steps =
     os === 'ios'
       ? [
-          '用 Safari 開啟此網頁，點擊下方工具列的「分享」圖示（方框加向上箭頭）。',
+          '用 Safari 開啟此網頁，點「分享」（方框加向上箭頭）；沒看到的話先點「⋯」。',
           '往下滑動選單，點擊「加入主畫面」。',
           '點右上角「新增」，即可從主畫面全螢幕開啟 ' + appName + '。',
         ]

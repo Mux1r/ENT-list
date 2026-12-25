@@ -154,7 +154,7 @@ export default function App() {
   const [showIconGuide, setShowIconGuide] = useState(false);
   const [iconGuidePlatform] = useState(installedPlatform);
   const [isStandalone] = useState(isAppStandalone);
-  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(() => (window as any).__installPrompt ?? null);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [showTour, setShowTour] = useState(false);
   const [showChangelog, setShowChangelog] = useState(false);
@@ -185,14 +185,14 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
 
-  const handleInstallApp = async () => {
+  const handleInstallApp = () => {
     if (!deferredPrompt) {
       setShowInstallGuide(true);
       return;
     }
     deferredPrompt.prompt();
-    const { outcome } = await deferredPrompt.userChoice;
-    if (outcome === 'accepted') setDeferredPrompt(null);
+    // 安裝視窗一次只能開一次，取消後要等瀏覽器再給
+    setDeferredPrompt(null);
   };
   const chooseIconStyle = (style: IconStyle) => {
     setIconStyle(style);

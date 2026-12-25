@@ -18,6 +18,10 @@
     <link rel="icon" href="/vitas/icons/favicon.ico?v=3" sizes="any" />
     <link rel="apple-touch-icon" href="/vitas/icons/apple-touch-icon-180x180.png?v=3" />
     <link rel="manifest" href="/vitas/manifest.webmanifest" />
+    <!-- Android 和電腦的安裝視窗：這個事件可能比 React 早到，先接住，按「安裝」才打得開 -->
+    <script>
+      addEventListener("beforeinstallprompt", function (e) { e.preventDefault(); window.__installPrompt = e; });
+    </script>
     <!-- 要在 React 之前同步執行：iOS 在頁面載入時就讀 manifest 與圖示。
          分頁以網址的 ?icon= 優先；已安裝的 app 以存過的設定優先，才不會被啟動網址蓋掉 -->
     <script id="icon-style">

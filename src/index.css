@@ -116,8 +116,8 @@ html.dark {
   --scrim: rgb(0 0 0 / 0.45);
   --field: #17191a;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #ecdccb 9%, transparent);
-  --wash-b: color-mix(in srgb, #9db8a8 8%, transparent);
+  --wash-a: color-mix(in srgb, #ffc9a0 26%, transparent);
+  --wash-b: color-mix(in srgb, #5fd6bd 21%, transparent);
 
   --color-natural-50: #221f1f;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
