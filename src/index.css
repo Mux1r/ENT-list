@@ -38,16 +38,16 @@
   --color-natural-800: #292624;
   --color-natural-900: #211d1c;
 
-  /* 主色是柔和的珊瑚粉：500 給圖示和勾選，600 以上是玫瑰棕小字；大按鈕用更淡的 --main。警示的紅比較深，不會混淆 */
-  --color-main-50: #fff5f3;
-  --color-main-100: #ffe6e3;
-  --color-main-200: #fdcdc9;
-  --color-main-300: #f3b1ac;
-  --color-main-400: #d78e89;
+  /* 主色是柔和的珊瑚粉：500 給圖示和勾選，其他都是米色和米棕（床號框、小字），才不會到處都紅；大按鈕用更淡的 --main。警示的紅比較深，不會混淆 */
+  --color-main-50: #fbf6f0;
+  --color-main-100: #f6ebdf;
+  --color-main-200: #ebd7c3;
+  --color-main-300: #d8bda5;
+  --color-main-400: #ba9a83;
   --color-main-500: #d46d6f;
-  --color-main-600: #8a514f;
-  --color-main-700: #71403e;
-  --color-main-800: #57312f;
+  --color-main-600: #745a4c;
+  --color-main-700: #5e483c;
+  --color-main-800: #48362d;
 
   /* 警示：偏高、異常、過期、刪除 */
   --color-alert-50: #fef1f3;
@@ -73,7 +73,7 @@
 }
 
 :root {
-  --chrome: #fdfaf6;
+  --chrome: #fbf7f2;
   --surface: #ffffff;
   --lift-shadow: rgb(44 34 28 / 0.05);
   color-scheme: light;
@@ -89,29 +89,29 @@
   --page: var(--chrome);
   --main: #f5a5a4; /* 主色按鈕：淡粉底配深字，白字會看不清楚 */
   --on-main: #4a2024;
-  --wash-a: color-mix(in srgb, #fbb8b2 34%, transparent);
-  --wash-b: color-mix(in srgb, #fae3cd 52%, transparent);
+  --wash-a: color-mix(in srgb, #f5cbb6 42%, transparent);
+  --wash-b: color-mix(in srgb, #f3e0c8 56%, transparent);
   --tone-hue: 22;
 }
 
 /* 深色模式：暖黑底（--chrome），清單和卡片再亮一階（--surface） */
 html.dark {
-  --chrome: #141315;
-  --surface: #232124;
+  --chrome: #141414;
+  --surface: #232222;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(42 39 42 / 0.42);
-  --glass-modal: rgb(42 39 42 / 0.5);
+  --glass-pop: rgb(40 39 39 / 0.42);
+  --glass-modal: rgb(40 39 39 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --field: #1a191b;
+  --field: #1a1919;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #e8919c 14%, transparent);
-  --wash-b: color-mix(in srgb, #e8ad92 7%, transparent);
+  --wash-a: color-mix(in srgb, #d9a18c 13%, transparent);
+  --wash-b: color-mix(in srgb, #d8b09c 7%, transparent);
 
   --color-natural-50: #242120;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
@@ -125,15 +125,15 @@ html.dark {
   --color-natural-800: #dfdbda;
   --color-natural-900: #e9e5e4;
 
-  --color-main-50: #332726;
-  --color-main-100: #443131;
-  --color-main-200: #5f4141;
-  --color-main-300: #815655;
-  --color-main-400: #b57a79;
+  --color-main-50: #2c2825;
+  --color-main-100: #3b3430;
+  --color-main-200: #514640;
+  --color-main-300: #715f55;
+  --color-main-400: #a08676;
   --color-main-500: #ee9f9c;
-  --color-main-600: #efb8af;
-  --color-main-700: #f3c9bf;
-  --color-main-800: #f6d8cf;
+  --color-main-600: #d9bfa9;
+  --color-main-700: #e3cebc;
+  --color-main-800: #ecddcf;
 
   --color-alert-50: #3d2024;
   --color-alert-100: #4f282d;

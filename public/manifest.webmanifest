@@ -3,7 +3,7 @@
   "short_name": "Vitas 查房",
   "description": "Ward Round Patient Management",
   "theme_color": "#d46d6f",
-  "background_color": "#fdfaf6",
+  "background_color": "#fbf7f2",
   "display": "standalone",
   "lang": "zh-TW",
   "start_url": "/vitas/",
