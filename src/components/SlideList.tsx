@@ -27,7 +27,14 @@ export default class SlideList extends Component {
     now.forEach((y, el) => {
       const from = before.get(el);
       if (from === undefined) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, easing: 'ease-out' });
-      else if (Math.abs(from - y) > 1) this.sliding.push(el.animate([{ translate: `0 ${from - y}px` }, { translate: '0 0' }], { duration: 260, easing: `cubic-bezier(${ease})` }));
+      else if (Math.abs(from - y) > 1) {
+        const slide = (frames: PropertyIndexedKeyframes) => this.sliding.push(el.animate(frames, { duration: 260, easing: `cubic-bezier(${ease})` }));
+        // 半透明的底色下面先墊一層實色，交錯時別張的字才不會透出來。剛打勾的底色正在變成實色，不用墊
+        const css = getComputedStyle(el), bg = css.backgroundColor, field = css.getPropertyValue('--field');
+        const solid = `linear-gradient(${bg}, ${bg}), linear-gradient(${field}, ${field})`;
+        if (!el.getAnimations().length) slide({ backgroundImage: [solid, solid] });
+        slide({ translate: [`0 ${from - y}px`, '0 0'] });
+      }
     });
   }
 
