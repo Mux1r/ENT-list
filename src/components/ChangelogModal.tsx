@@ -33,7 +33,7 @@ export default function ChangelogModal({ onClose, onStartTour }: Props) {
           {CHANGELOG.map(({ version, date, items }) => (
             <li key={version}>
               <p className="flex items-baseline gap-2">
-                <span className="text-sm font-bold text-sage-700">v{version}</span>
+                <span className="text-sm font-bold text-main-700">v{version}</span>
                 <span className="text-xs text-natural-400">{date.replaceAll('-', '/')}</span>
               </p>
               <ul className="mt-1.5 space-y-1.5 pl-4 list-disc text-sm leading-relaxed text-natural-700">

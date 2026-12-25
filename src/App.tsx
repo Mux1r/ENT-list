@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from 'react';
 import {
   Users,
   ClipboardList,
@@ -29,7 +29,6 @@ import * as anim from './motion';
 import SlideList from './components/SlideList';
 import BrandMark from './components/BrandMark';
 import SettingsCommon from './components/SettingsCommon';
-import switchTheme from './switchTheme';
 import ControlTile from './components/ControlTile';
 import Feedback from './components/Feedback';
 import HomeIconGuide from './components/HomeIconGuide';
@@ -47,7 +46,8 @@ import {
   savePatientSyncMeta,
 } from './services/hisService';
 // PDF 閱讀器很大，打開臨床指引才下載
-const GuidelineView = lazy(() => import('./components/GuidelineView'));
+const loadGuide = () => import('./components/GuidelineView'); // 打開功能選單就先載，點下去不用等
+const GuidelineView = lazy(loadGuide);
 
 const DAILY_PROMPT_DATE_KEY = 'ent_his_last_daily_prompt_date';
 
@@ -119,18 +119,10 @@ export default function App() {
   const [showImportModal, setShowImportModal] = useState(false);
   const [autoLoadImport, setAutoLoadImport] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
-  const [darkMode, setDarkMode] = useState(() => {
-    try {
-      const saved = localStorage.getItem('ent_list_theme');
-      if (saved === 'dark') return true;
-      if (saved === 'light') return false;
-      return window.matchMedia('(prefers-color-scheme: dark)').matches;
-    } catch {
-      return false;
-    }
-  });
-  useEffect(() => {
-    switchTheme(() => document.documentElement.classList.toggle('dark', darkMode));
+  const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark')); // index.html 開頭已經決定好了
+  useLayoutEffect(() => {
+    document.documentElement.classList.toggle('dark', darkMode);
+    anim.tintBrowser();
     try { localStorage.setItem('ent_list_theme', darkMode ? 'dark' : 'light'); } catch {}
   }, [darkMode]);
   const [iconStyle, setIconStyle] = useState<IconStyle>(() => {
@@ -260,13 +252,18 @@ export default function App() {
     setAuthLoading(false);
   };
 
-  // 設定開著時按 Esc 關閉
+  // Esc 關掉最上層的一個，設定在最底下
   useEffect(() => {
-    if (!showSidebar) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') setShowSidebar(false); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      if (showIconGuide) setShowIconGuide(false);
+      else if (showInstallGuide) setShowInstallGuide(false);
+      else if (showChangelog) setShowChangelog(false);
+      else setShowSidebar(false);
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [showSidebar]);
+  }, [showIconGuide, showInstallGuide, showChangelog]);
 
   const handleDevReset = () => {
     if (!isDevUser || !devMockRef.current) return;
@@ -419,12 +416,33 @@ export default function App() {
   // 三個主畫面 + 臨床指引（疊在上面的全頁，不切換主畫面）。由 top bar 左邊的下拉切換。
   const currentView = showSchedule ? 'schedule' : showDischarged ? 'discharged' : 'list';
   const NAV = [
-    { key: 'list', label: '病患列表', icon: <Users className="w-[15px] h-[15px] shrink-0" />, count: activeCount, tone: 'sage' },
-    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-[15px] h-[15px] shrink-0" />, tone: 'clinical' },
-    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-[15px] h-[15px] shrink-0" />, count: dischargedCount, tone: 'clay' },
-    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-[15px] h-[15px] shrink-0" />, tone: 'blush' },
+    { key: 'list', label: '病患列表', icon: <Users className="w-[15px] h-[15px] shrink-0" />, count: activeCount, tone: 'main' },
+    { key: 'schedule', label: '今日排程', icon: <ClipboardList className="w-[15px] h-[15px] shrink-0" />, tone: 'info' },
+    { key: 'discharged', label: '出院清單', icon: <DoorOpen className="w-[15px] h-[15px] shrink-0" />, count: dischargedCount, tone: 'natural' },
+    { key: 'guide', label: '臨床指引', icon: <Stethoscope className="w-[15px] h-[15px] shrink-0" />, tone: 'pink' },
   ] as { key: string; label: string; icon: React.ReactNode; count?: number; tone: string }[];
   const current = NAV.find(n => n.key === currentView)!;
+  // 換畫面：清單、排程、出院、病患內頁照順序左右換；top bar 兩邊各自換自己的
+  const view = selectedPatientId ? `3${selectedPatientId}` : `${NAV.indexOf(current)}`;
+  const pageRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
+  anim.useTurn(pageRef, view);
+  anim.useTurn(barRef, selectedPatientId ? 1 : 0);
+  anim.useTurn(actionsRef, selectedPatientId ? 2 : showSchedule ? 1 : 0);
+  // 病患內頁從最上面開始看，返回時回到清單原本的位置
+  const scrolled = useRef<Record<string, number>>({});
+  useLayoutEffect(() => {
+    if (pageRef.current) pageRef.current.scrollTop = selectedPatientId ? 0 : scrolled.current[view] ?? 0;
+  }, [view]);
+  const startTour = () => {
+    setShowSidebar(false);
+    setShowChangelog(false);
+    setSelectedPatientId(null);
+    setShowSchedule(false);
+    setShowGuide(false);
+    setTimeout(() => setShowTour(true), 300); // 等設定頁收完
+  };
   const goNav = (key: string) => {
     setNavOpen(false);
     setShowSidebar(false);
@@ -924,35 +942,35 @@ export default function App() {
   if (authLoading) {
     return (
       <div className="h-screen flex items-center justify-center">
-        <Loader2 className="w-8 h-8 text-sage-500 animate-spin" />
+        <Loader2 className="w-8 h-8 text-main-500 animate-spin" />
       </div>
     );
   }
 
   if (!user) {
     return (
-      <div className="h-dvh flex flex-col items-center justify-center p-6">
+      <div className="appear h-dvh flex flex-col items-center justify-center p-6">
         <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
           <img
             src={appIconSrc}
             alt="Vitas"
             className="w-20 h-20 rounded-[22%] shadow-md ring-1 ring-black/5 mx-auto mb-5"
           />
-          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight"><span className="text-sage-600">Vita</span>s 查房</h1>
+          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight"><span className="text-main-600">Vita</span>s 查房</h1>
           <p className="text-natural-400 mb-8 text-xs">
             病房查房與病患追蹤
           </p>
           <button 
             onClick={loginWithGoogle}
-            className="w-full flex items-center justify-center gap-3 bg-white border border-natural-200 text-natural-700 py-3 rounded-xl text-sm font-bold hover:bg-natural-50 hover:border-sage-400 group"
+            className="w-full flex items-center justify-center gap-3 bg-white border border-natural-200 text-natural-700 py-3 rounded-xl text-sm font-bold hover:bg-natural-50 hover:border-main-400 group"
           >
-            <LogIn className="w-4 h-4 text-natural-400 group-hover:text-sage-600" />
+            <LogIn className="w-4 h-4 text-natural-400 group-hover:text-main-600" />
             使用 Google 帳號登入
           </button>
           {import.meta.env.DEV && (
             <button
               onClick={handleDevLogin}
-              className="mt-2.5 w-full flex items-center justify-center gap-2 bg-sage-50 border border-sage-200 text-sage-700 py-2.5 rounded-xl text-xs font-bold hover:bg-sage-100"
+              className="mt-2.5 w-full flex items-center justify-center gap-2 bg-main-50 border border-main-200 text-main-700 py-2.5 rounded-xl text-xs font-bold hover:bg-main-100"
             >
               本機測試帳號（假資料）
             </button>
@@ -963,167 +981,167 @@ export default function App() {
   }
 
   return (
-    <div className="h-dvh overflow-hidden font-sans text-natural-600">
+    <div key="app" className="appear h-dvh overflow-hidden font-sans text-natural-600">
       {/* Main Content */}
       <main className="h-full flex flex-col overflow-hidden relative">
         {/* 清單捲到 top bar 上緣就淡掉，不會在卡片上方露出半截字 */}
         <div aria-hidden="true" className="page-fade absolute inset-x-0 top-0 h-8 z-10" />
         {/* 懸浮的 top bar：左邊標誌＋名稱，最右邊設定，與 Rixvia、Pheluna 同一套 */}
-        <header className="glass-bar h-12 mx-2 mt-2 mb-2 md:mx-4 px-2 rounded-full flex items-center gap-1 justify-between shrink-0 z-20">
-          {/* 病患內頁時右側動作靠右 */}
-          <div className={`flex items-center gap-1 ${selectedPatientId ? 'flex-1 min-w-0' : 'shrink-0'}`}>
-            {!selectedPatientId && (
-            <div className="flex items-center shrink-0 turn turn-back">
-            <span className="flex items-center gap-1.5 pl-1.5 text-sm font-extrabold text-natural-900">
-              <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-sage-600 max-[350px]:hidden" />
-              <span><span className="text-sage-600">Vita</span>s</span>
-            </span>
-            <div className="relative" onKeyDown={e => { if (e.key === 'Escape') setNavOpen(false); }}>
-              <button
-                onClick={() => setNavOpen(v => !v)}
-                title="切換功能"
-                aria-haspopup="menu"
-                aria-expanded={navOpen}
-                data-tour="nav"
-                className="bar-btn flex items-center gap-1.5 max-[350px]:gap-1 ml-2.5 max-[350px]:ml-1.5 pl-3 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap"
-              >
+        <header className="glass-bar h-12 mx-2 mt-2 mb-2 md:mx-4 px-2 rounded-full flex items-center gap-1 shrink-0 z-20">
+          <div ref={barRef} className="flex items-center shrink-0">
+            {!selectedPatientId ? (
+              <>
+                <span className="flex items-center gap-1.5 pl-1.5 text-sm font-extrabold text-natural-900">
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 text-main-600 max-[350px]:hidden" />
+                  <span><span className="text-main-600">Vita</span>s</span>
+                </span>
+                <div className="relative" onKeyDown={e => { if (e.key === 'Escape') setNavOpen(false); }}>
+                  <button
+                    onClick={() => { setNavOpen(v => !v); loadGuide(); }}
+                    title="切換功能"
+                    aria-haspopup="menu"
+                    aria-expanded={navOpen}
+                    data-tour="nav"
+                    className="bar-btn flex items-center gap-1.5 max-[350px]:gap-1 ml-2.5 max-[350px]:ml-1.5 pl-3 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap"
+                  >
                     <span key={currentView} className="tick">{current.label}</span>
                     {current.count !== undefined && <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{current.count}</span>}
                     <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-              </button>
-              <AnimatePresence>
-                {navOpen && (
-                  <>
-                    <div className="fixed inset-0 z-40" onClick={() => setNavOpen(false)} />
-                    <motion.div {...anim.menu} role="menu" className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50">
-                      {NAV.map(n => {
-                        const active = n.key === currentView;
-                        return (
-                          <button
-                            key={n.key}
-                            role="menuitem"
-                            aria-current={active ? 'page' : undefined}
-                            onClick={() => goNav(n.key)}
-                            className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] font-bold text-left hover:bg-natural-50 ${
-                              active ? 'text-natural-900' : 'text-natural-500'
-                            }`}
-                          >
-                            <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
-                            {n.label}
-                            {n.count !== undefined && <span className="text-[11px] font-normal text-natural-400 tabular-nums">{n.count}</span>}
-                            {active && <Check className="w-3.5 h-3.5 ml-auto shrink-0 text-sage-600" />}
-                          </button>
-                        );
-                      })}
-                    </motion.div>
-                  </>
-                )}
-              </AnimatePresence>
-            </div>
-            </div>
-            )}
-            {selectedPatientId && (
-              <>
-                {/* 病患內頁：名稱讓位給返回（寫的是會回到哪裡），右邊的區塊換成切換病患 */}
-                <div className="flex items-center shrink-0 turn">
-                  <button
-                    onClick={() => setSelectedPatientId(null)}
-                    title="返回"
-                    aria-label={`返回${current.label}`}
-                    className="flex items-center gap-1 h-9 pl-1 pr-1 rounded-full text-[13px] font-bold text-natural-700 whitespace-nowrap"
-                  >
-                    <ChevronLeft className="w-4 h-4 shrink-0" />
-                    {current.label}
                   </button>
-                  <button
-                    onClick={() => setShowPatientSwitcher(true)}
-                    title="切換病患"
-                    className={`${editHeader ? 'hidden sm:flex' : 'flex'} bar-btn items-center gap-1.5 ml-1.5 pl-2.5 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap`}
-                  >
-                    <Users className="w-3.5 h-3.5 shrink-0 text-natural-500" />
-                    <span className="max-[350px]:hidden">切換</span>
-                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
-                  </button>
-                </div>
-
-                <div className="flex items-center gap-0.5 ml-auto">
-                  {selectedPatient && (
-                    <button
-                      onClick={() => handleSyncPatientFromHis(selectedPatient, false)}
-                      disabled={syncingPatientId === selectedPatient.id}
-                      title="從醫院系統同步診斷、手術、用藥、檢驗與檢查"
-                      className={`${editHeader ? 'max-[350px]:hidden ' : ''}p-2 rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 disabled:opacity-50`}
-                    >
-                      <RefreshCw className={`w-4 h-4 ${syncingPatientId === selectedPatient.id ? 'animate-spin text-sage-600' : ''}`} />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => handleDeletePatient(selectedPatientId)}
-                    title="刪除病患"
-                    tabIndex={editHeader ? 0 : -1}
-                    className={`rounded-full text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50 overflow-hidden widen ${
-                      editHeader ? 'w-8 h-8 flex items-center justify-center opacity-100' : 'w-0 h-8 opacity-0 scale-90 pointer-events-none'
-                    }`}
-                  >
-                    <Trash2 className="w-4 h-4 shrink-0" />
-                  </button>
-                  <button
-                    onClick={() => setEditHeader(e => !e)}
-                    title={editHeader ? '完成編輯' : '編輯基本資料'}
-                    className={`flex items-center justify-center gap-1 rounded-full whitespace-nowrap ${
-                      editHeader
-                        ? 'btn-main px-2.5 h-8 text-xs font-bold ml-1'
-                        : 'w-8 h-8 text-natural-500 hover:text-natural-800 hover:bg-natural-100'
-                    }`}
-                  >
-                    {editHeader ? (
+                  <AnimatePresence>
+                    {navOpen && (
                       <>
-                        <Check className="w-3.5 h-3.5 shrink-0" />
-                        完成
+                        <div className="fixed inset-0 z-40" onClick={() => setNavOpen(false)} />
+                        <motion.div {...anim.menu} role="menu" className="absolute top-full left-0 mt-3 p-1.5 min-w-[200px] max-h-[70vh] overflow-y-auto no-scrollbar glass rounded-[22px] z-50">
+                          {NAV.map(n => {
+                            const active = n.key === currentView;
+                            return (
+                              <button
+                                key={n.key}
+                                role="menuitem"
+                                aria-current={active ? 'page' : undefined}
+                                onClick={() => goNav(n.key)}
+                                className={`w-full flex items-center gap-2.5 px-2.5 h-[38px] rounded-full text-[13px] font-bold text-left hover:bg-natural-50 ${
+                                  active ? 'text-natural-900' : 'text-natural-500'
+                                }`}
+                              >
+                                <span style={{ color: `var(--color-${n.tone}-600)` }}>{n.icon}</span>
+                                {n.label}
+                                {n.count !== undefined && <span className="text-[11px] font-normal text-natural-400 tabular-nums">{n.count}</span>}
+                                {active && <Check className="w-3.5 h-3.5 ml-auto shrink-0 text-main-600" />}
+                              </button>
+                            );
+                          })}
+                        </motion.div>
                       </>
-                    ) : (
-                      <Pencil className="w-4 h-4 shrink-0" />
                     )}
-                  </button>
+                  </AnimatePresence>
                 </div>
+              </>
+            ) : (
+              <>
+                {/* 病患內頁：名稱讓位給返回（寫的是會回到哪裡），旁邊換成切換病患 */}
+                <button
+                  onClick={() => setSelectedPatientId(null)}
+                  title="返回"
+                  aria-label={`返回${current.label}`}
+                  className="flex items-center gap-1 h-9 pl-1 pr-1 rounded-full text-[13px] font-bold text-natural-700 whitespace-nowrap"
+                >
+                  <ChevronLeft className="w-4 h-4 shrink-0" />
+                  {current.label}
+                </button>
+                <button
+                  onClick={() => setShowPatientSwitcher(true)}
+                  title="切換病患"
+                  className={`${editHeader ? 'hidden sm:flex' : 'flex'} bar-btn items-center gap-1.5 ml-1.5 pl-2.5 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap`}
+                >
+                  <Users className="w-3.5 h-3.5 shrink-0 text-natural-500" />
+                  <span className="max-[350px]:hidden">切換</span>
+                  <ChevronDown className="w-3.5 h-3.5 shrink-0" />
+                </button>
               </>
             )}
           </div>
 
-          {/* Right: actions（病患內頁不需要，全部收起）。搜尋列先收起來，沒在用 */}
-          <div className={`flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1 justify-end ${selectedPatientId ? 'hidden' : ''}`}>
-            {!selectedPatientId && !showSchedule && (
-              <button
-                onClick={() => setShowSort(s => !s)}
-                title="排序"
-                data-tour="sort"
-                className={`p-2 rounded-full shrink-0 ${
-                  showSort ? 'bg-sage-100 text-sage-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
-                }`}
-              >
-                <ArrowUpDown className="w-4 h-4" />
-              </button>
+          {/* 右側動作：病患內頁和清單各一組。搜尋列先收起來，沒在用 */}
+          <div ref={actionsRef} className="flex items-center gap-0.5 sm:gap-1 min-w-0 flex-1 justify-end">
+            {selectedPatientId ? (
+              <>
+                {selectedPatient && (
+                  <button
+                    onClick={() => handleSyncPatientFromHis(selectedPatient, false)}
+                    disabled={syncingPatientId === selectedPatient.id}
+                    title="從醫院系統同步診斷、手術、用藥、檢驗與檢查"
+                    className={`${editHeader ? 'max-[350px]:hidden ' : ''}p-2 rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 disabled:opacity-50`}
+                  >
+                    <RefreshCw className={`w-4 h-4 ${syncingPatientId === selectedPatient.id ? 'animate-spin text-main-600' : ''}`} />
+                  </button>
+                )}
+                <button
+                  onClick={() => handleDeletePatient(selectedPatientId)}
+                  title="刪除病患"
+                  tabIndex={editHeader ? 0 : -1}
+                  className={`rounded-full text-natural-400 hover:text-alert-500 hover:bg-alert-50 overflow-hidden widen ${
+                    editHeader ? 'w-8 h-8 flex items-center justify-center opacity-100' : 'w-0 h-8 opacity-0 scale-90 pointer-events-none'
+                  }`}
+                >
+                  <Trash2 className="w-4 h-4 shrink-0" />
+                </button>
+                <button
+                  onClick={() => setEditHeader(e => !e)}
+                  title={editHeader ? '完成編輯' : '編輯基本資料'}
+                  className={`flex items-center justify-center gap-1 rounded-full whitespace-nowrap ${
+                    editHeader
+                      ? 'btn-main px-2.5 h-8 text-xs font-bold ml-1'
+                      : 'w-8 h-8 text-natural-500 hover:text-natural-800 hover:bg-natural-100'
+                  }`}
+                >
+                  {editHeader ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 shrink-0" />
+                      完成
+                    </>
+                  ) : (
+                    <Pencil className="w-4 h-4 shrink-0" />
+                  )}
+                </button>
+              </>
+            ) : (
+              <>
+                {!showSchedule && (
+                  <>
+                    <button
+                      onClick={() => setShowSort(s => !s)}
+                      title="排序"
+                      data-tour="sort"
+                      className={`p-2 rounded-full shrink-0 ${
+                        showSort ? 'bg-main-100 text-main-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
+                      }`}
+                    >
+                      <ArrowUpDown className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => (isEditMode ? exitEditMode() : setIsEditMode(true))}
+                      title={isEditMode ? '完成' : '編輯'}
+                      className={`p-2 rounded-full shrink-0 ${
+                        isEditMode ? 'bg-main-100 text-main-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
+                      }`}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+                {/* 手動新增收進匯入彈窗裡，日常都是醫院系統／截圖匯入 */}
+                <button
+                  onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
+                  title="匯入"
+                  data-tour="import"
+                  className="flex items-center gap-1.5 h-8 px-2 sm:px-3 btn-main rounded-full text-xs font-bold shrink-0"
+                >
+                  <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
+                </button>
+              </>
             )}
-            {!selectedPatientId && !showSchedule && (
-              <button
-                onClick={() => (isEditMode ? exitEditMode() : setIsEditMode(true))}
-                title={isEditMode ? '完成' : '編輯'}
-                className={`p-2 rounded-full shrink-0 ${
-                  isEditMode ? 'bg-sage-100 text-sage-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
-                }`}
-              >
-                <Pencil className="w-4 h-4" />
-              </button>
-            )}
-            {/* 手動新增收進匯入彈窗裡，日常都是醫院系統／截圖匯入 */}
-            <button
-              onClick={() => { setAutoLoadImport(false); setShowImportModal(true); }}
-              title="匯入"
-              data-tour="import"
-              className="flex items-center gap-1.5 h-8 px-2 sm:px-3 btn-main rounded-full text-xs font-bold shrink-0"
-            >
-              <FileUp className="w-4 h-4" /><span className="hidden sm:inline">匯入</span>
-            </button>
           </div>
           <button
             onClick={() => setShowSidebar(true)}
@@ -1153,7 +1171,7 @@ export default function App() {
                       const allSelected = filteredPatients.length > 0 && filteredPatients.every(p => selectedIds.has(p.id));
                       setSelectedIds(allSelected ? new Set() : allIds);
                     }}
-                    className="font-bold text-natural-700 hover:text-sage-700"
+                    className="font-bold text-natural-700 hover:text-main-700"
                   >
                     {filteredPatients.length > 0 && filteredPatients.every(p => selectedIds.has(p.id)) ? '取消全選' : '全選'}
                   </button>
@@ -1166,14 +1184,14 @@ export default function App() {
                   <button
                     onClick={handleBatchDelete}
                     disabled={selectedIds.size === 0}
-                    className="flex items-center gap-1.5 bg-terracotta-500 hover:bg-terracotta-600 disabled:bg-natural-200 disabled:text-natural-400 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg text-xs font-bold"
+                    className="flex items-center gap-1.5 bg-alert-500 hover:bg-alert-600 disabled:bg-natural-200 disabled:text-natural-400 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg text-xs font-bold"
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     刪除
                   </button>
                   <button
                     onClick={exitEditMode}
-                    className="px-2.5 py-1.5 rounded-lg text-sage-700 hover:bg-sage-100 font-bold"
+                    className="px-2.5 py-1.5 rounded-lg text-main-700 hover:bg-main-100 font-bold"
                   >
                     完成
                   </button>
@@ -1222,13 +1240,13 @@ export default function App() {
 
           {undoStatus && (
             <motion.div {...anim.menu}
-              className="mx-3 sm:mx-8 mt-4 flex items-center justify-between bg-clay-50 border border-clay-200 rounded-xl px-5 py-3 text-sm"
+              className="mx-3 sm:mx-8 mt-4 flex items-center justify-between bg-main-50 border border-main-200 rounded-xl px-5 py-3 text-sm"
             >
-              <span className="text-clay-800 font-medium">已將 {undoStatus.name} 標記為出院</span>
+              <span className="text-main-800 font-medium">已將 {undoStatus.name} 標記為出院</span>
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleUndoStatus}
-                  className="text-xs font-bold text-terracotta-600 hover:text-terracotta-800"
+                  className="text-xs font-bold text-alert-600 hover:text-alert-800"
                 >
                   復原
                 </button>
@@ -1257,7 +1275,7 @@ export default function App() {
                 </div>
                 <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <Activity className="w-4 h-4 text-sage-600 shrink-0" />
+                    <Activity className="w-4 h-4 text-main-600 shrink-0" />
                     <h3 className="text-sm font-bold text-natural-900">變更狀態</h3>
                   </div>
                   <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{statusPick.patient.name}</span>
@@ -1273,7 +1291,7 @@ export default function App() {
                     >
                       <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${STATUS_TONE[s].dot}`} />
                       {STATUS_TONE[s].label}
-                      {s === statusPick.sel && <Check className="w-4 h-4 ml-auto text-sage-600" />}
+                      {s === statusPick.sel && <Check className="w-4 h-4 ml-auto text-main-600" />}
                     </button>
                   ))}
                 </div>
@@ -1309,7 +1327,7 @@ export default function App() {
                 </div>
                 <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
                   <div className="flex items-center gap-2 min-w-0">
-                    <DoorOpen className="w-4 h-4 text-clinical-600 shrink-0" />
+                    <DoorOpen className="w-4 h-4 text-info-600 shrink-0" />
                     <h3 className="text-sm font-bold text-natural-900">預計出院日</h3>
                   </div>
                   <span className="text-xs font-bold text-natural-400 truncate max-w-[160px]">{dischargePlan.name}</span>
@@ -1320,7 +1338,7 @@ export default function App() {
                     autoFocus
                     value={dischargePlan.date}
                     onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500"
+                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-main-500/20 focus:border-main-500"
                   />
                 </div>
                 <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -1328,7 +1346,7 @@ export default function App() {
                     onClick={() => handleDischargeDate('')}
                     title="清除預計出院日"
                     aria-label="清除"
-                    className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700"
+                    className="p-2 rounded-xl text-alert-500 hover:bg-alert-50 hover:text-alert-700"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -1354,15 +1372,11 @@ export default function App() {
         </AnimatePresence>
 
         {/* 上方沒有編輯列或復原列時，清單往上墊到 top bar 後面，才會從玻璃底下捲過 */}
-        <div className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain ${
+        <div ref={pageRef} onScroll={e => { scrolled.current[view] = e.currentTarget.scrollTop; }} className={`flex-1 overflow-y-auto overflow-x-hidden overscroll-y-contain ${
           isEditMode || undoStatus ? 'p-0 sm:p-6 lg:p-8' : '-mt-16 pt-16 sm:px-6 sm:pt-22 sm:pb-6 lg:px-8 lg:pt-24 lg:pb-8'
         }`}>
-          <AnimatePresence mode="wait" initial={false}>
             {!selectedPatientId && showSchedule ? (
-              <motion.div {...anim.next}
-                key="schedule"
-                className="min-h-full flex flex-col"
-              >
+              <div className="min-h-full flex flex-col">
                 <TodaySchedule
                   patients={patients}
                   onSelect={setSelectedPatientId}
@@ -1370,12 +1384,9 @@ export default function App() {
                   tab={scheduleTab}
                   onTabChange={setScheduleTab}
                 />
-              </motion.div>
+              </div>
             ) : !selectedPatientId ? (
-              <motion.div {...anim.back}
-                key="list"
-                className="max-w-4xl mx-auto min-h-full sm:min-h-0 flex flex-col"
-              >
+              <div className="max-w-4xl mx-auto min-h-full sm:min-h-0 flex flex-col">
                 {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開（出院清單固定依出院月份由新到舊） */}
                 <AnimatePresence initial={false}>
                 {showSort && !showDischarged && (
@@ -1388,7 +1399,7 @@ export default function App() {
                         onClick={() => setSortBy(key)}
                         title={label}
                         className={`p-1.5 rounded-lg ${
-                          sortBy === key ? 'bg-sage-100 text-sage-700' : 'text-natural-300 hover:text-natural-600'
+                          sortBy === key ? 'bg-main-100 text-main-700' : 'text-natural-300 hover:text-natural-600'
                         }`}
                       >
                         {icon}
@@ -1397,7 +1408,7 @@ export default function App() {
                     <button
                       onClick={() => setSortAsc(a => !a)}
                       title={sortAsc ? '正序' : '倒序'}
-                      className="p-1.5 rounded-lg text-natural-400 hover:text-sage-600 ml-1"
+                      className="p-1.5 rounded-lg text-natural-400 hover:text-main-600 ml-1"
                     >
                       <ArrowDown className={`w-4 h-4 ${sortAsc ? '' : 'rotate-180'}`} />
                     </button>
@@ -1474,12 +1485,12 @@ export default function App() {
                                         key={patient.id}
                                         onClick={() => (isEditMode ? toggleSelect(patient.id) : setSelectedPatientId(patient.id))}
                                         className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 tap ${
-                                          isEditMode && isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50/70'
+                                          isEditMode && isSelected ? 'bg-alert-50/70' : 'hover:bg-natural-50/70'
                                         }`}
                                       >
                                         {isEditMode && (
                                           <div role="checkbox" aria-checked={isSelected} className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                                            isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
+                                            isSelected ? 'bg-alert-500 border-alert-500' : 'border-natural-300'
                                           }`}>
                                             <Check className="check w-3 h-3 text-white" strokeWidth={3} />
                                           </div>
@@ -1537,12 +1548,12 @@ export default function App() {
                             className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3 sm:py-3.5 ${
                               nextNewWard ? '' : 'border-b border-natural-100'
                             } ${
-                              isEditMode ? `tap ${isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50'}` : 'transition-colors hover:bg-natural-50/60'
+                              isEditMode ? `tap ${isSelected ? 'bg-alert-50/70' : 'hover:bg-natural-50'}` : 'transition-colors hover:bg-natural-50/60'
                             }`}
                           >
                             {isEditMode && (
                               <div role="checkbox" aria-checked={isSelected} className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
-                                isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
+                                isSelected ? 'bg-alert-500 border-alert-500' : 'border-natural-300'
                               }`}>
                                 <Check className="check w-3 h-3 text-white" strokeWidth={3} />
                               </div>
@@ -1560,7 +1571,7 @@ export default function App() {
                                   {hasTodo(patient) && (
                                     <span
                                       title="有未完成的待辦"
-                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-honey ring-2 ring-[var(--surface)]"
+                                      className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-todo ring-2 ring-[var(--surface)]"
                                     />
                                   )}
                                 </button>
@@ -1577,7 +1588,7 @@ export default function App() {
                                     {patient.secondLine && (
                                       <span
                                         title={`二線病患，主責醫師：${patient.secondLine}`}
-                                        className="shrink-0 px-1.5 py-0.5 rounded border border-clay-200 bg-clay-50 text-[10px] font-bold text-clay-700 leading-none whitespace-nowrap"
+                                        className="shrink-0 px-1.5 py-0.5 rounded border border-main-200 bg-main-50 text-[10px] font-bold text-main-700 leading-none whitespace-nowrap"
                                       >
                                         二線・{patient.secondLine}
                                       </span>
@@ -1590,7 +1601,7 @@ export default function App() {
                                     <button
                                       disabled={isEditMode}
                                       onClick={() => setDischargePlan({ id: patient.id, name: patient.name, date: patient.dischargeDate! })}
-                                      className="inline-flex items-center gap-0.5 text-clinical-600 text-[11px] font-bold leading-none tabular-nums whitespace-nowrap hover:text-clinical-800 disabled:pointer-events-none"
+                                      className="inline-flex items-center gap-0.5 text-info-600 text-[11px] font-bold leading-none tabular-nums whitespace-nowrap hover:text-info-700 disabled:pointer-events-none"
                                       title={`預計出院日 ${patient.dischargeDate}（點擊修改）`}
                                     >
                                       <DoorOpen className="w-3 h-3 shrink-0" />
@@ -1600,7 +1611,7 @@ export default function App() {
                                   {opLabel && (
                                     <span
                                       className={`inline-flex items-center gap-0.5 text-[11px] font-mono font-bold leading-none tabular-nums whitespace-nowrap ${
-                                        pod! <= 0 ? 'text-clay-700' : 'text-clay-500'
+                                        pod! <= 0 ? 'text-main-700' : 'text-main-600'
                                       }`}
                                       title={`手術日 ${patient.opDate}${patient.opProcedure ? `：${patient.opProcedure}` : ''}`}
                                     >
@@ -1624,12 +1635,9 @@ export default function App() {
                     })}
                   </SlideList>
                 )}
-              </motion.div>
+              </div>
             ) : selectedPatient ? (
-              <motion.div {...anim.next}
-                key="details"
-                className="max-w-6xl mx-auto min-h-full sm:min-h-0 flex flex-col"
-              >
+              <div className="max-w-6xl mx-auto min-h-full sm:min-h-0 flex flex-col">
                 <PatientDetails
                   patient={selectedPatient}
                   onUpdate={handleUpdatePatient}
@@ -1641,14 +1649,13 @@ export default function App() {
                   otherStays={otherStays}
                   onOpenStay={setSelectedPatientId}
                 />
-              </motion.div>
+              </div>
             ) : null}
-          </AnimatePresence>
         </div>
 
         <AnimatePresence>
           {showGuide && (
-            <Suspense fallback={<div role="status" className="fixed inset-0 z-50 flex items-center justify-center bg-natural-50"><Loader2 className="w-6 h-6 text-sage-500 animate-spin" /></div>}>
+            <Suspense>
               <GuidelineView uid={isDevUser ? null : user.uid} onClose={() => setShowGuide(false)} />
             </Suspense>
           )}
@@ -1657,17 +1664,17 @@ export default function App() {
         {/* 設定：全頁毛玻璃＋卡片，與 Pheluna（DS）、Rixvia（HMSS）的設定頁同一套 */}
         <AnimatePresence>
           {showSidebar && (
-            <motion.div {...anim.page}
+            <motion.div {...anim.sheet}
               key="menu-panel"
               role="dialog"
               aria-modal="true"
               aria-labelledby="menu-title"
-              className="fixed inset-0 z-50 flex flex-col page-glass backdrop-blur-xl pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+              className="page-wash fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
             >
               <div className="shrink-0 border-b border-[var(--glass-line)]">
                 <div className="max-w-md mx-auto px-4 py-4 flex items-center justify-between">
                   <div className="flex items-center gap-2.5">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-9 h-9 shrink-0 text-sage-600" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-9 h-9 shrink-0 text-main-600" />
                     <div>
                       <h2 id="menu-title" className="text-base font-bold leading-tight text-natural-900">設定</h2>
                       <p className="text-[11px] text-natural-500">Vitas</p>
@@ -1700,7 +1707,7 @@ export default function App() {
                         {isDevUser ? '本機測試（不會同步）' : (user.email || '')}
                       </p>
                     </div>
-                    <button onClick={handleLogout} className="text-xs font-bold text-terracotta-600 hover:underline shrink-0">
+                    <button onClick={handleLogout} className="text-xs font-bold text-alert-600 hover:underline shrink-0">
                       登出
                     </button>
                   </div>
@@ -1714,15 +1721,9 @@ export default function App() {
                     copied={copiedLink}
                     onShare={shareApp}
                     installed={!!iconGuidePlatform}
-                    onInstall={() => (iconGuidePlatform ? setShowIconGuide(true) : (setShowSidebar(false), handleInstallApp()))}
-                    onTour={() => {
-                      setShowSidebar(false);
-                      setSelectedPatientId(null);
-                      setShowSchedule(false);
-                      setShowGuide(false);
-                      setTimeout(() => setShowTour(true), 120);
-                    }}
-                    onChangelog={() => { setShowSidebar(false); setShowChangelog(true); }}
+                    onInstall={() => (iconGuidePlatform ? setShowIconGuide(true) : handleInstallApp())}
+                    onTour={startTour}
+                    onChangelog={() => setShowChangelog(true)}
                     onFeedback={() => setShowFeedback(true)}
                   >
                     {isDevUser && <ControlTile kind="slim" className="w-full" tone="primary" icon={<RotateCcw />} label="重設假資料" onClick={handleDevReset} />}
@@ -1730,8 +1731,8 @@ export default function App() {
 
                   {/* 關於 */}
                   <p className="pt-1 flex items-center justify-center gap-1.5 text-[11px] text-natural-500">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5 text-sage-600" />
-                    <span className="text-xs font-bold text-natural-900"><span className="text-sage-600">Vita</span>s 查房</span>
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5 text-main-600" />
+                    <span className="text-xs font-bold text-natural-900"><span className="text-main-600">Vita</span>s 查房</span>
                     v{__APP_VERSION__}
                   </p>
                 </div>
@@ -1758,26 +1759,13 @@ export default function App() {
 
         <AnimatePresence>
           {showChangelog && (
-            <ChangelogModal
-              onClose={() => setShowChangelog(false)}
-              onStartTour={() => {
-                setShowChangelog(false);
-                setSelectedPatientId(null);
-                setShowSchedule(false);
-                setShowGuide(false);
-                setTimeout(() => setShowTour(true), 120);
-              }}
-            />
+            <ChangelogModal onClose={() => setShowChangelog(false)} onStartTour={startTour} />
           )}
         </AnimatePresence>
 
         <AnimatePresence>
           {showTour && (
-            <Tour
-              steps={VITAS_TOUR_STEPS}
-              darkMode={darkMode}
-              onClose={() => setShowTour(false)}
-            />
+            <Tour steps={VITAS_TOUR_STEPS} className="text-natural-900" onClose={() => setShowTour(false)} />
           )}
         </AnimatePresence>
 
@@ -1806,7 +1794,7 @@ export default function App() {
               >
                 <div className="h-14 sm:h-15 px-4 border-b border-natural-200/70 flex items-center justify-between shrink-0">
                   <div className="flex items-center gap-2">
-                    <Users className="w-4 h-4 text-sage-600 shrink-0" />
+                    <Users className="w-4 h-4 text-main-600 shrink-0" />
                     <p className="text-sm font-bold text-natural-900 tracking-tight">切換病患</p>
                   </div>
                   <button
@@ -1860,7 +1848,7 @@ export default function App() {
                         {patient.dischargeDate && (
                           <span
                             title={`預計出院日 ${patient.dischargeDate}`}
-                            className="inline-flex items-center gap-0.5 text-clinical-600 text-[10px] font-bold leading-none tabular-nums whitespace-nowrap"
+                            className="inline-flex items-center gap-0.5 text-info-600 text-[10px] font-bold leading-none tabular-nums whitespace-nowrap"
                           >
                             <DoorOpen className="w-2.5 h-2.5 shrink-0" />
                             <span>{relDay(patient.dischargeDate)}</span>
@@ -1870,7 +1858,7 @@ export default function App() {
                           <span
                             title={pod <= 0 ? `手術日 ${patient.opDate}` : `POD ${pod}`}
                             className={`inline-flex items-center gap-0.5 text-[10px] font-mono font-bold leading-none tabular-nums whitespace-nowrap ${
-                              pod <= 0 ? 'text-clay-700' : 'text-clay-500'
+                              pod <= 0 ? 'text-main-700' : 'text-main-600'
                             }`}
                           >
                             {pod <= 0 && <Scissors className="w-2.5 h-2.5 shrink-0" />}

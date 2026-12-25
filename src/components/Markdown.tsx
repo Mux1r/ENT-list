@@ -22,13 +22,13 @@ const inline = (s: string) =>
       return <strong key={i} className="font-extrabold text-natural-900">{part.slice(2, -2)}</strong>;
     // 反引號包起來的日期也走日期樣式 —— AI 加不加反引號，看起來都一樣
     if (part.startsWith('`') && part.endsWith('`') && !DATE.test(part.slice(1, -1)))
-      return <code key={i} className="px-1 py-0.5 bg-natural-100 rounded text-[11px] font-mono text-clinical-700">{part.slice(1, -1)}</code>;
+      return <code key={i} className="px-1 py-0.5 bg-natural-100 rounded text-[11px] font-mono text-info-700">{part.slice(1, -1)}</code>;
     if (part.startsWith('`') && part.endsWith('`')) part = part.slice(1, -1);
     // 來源標記：綠底。日期：藍底。兩者一眼分得開
     if (SRC_TAG.test(part))
-      return <span key={i} className="px-1 py-0.5 bg-sage-50 rounded text-[11px] font-mono text-sage-700">{part}</span>;
+      return <span key={i} className="px-1 py-0.5 bg-main-50 rounded text-[11px] font-mono text-main-700">{part}</span>;
     if (DATE.test(part))
-      return <span key={i} className="px-1 py-0.5 bg-clinical-50 rounded text-[11px] font-mono text-clinical-700">{part}</span>;
+      return <span key={i} className="px-1 py-0.5 bg-info-50 rounded text-[11px] font-mono text-info-700">{part}</span>;
     return part;
   });
 

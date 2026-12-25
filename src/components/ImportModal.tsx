@@ -222,7 +222,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
   const segmentClass = (active: boolean) =>
     `flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-bold whitespace-nowrap ${
       active
-        ? 'text-sage-700'
+        ? 'text-main-700'
         : 'rounded-t-xl text-natural-400 hover:text-natural-700'
     }`;
 
@@ -234,7 +234,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
       >
         <div className="shrink-0 px-4 py-3.5 sm:px-5 flex justify-between items-center">
           <div className="flex items-center gap-2 min-w-0">
-            <Clipboard className="w-4 h-4 text-sage-600 shrink-0" />
+            <Clipboard className="w-4 h-4 text-main-600 shrink-0" />
             <h3 className="text-base font-extrabold text-natural-900 leading-tight">匯入病患</h3>
           </div>
           <button
@@ -259,7 +259,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
             截圖
           </button>
           <button onClick={onManualAdd} className={segmentClass(false)}>
-            <Plus className="w-3.5 h-3.5 shrink-0 text-sage-600" />
+            <Plus className="w-3.5 h-3.5 shrink-0 text-main-600" />
             手動
           </button>
         </div>
@@ -273,7 +273,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <select
                     value={hisCfg.division}
                     onChange={(e) => handleHisDivChange(e.target.value)}
-                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border text-xs font-bold text-natural-800 outline-hidden focus:border-sage-500"
+                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border text-xs font-bold text-natural-800 outline-hidden focus:border-main-500"
                   >
                     {hisDivs.length === 0 ? (
                       <option value={hisCfg.division}>耳鼻喉科 {hisCfg.division}</option>
@@ -288,7 +288,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <select
                     value={hisCfg.doctorCode}
                     onChange={(e) => handleHisDrChange(e.target.value)}
-                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border text-xs font-bold text-natural-800 outline-hidden focus:border-sage-500"
+                    className="w-full min-w-0 sm:flex-1 px-3 py-2.5 rounded-xl border text-xs font-bold text-natural-800 outline-hidden focus:border-main-500"
                   >
                     <option value="">全部主治醫師</option>
                     {hisDocs.map(d => (
@@ -312,7 +312,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                     title="院內伺服器設定與自動同步"
                     aria-label="院內伺服器設定"
                     className={`p-2.5 rounded-xl border shrink-0 ${
-                      showHisSettings ? 'border-sage-400 bg-sage-50 text-sage-700' : 'border-natural-200 text-natural-400 hover:text-natural-700'
+                      showHisSettings ? 'border-main-400 bg-main-50 text-main-700' : 'border-natural-200 text-natural-400 hover:text-natural-700'
                     }`}
                   >
                     <Settings2 className="w-4 h-4" />
@@ -334,7 +334,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         saveHisConfig(next);
                       }}
                       placeholder="https://mux1r.github.io/his-bridge"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border font-mono text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border font-mono text-xs text-natural-800 outline-hidden focus:border-main-500"
                     />
                   </div>
                   <div className="flex items-center gap-3 py-2">
@@ -358,7 +358,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       }}
                       onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
                       placeholder="有開 Tailscale 可以不填"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border text-xs text-natural-800 outline-hidden focus:border-sage-500"
+                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border text-xs text-natural-800 outline-hidden focus:border-main-500"
                     />
                   </div>
                   <label className="flex flex-row-reverse items-center justify-between gap-3 py-3 cursor-pointer">
@@ -370,7 +370,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         setHisCfg(next);
                         saveHisConfig(next);
                       }}
-                      className="accent-sage-600 w-4 h-4 shrink-0"
+                      className="accent-main-600 w-4 h-4 shrink-0"
                     />
                     <span>每天 07:00 後第一次打開時跳出匯入</span>
                   </label>
@@ -383,7 +383,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         setHisCfg(next);
                         saveHisConfig(next);
                       }}
-                      className="accent-sage-600 w-4 h-4 shrink-0"
+                      className="accent-main-600 w-4 h-4 shrink-0"
                     />
                     <span>打開病患時自動更新詳情</span>
                   </label>
@@ -391,7 +391,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               )}
 
               {hisError && (
-                <p className="shake text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                <p className="shake text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
                   {hisError}
                 </p>
               )}
@@ -406,7 +406,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                       type="checkbox"
                       checked={hisFullList}
                       onChange={(e) => setHisFullList(e.target.checked)}
-                      className="accent-sage-600 shrink-0"
+                      className="accent-main-600 shrink-0"
                     />
                     <span>未在清單者轉出院（自動帶入今日出院日）</span>
                   </label>
@@ -427,7 +427,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                                 onChange={(e) =>
                                   setHisSelectedCharts(e.target.checked ? new Set(hisPatients.map(p => p.chartNumber)) : new Set())
                                 }
-                                className="accent-sage-600"
+                                className="accent-main-600"
                               />
                             </th>
                             <th className="px-2 py-2 text-left font-bold">床號</th>
@@ -443,21 +443,21 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                             <tr
                               key={row.chartNumber}
                               onClick={() => toggleHisChart(row.chartNumber)}
-                              className={`tap ${i % 2 === 0 ? 'bg-white' : 'bg-natural-50'} hover:bg-sage-50/50`}
+                              className={`tap ${i % 2 === 0 ? 'bg-white' : 'bg-natural-50'} hover:bg-main-50/50`}
                             >
                               <td className="px-3 py-2">
                                 <input
                                   type="checkbox"
                                   checked={hisSelectedCharts.has(row.chartNumber)}
                                   onChange={() => {}}
-                                  className="accent-sage-600"
+                                  className="accent-main-600"
                                 />
                               </td>
                               <td className="px-2 py-2 font-mono font-bold text-natural-800">{row.bedNumber}</td>
                               <td className="px-2 py-2 font-bold text-natural-900">
                                 {row.name}
                                 {existingChartNumbers?.has(row.chartNumber) && (
-                                  <span className="ml-1.5 text-[10px] font-bold text-sage-600 bg-sage-50 px-1.5 py-0.5 rounded">在院</span>
+                                  <span className="ml-1.5 text-[10px] font-bold text-main-600 bg-main-50 px-1.5 py-0.5 rounded">在院</span>
                                 )}
                               </td>
                               <td className="px-2 py-2 font-mono text-natural-500">{row.chartNumber}</td>
@@ -487,7 +487,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         type="checkbox"
                         checked={hisIncludeDetails}
                         onChange={(e) => setHisIncludeDetails(e.target.checked)}
-                        className="accent-sage-600 shrink-0"
+                        className="accent-main-600 shrink-0"
                       />
                       <span>背景同步診斷、手術、用藥、檢驗與檢查（含既有病患更新）</span>
                     </label>
@@ -496,7 +496,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                         type="checkbox"
                         checked={hisFullList}
                         onChange={(e) => setHisFullList(e.target.checked)}
-                        className="accent-sage-600 shrink-0"
+                        className="accent-main-600 shrink-0"
                       />
                       <span>未在清單者轉出院</span>
                     </label>
@@ -511,7 +511,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
             <div className="space-y-3.5">
               {/* Drop zone */}
               <div
-                className="border-2 border-dashed border-natural-200 rounded-2xl p-6 sm:p-8 text-center hover:border-sage-300 bg-natural-50 relative group tap"
+                className="border-2 border-dashed border-natural-200 rounded-2xl p-6 sm:p-8 text-center hover:border-main-300 bg-natural-50 relative group tap"
                 onClick={() => imageInputRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -531,14 +531,14 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <img src={imagePreviewUrl} alt="preview" className="max-h-48 mx-auto rounded-lg object-contain" />
                 ) : (
                   <div className="space-y-2">
-                    <ImageIcon className="w-9 h-9 text-natural-300 group-hover:text-sage-400 mx-auto" />
+                    <ImageIcon className="w-9 h-9 text-natural-300 group-hover:text-main-400 mx-auto" />
                     <p className="text-sm font-bold text-natural-600">選擇或貼上截圖</p>
                   </div>
                 )}
               </div>
 
               {analyzeError && (
-                <p className="shake text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                <p className="shake text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
                   {analyzeError}
                 </p>
               )}

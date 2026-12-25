@@ -3,6 +3,7 @@ import { CircleQuestionMark, History, MailQuestionMark, Moon, RotateCw, Share2, 
 import BrandMark from './BrandMark';
 import ControlTile from './ControlTile';
 import Segment from './Segment';
+import { swap } from '../motion';
 
 interface Props {
   dark: boolean;
@@ -32,7 +33,7 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
           <Segment
             label="主題"
             value={dark ? 'dark' : 'light'}
-            onChange={mode => onDark(mode === 'dark')}
+            onChange={(mode, seg) => swap(() => onDark(mode === 'dark'), seg)}
             options={[
               { value: 'light', label: '淺色', content: <Sun />, tone: 'gold' },
               { value: 'dark', label: '深色', content: <Moon />, tone: 'indigo' },
@@ -46,7 +47,7 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
           <Segment
             label="圖示"
             value={mascot ? 'mascot' : 'pro'}
-            onChange={style => onMascot(style === 'mascot')}
+            onChange={style => swap(() => onMascot(style === 'mascot'))}
             options={[
               { value: 'pro', label: '原始', content: <BrandMark mascot={false} />, tone: 'primary' },
               { value: 'mascot', label: '醫療姬', content: <BrandMark mascot />, tone: 'primary' },

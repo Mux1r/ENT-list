@@ -74,20 +74,20 @@ const stripPreamble = (md: string) => {
 const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Patient) => number | string; tone?: string }[] = [
   {
     key: 'briefing', label: '交班', icon: <FileText className="w-4 h-4" />,
-    // 提醒一律蜂蜜黃，紅色只留給檢驗異常
+    // 提醒一律用待辦色，紅色只留給檢驗異常
     badge: p => (p.briefing ? '' : '!'),
-    tone: 'bg-honey text-honey-ink',
+    tone: 'bg-todo text-todo-ink',
   },
   { key: 'med', label: '用藥（使用中）', icon: <Pill className="w-4 h-4" /> },
   {
     key: 'lab', label: '檢驗（異常）', icon: <FlaskConical className="w-4 h-4" />,
     badge: p => (p.labTests || []).filter(l => l.isAbnormal).length,
-    tone: 'bg-terracotta-500 text-white',
+    tone: 'bg-alert-500 text-white',
   },
   {
     key: 'exam', label: '檢查（待結果）', icon: <Scan className="w-4 h-4" />,
     badge: p => (p.examinations || []).filter(e => e.status === 'pending').length,
-    tone: 'bg-honey text-honey-ink',
+    tone: 'bg-todo text-todo-ink',
   },
   {
     key: 'rounds', label: 'Daily Round', icon: <ClipboardList className="w-4 h-4" />,
@@ -95,16 +95,16 @@ const TABS: { key: string; label: string; icon: React.ReactNode; badge?: (p: Pat
     // 排在未來的（先寫下明天要做的事）不算進來，否則紅字會從今天就一直亮著。
     badge: p => allTodos(p.dailyChecks || [])
       .filter(t => !t.note.completed && t.day <= format(new Date(), 'yyyy-MM-dd') && t.note.text.trim()).length,
-    tone: 'bg-honey text-honey-ink',
+    tone: 'bg-todo text-todo-ink',
   },
 ];
 
 const LAB_CATEGORIES = ['CBC/DC', '生化', '凝血', '電解質', '尿液', '培養', '其他'] as const;
 
 const STATUS_OPTIONS = [
-  { value: 'Stable',            label: 'Stable',            triggerClass: 'bg-sage-50 text-sage-700 border-sage-200',                dotColor: 'bg-sage-500' },
-  { value: 'Critical',          label: 'Critical',          triggerClass: 'bg-terracotta-50 text-terracotta-700 border-terracotta-200', dotColor: 'bg-terracotta-500' },
-  { value: 'Discharge Pending', label: 'Discharge Pending', triggerClass: 'bg-clinical-50 text-clinical-700 border-clinical-100',     dotColor: 'bg-clinical-500' },
+  { value: 'Stable',            label: 'Stable',            triggerClass: 'bg-main-50 text-main-700 border-main-200',                dotColor: 'bg-main-500' },
+  { value: 'Critical',          label: 'Critical',          triggerClass: 'bg-alert-50 text-alert-700 border-alert-200', dotColor: 'bg-alert-500' },
+  { value: 'Discharge Pending', label: 'Discharge Pending', triggerClass: 'bg-info-50 text-info-700 border-info-100',     dotColor: 'bg-info-500' },
   { value: 'Discharged',        label: 'Discharged',        triggerClass: 'bg-natural-100 text-natural-500 border-natural-200',       dotColor: 'bg-natural-400' },
 ] as const;
 
@@ -182,10 +182,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   // 分頁共用的「哪一天」；檢驗/檢查是累積資料，不受它影響
   const todayStr = format(new Date(), 'yyyy-MM-dd');
   const [selectedDay, setSelectedDay] = useState(todayStr);
-  // 換分頁整塊滑入；前後一天只動內容，日期列不動，才能連按
+  // 換分頁整塊滑入；前後一天只動內容，日期列不動，才能連按。待辦每天都是同一份，不動
   const contentRef = useRef<HTMLDivElement>(null);
+  const dayRef = useRef<HTMLDivElement>(null);
   anim.useTurn(contentRef, TABS.findIndex(t => t.key === activeTab));
-  anim.useTurn(contentRef, selectedDay, ':scope > * > :last-child');
+  anim.useTurn(dayRef, selectedDay);
   const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date(), { weekStartsOn: 1 }));
   const [showWeek, setShowWeek] = useState(false);
   const [jsonText, setJsonText] = useState('');
@@ -378,17 +379,14 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   const updateNotes = (checkId: string, fn: (notes: ENTChecklist['notes']) => ENTChecklist['notes']) =>
     updateCheck(checkId, c => ({ ...c, notes: fn(normalizeNotes(c.notes)) }));
 
-  // 打勾或取消的那一則會換到另一區：等其他列滑開再淡入，字才不會疊在一起
-  const toggled = useRef('');
   const handleToggleNoteCompletion = (checkId: string, index: number) => {
-    toggled.current = `${checkId}:${index}`;
     updateNotes(checkId, notes => notes.map((n, i) => (i === index ? { ...n, completed: !n.completed } : n)));
   };
 
-  const handleReorderActiveTodos = (nextOrder: { checkId: string; idx: number }[]) => {
-    // 寫入明確 order（0, 1, 2...），讓跨日期的未完成待辦也能自由拖曳到最頂端或最底端
+  const handleReorderTodos = (next: { checkId: string; idx: number; note: { completed: boolean } }[]) => {
+    // 寫入明確 order（0, 1, 2...），讓跨日期的未完成待辦也能自由拖曳到最頂端或最底端；做完的固定在下面，不排
     const orderMap = new Map<string, number>();
-    nextOrder.forEach((item, pos) => orderMap.set(`${item.checkId}:${item.idx}`, pos));
+    next.filter(t => !t.note.completed).forEach((item, pos) => orderMap.set(`${item.checkId}:${item.idx}`, pos));
     onUpdate({
       ...patient,
       dailyChecks: patient.dailyChecks.map(c => {
@@ -812,7 +810,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   // ───────────────────────────────────────────────────────────────
 
   const tabCardClass = `overflow-hidden transition-colors duration-200 ${
-    editData ? 'bg-sage-50/20' : ''
+    editData ? 'bg-main-50/20' : ''
   }`;
 
   // 各分頁第一列：編輯開關 · 日期 · 新增（圖示）。固定 h-8 防切換跳動
@@ -821,7 +819,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
     return (
       <>
         {/* 左右兩側固定寬度且按鈕固定 h-8，切換編輯模式零高度跳動 */}
-        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData && !hideEditToggle ? 'bg-sage-50/60' : ''}`}>
+        <div className={`flex items-center px-3 sm:px-5 py-2 transition-colors duration-200 ${editData && !hideEditToggle ? 'bg-main-50/60' : ''}`}>
           <div className="w-16 shrink-0 flex items-center">
             {!hideEditToggle && (
               <button
@@ -830,7 +828,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 className={`h-8 flex items-center justify-center gap-1 rounded-lg whitespace-nowrap ${
                   editData
                     ? 'btn-main px-2.5 text-xs font-bold'
-                    : 'w-8 text-natural-400 hover:text-sage-600 hover:bg-sage-50'
+                    : 'w-8 text-natural-400 hover:text-main-600 hover:bg-main-50'
                 }`}
               >
                 {editData ? (
@@ -846,7 +844,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           </div>
           <div className="flex-1 flex items-center justify-center gap-0.5 min-w-0">
             {/* 前後一天：最常用的動作，不必展開週曆 */}
-            <button onClick={() => shiftDay(-1)} title="前一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50">
+            <button onClick={() => shiftDay(-1)} title="前一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-main-600 hover:bg-natural-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
             {/* 固定寬度：Today 與 08/10 (MON) 長度不同，不鎖死箭頭會左右跳 */}
@@ -860,14 +858,14 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <span key={selectedDay} className="tick">{selectedDay === todayStr ? 'Today' : format(new Date(selectedDay), 'MM/dd (EEE)')}</span>
             </button>
             {/* 未來的日期可以選：查房當下就把之後要做的事先排進去 */}
-            <button onClick={() => shiftDay(1)} title="後一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50">
+            <button onClick={() => shiftDay(1)} title="後一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-main-600 hover:bg-natural-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div className="w-16 shrink-0 flex items-center justify-end gap-0.5">
             {editData && extraEditAction}
             {onAdd ? (
-              <button onClick={onAdd} title="新增" className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50">
+              <button onClick={onAdd} title="新增" className="w-8 h-8 flex items-center justify-center rounded-lg text-main-600 hover:bg-main-50">
                 <Plus className="w-4 h-4" />
               </button>
             ) : rightSlot}
@@ -878,18 +876,18 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         {showWeek && (
           <motion.div {...anim.fold} className="border-t border-natural-100 bg-natural-50/60">
             <div className="flex items-center justify-between px-2 sm:px-4 pt-2 sm:pt-3">
-              <button onClick={() => setWeekStart(addDays(weekStart, -7))} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white">
+              <button onClick={() => setWeekStart(addDays(weekStart, -7))} className="p-1.5 rounded-lg text-natural-300 hover:text-main-600 hover:bg-white">
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => pickDay(todayStr)}
-                className="text-[10px] font-bold uppercase tracking-widest text-natural-400 hover:text-sage-600"
+                className="text-[10px] font-bold uppercase tracking-widest text-natural-400 hover:text-main-600"
               >
                 {format(weekStart, 'MM/dd')} – {format(addDays(weekStart, 6), 'MM/dd')} · 今天
               </button>
               <button
                 onClick={() => setWeekStart(addDays(weekStart, 7))}
-                className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white"
+                className="p-1.5 rounded-lg text-natural-300 hover:text-main-600 hover:bg-white"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -900,20 +898,20 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 const n = dayCount?.(day);
                 return (
                   <button key={day} onClick={() => pickDay(day)} className="flex flex-col items-center gap-1.5 flex-1 min-w-0 group">
-                    <span className={`text-[10px] font-bold uppercase tracking-widest ${isPicked ? 'text-sage-600' : 'text-natural-300'}`}>
+                    <span className={`text-[10px] font-bold uppercase tracking-widest ${isPicked ? 'text-main-600' : 'text-natural-300'}`}>
                       {format(new Date(day), 'EEE')}
                     </span>
                     <span
                       className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                         isPicked
-                          ? 'bg-sage-500 border-sage-500 text-white shadow-sm'
-                          : `bg-white text-natural-500 group-hover:border-sage-300 ${day === todayStr ? 'border-sage-300' : 'border-natural-200'}`
+                          ? 'bg-[var(--main)] border-[var(--main)] text-white shadow-sm'
+                          : `bg-white text-natural-500 group-hover:border-main-300 ${day === todayStr ? 'border-main-300' : 'border-natural-200'}`
                       }`}
                     >
                       {format(new Date(day), 'd')}
                     </span>
                     {n !== undefined && (
-                      <span className={`text-[10px] font-bold ${n === 0 ? 'text-natural-200' : isPicked ? 'text-sage-600' : 'text-clay-500'}`}>
+                      <span className={`text-[10px] font-bold ${n === 0 ? 'text-natural-200' : isPicked ? 'text-main-600' : 'text-natural-500'}`}>
                         {n === 0 ? '—' : n}
                       </span>
                     )}
@@ -933,7 +931,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
       {/* Patient Header Section：與 Topbar 及頁籤底槽直接露出頁面背景，讓下方選中分頁與內容區自然浮起 */}
       <div
         className={`px-4 sm:px-6 pt-3.5 pb-3.5 transition-colors duration-200 ease-out ${
-          editHeader ? 'bg-sage-50/45' : ''
+          editHeader ? 'bg-main-50/45' : ''
         }`}
       >
         {/* Row 1: 床號 · 姓名 · 年齡 ｜ 右側（檢視：去膠囊語意文字；編輯：男/女） */}
@@ -945,7 +943,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 onChange={(e) => handleLocalChange('bedNumber', e.target.value)}
                 onBlur={() => syncField('bedNumber', localFields.bedNumber.trim() || patient.bedNumber)}
                 placeholder="床號"
-                className={`w-[72px] h-[28px] px-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center outline-hidden focus:ring-2 focus:ring-sage-500/25 text-natural-700`}
+                className={`w-[72px] h-[28px] px-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center outline-hidden focus:ring-2 focus:ring-main-500/25 text-natural-700`}
               />
             ) : (
               <DropdownSelect
@@ -967,7 +965,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             placeholder="姓名"
             className={`min-w-0 font-extrabold tracking-tight outline-hidden ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other} ${
               editHeader
-                ?'flex-1 text-sm h-[28px] px-2 rounded-lg border focus:border-sage-500'
+                ?'flex-1 text-sm h-[28px] px-2 rounded-lg border focus:border-main-500'
                 :'text-[17px] h-[28px] px-0 bg-transparent border border-transparent [field-sizing:content] max-w-[120px] truncate pointer-events-none'
             }`}
           />
@@ -983,7 +981,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             placeholder="歲"
             className={`shrink-0 text-xs font-medium tabular-nums outline-hidden appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
               editHeader
-                ?'w-12 h-[28px] px-1.5 rounded-lg border text-natural-700 font-bold text-center focus:border-sage-500'
+                ?'w-12 h-[28px] px-1.5 rounded-lg border text-natural-700 font-bold text-center focus:border-main-500'
                 :'w-7 h-[28px] px-0 bg-transparent border border-transparent text-natural-400 text-left pointer-events-none'
             }`}
           />
@@ -995,14 +993,14 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => syncField('gender', 'Male')}
-                  className={`px-2 ${patient.gender === 'Male' ? 'bg-clinical-600 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
+                  className={`px-2 ${patient.gender === 'Male' ? 'bg-info-600 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
                 >
                   男
                 </button>
                 <button
                   type="button"
                   onClick={() => syncField('gender', 'Female')}
-                  className={`px-2 border-l border-natural-200 ${patient.gender === 'Female' ? 'bg-blush-500 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
+                  className={`px-2 border-l border-natural-200 ${patient.gender === 'Female' ? 'bg-pink-500 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
                 >
                   女
                 </button>
@@ -1014,7 +1012,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     onClick={() => { setShowProblems(v => !v); setShowStays(false); }}
                     title="問題清單（其他診斷）"
                     className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap ${
-                      showProblems ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
+                      showProblems ? 'text-main-700' : 'text-natural-400 hover:text-main-600'
                     }`}
                   >
                     <ListChecks className="w-3.5 h-3.5 shrink-0" />
@@ -1026,7 +1024,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     onClick={() => { setShowStays(v => !v); setShowProblems(false); }}
                     title="過去住院紀錄"
                     className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap ${
-                      showStays ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
+                      showStays ? 'text-main-700' : 'text-natural-400 hover:text-main-600'
                     }`}
                   >
                     <History className="w-3.5 h-3.5 shrink-0" />
@@ -1035,7 +1033,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 )}
                 {patient.dischargeDate && (
                   <span
-                    className="relative inline-flex items-center gap-1 text-clinical-600 text-xs font-bold leading-none tabular-nums whitespace-nowrap"
+                    className="relative inline-flex items-center gap-1 text-info-600 text-xs font-bold leading-none tabular-nums whitespace-nowrap"
                     title={`預計出院日 ${patient.dischargeDate}`}
                   >
                     <DoorOpen className="w-3.5 h-3.5 shrink-0" />
@@ -1078,7 +1076,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           <span className="text-[11px] font-mono font-bold text-natural-400 shrink-0 pt-0.5">{idx + 1}.</span>
                           <span className="flex-1 text-xs font-medium text-natural-700 leading-relaxed break-words">{prob}</span>
                           {copiedProbIdx === idx && (
-                            <span className="text-[10px] font-bold text-sage-600 shrink-0 pt-0.5">已複製</span>
+                            <span className="text-[10px] font-bold text-main-600 shrink-0 pt-0.5">已複製</span>
                           )}
                         </button>
                       </li>
@@ -1110,13 +1108,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-natural-500">
                             <span>{s.admissionDate || '—'} → {s.dischargeDate || (s.status === 'Discharged' ? '出院' : '在院')}</span>
                             {s.status !== 'Discharged' && (
-                              <span className="text-sage-700 font-sans">在院</span>
+                              <span className="text-main-700 font-sans">在院</span>
                             )}
                           </div>
                           <p className="text-xs font-bold text-natural-700 line-clamp-2">{asText(s.diagnosis) || '未填診斷'}</p>
                           {(s.opDate || s.opProcedure) && (
                             <p className="flex items-center gap-1 text-[11px] text-natural-400">
-                              <Scissors className="w-3 h-3 text-clay-600 shrink-0" />
+                              <Scissors className="w-3 h-3 text-main-600 shrink-0" />
                               <span className="truncate">{[s.opDate, s.opProcedure].filter(Boolean).join(' ')}</span>
                             </p>
                           )}
@@ -1141,7 +1139,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           placeholder={editHeader ? '診斷' : '未填診斷'}
           className={`mt-2 w-full [field-sizing:content] min-h-[2.8em] text-[13px] font-semibold leading-relaxed resize-none outline-hidden placeholder-natural-300 ${
             editHeader
-              ?'px-3 py-2 rounded-xl border text-natural-800 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/15'
+              ?'px-3 py-2 rounded-xl border text-natural-800 focus:border-main-500 focus:ring-2 focus:ring-main-500/15'
               :'px-0 py-0 rounded-none bg-transparent border border-transparent text-natural-700 pointer-events-none overflow-hidden'
           }`}
         />
@@ -1157,14 +1155,14 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <p className="pt-2 border-t border-natural-200/70 text-xs leading-relaxed break-words">
                 <span
                   title={patient.opDate ? `手術日 ${patient.opDate}` : '手術'}
-                  className="inline-flex items-center gap-1 text-clay-700 font-mono font-bold text-[11px] leading-none tabular-nums align-middle -mt-[1px] mr-1.5"
+                  className="inline-flex items-center gap-1 text-main-700 font-mono font-bold text-[11px] leading-none tabular-nums align-middle -mt-[1px] mr-1.5"
                 >
                   <Scissors className="w-3 h-3 shrink-0" />
                   {patient.opDate && (
                     <span>{patient.opDate.length >= 10 ? patient.opDate.slice(5).replace('-', '/') : patient.opDate}</span>
                   )}
                   {opLabel && pod! > 0 && (
-                    <span className="text-clay-500 font-semibold">· {opLabel}</span>
+                    <span className="text-main-600 font-semibold">· {opLabel}</span>
                   )}
                 </span>
                 {patient.opDate && patient.opProcedure && (
@@ -1185,7 +1183,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           }`}
         >
           <div className="overflow-hidden min-h-0">
-            <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-sage-200/60">
+            <div className="grid grid-cols-2 gap-2.5 pt-2.5 border-t border-main-200/60">
               <div>
                 <label className="block text-[10px] font-bold text-natural-400 mb-1 px-0.5">病歷號</label>
                 <input
@@ -1194,7 +1192,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   tabIndex={editHeader ? 0 : -1}
                   onChange={(e) => handleLocalChange('chartNumber', e.target.value)}
                   onBlur={() => syncField('chartNumber', localFields.chartNumber)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border font-mono text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full px-2.5 py-1.5 rounded-lg border font-mono text-xs font-bold text-natural-700 outline-hidden focus:border-main-500"
                 />
               </div>
               <div>
@@ -1207,7 +1205,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     handleLocalChange('admissionDate', e.target.value);
                     syncField('admissionDate', e.target.value);
                   }}
-                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-main-500"
                 />
               </div>
               <div>
@@ -1220,7 +1218,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     handleLocalChange('opDate', e.target.value);
                     syncField('opDate', e.target.value);
                   }}
-                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-main-500"
                 />
               </div>
               <div>
@@ -1233,7 +1231,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     handleLocalChange('dischargeDate', e.target.value);
                     syncField('dischargeDate', e.target.value);
                   }}
-                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-sage-500"
+                  className="w-full min-w-0 px-2 py-1.5 rounded-lg border text-xs font-bold text-natural-700 outline-hidden focus:border-main-500"
                 />
               </div>
               <div className="col-span-2">
@@ -1244,7 +1242,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   value={localFields.opProcedure}
                   onChange={(e) => handleLocalChange('opProcedure', e.target.value)}
                   onBlur={() => syncField('opProcedure', localFields.opProcedure)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border text-xs font-medium text-natural-800 leading-relaxed resize-none outline-hidden focus:border-sage-500"
+                  className="w-full px-2.5 py-1.5 rounded-lg border text-xs font-medium text-natural-800 leading-relaxed resize-none outline-hidden focus:border-main-500"
                 />
               </div>
             </div>
@@ -1269,7 +1267,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               data-folder-tab={active || undefined}
               className={`relative flex-1 flex items-center justify-center py-2.5 ${
                 active
-                  ? 'text-sage-700'
+                  ? 'text-main-700'
                   : 'rounded-t-xl text-natural-400 hover:text-natural-700'
               }`}
             >
@@ -1291,12 +1289,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <button
                 onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
                 title="複製"
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-main-600 hover:bg-main-50"
               >
                 {briefingCopied ? <CheckIcon className="draw w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </button>
             ))}
-            <div className="px-4 sm:px-6 pb-5 pt-1">
+            <div ref={dayRef} className="px-4 sm:px-6 pb-5 pt-1">
               {/* 固定顯示於交班上方：生命徵象列（Vitals & Drain），固定欄格不因內容多寡跑版 */}
               {!editData && patient.chartNumber && (() => {
                 const dayData = nursing?.byDate?.[selectedDay];
@@ -1352,9 +1350,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           disabled={nursingLoading}
                           title="更新生命徵象與引流量"
                           aria-label="更新生命徵象與引流量"
-                          className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 disabled:opacity-50"
+                          className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-main-600 disabled:opacity-50"
                         >
-                          <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
+                          <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-main-600' : ''}`} />
                         </button>
                       </div>
                     </div>
@@ -1365,11 +1363,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                         <div className="flex items-baseline gap-0.5 text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">
                           <span>BT</span>
                           {btMaxNum >= 38 && (
-                            <span className="text-[9px] font-mono text-terracotta-500">↑{dayData?.btMax}</span>
+                            <span className="text-[9px] font-mono text-alert-500">↑{dayData?.btMax}</span>
                           )}
                         </div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
-                          !dayData?.bt ? 'text-natural-200 font-normal' : (btNum >= 38 || btMaxNum >= 38) ? 'text-terracotta-600' : 'text-natural-900'
+                          !dayData?.bt ? 'text-natural-200 font-normal' : (btNum >= 38 || btMaxNum >= 38) ? 'text-alert-600' : 'text-natural-900'
                         }`}>
                           {dayData?.bt ? `${dayData.bt}°` : '—'}
                         </div>
@@ -1405,7 +1403,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       <div className="shrink-0">
                         <div className="text-[10px] font-bold uppercase tracking-wider text-natural-400 leading-none mb-0.5">SpO2</div>
                         <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight ${
-                          !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-terracotta-600' : 'text-natural-900'
+                          !dayData?.spo2 ? 'text-natural-200 font-normal' : spo2Num < 92 ? 'text-alert-600' : 'text-natural-900'
                         }`}>
                           {dayData?.spo2 ? `${dayData.spo2}%` : '—'}
                         </div>
@@ -1420,7 +1418,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                             ? 'text-natural-200 font-normal'
                             : o2Parsed.isRoomAir
                               ? 'text-natural-400 font-medium'
-                              : 'text-clinical-700 font-bold'
+                              : 'text-info-700 font-bold'
                         }`}>
                           {o2Parsed.value || '—'}
                         </div>
@@ -1431,7 +1429,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     {hasRow2 && (
                       <div className="flex items-start justify-between gap-3 pt-1.5 border-t border-natural-100/80">
                         <div className="min-w-0">
-                          <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-clay-600 leading-none mb-0.5">
+                          <div className="flex items-baseline gap-1 text-[10px] font-bold uppercase tracking-wider text-main-600 leading-none mb-0.5">
                             <span>Drain</span>
                             {dayData?.drainEntries && dayData.drainEntries.length > 1 && (
                               <span className="text-[9px] font-mono font-normal text-natural-400 truncate">
@@ -1440,7 +1438,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                             )}
                           </div>
                           <div className={`text-[13px] font-mono font-bold tabular-nums leading-tight truncate ${
-                            dayData?.drainTotalMl ? 'text-clay-700' : 'text-natural-200 font-normal'
+                            dayData?.drainTotalMl ? 'text-main-700' : 'text-natural-200 font-normal'
                           }`}>
                             {dayData?.drainTotalMl ? `${dayData.drainTotalMl} mL` : '—'}
                           </div>
@@ -1506,7 +1504,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     }
                   }}
                   placeholder="交班報告…"
-                  className="w-full min-h-[60vh] p-3 border rounded-xl font-mono text-xs leading-relaxed text-natural-800 placeholder-natural-300 resize-y focus:outline-hidden focus:border-sage-500 focus:ring-1 focus:ring-sage-500"
+                  className="w-full min-h-[60vh] p-3 border rounded-xl font-mono text-xs leading-relaxed text-natural-800 placeholder-natural-300 resize-y focus:outline-hidden focus:border-main-500 focus:ring-1 focus:ring-main-500"
                 />
               ) : patient.briefing ? (
                 <Markdown text={patient.briefing} />
@@ -1519,7 +1517,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               {!editData && (
                 <div className="mt-4 pt-3 border-t border-natural-100 space-y-2">
                   {briefingInlineError && (
-                    <p className="shake text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3 py-2">
+                    <p className="shake text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3 py-2">
                       {briefingInlineError}
                     </p>
                   )}
@@ -1537,7 +1535,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       onClick={() => onOpenJson?.()}
                       title="匯入交班 / 貼上 JSON"
                       aria-label="匯入交班 / 貼上 JSON"
-                      className="w-9 h-9 flex items-center justify-center bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-600 hover:text-sage-700 rounded-xl"
+                      className="w-9 h-9 flex items-center justify-center bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-600 hover:text-main-700 rounded-xl"
                     >
                       <ClipboardPaste className="w-4 h-4" />
                     </button>
@@ -1552,7 +1550,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
         {activeTab === 'med' && (
           <div className={tabCardClass}>
             {tabBar(openAddMed, day => medsOnDay(day).length)}
-            <div className="px-4 sm:px-6 pb-5 pt-1">
+            <div ref={dayRef} className="px-4 sm:px-6 pb-5 pt-1">
                   {(() => {
                     const meds = patient.medications || [];
                     const active = medsOnDay(selectedDay);
@@ -1567,7 +1565,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               onClick={() => openEditMed(med)}
                               disabled={!editData}
                               title={editData ? '編輯這筆用藥' : undefined}
-                              className={`flex-1 min-w-0 flex items-baseline gap-2 text-left ${editData ? 'cursor-pointer hover:text-sage-700' : 'cursor-default'}`}
+                              className={`flex-1 min-w-0 flex items-baseline gap-2 text-left ${editData ? 'cursor-pointer hover:text-main-700' : 'cursor-default'}`}
                             >
                               <span className="text-sm font-bold text-natural-900 shrink-0">{med.name}</span>
                               <span className="text-xs text-natural-400 truncate">{med.dose} · {med.frequency}{med.route ? ` · ${med.route}` : ''}</span>
@@ -1576,7 +1574,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               onClick={() => { setStoppingMedId(med.id); setStopReason(''); }}
                               tabIndex={editData ? 0 : -1}
                               title="停用"
-                              className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
+                              className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-alert-500 overflow-hidden widen ${
                                 editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
                               }`}
                             >
@@ -1602,7 +1600,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                     <button
                                       onClick={() => deleteMed(med.id, med.name)}
                                       tabIndex={editData ? 0 : -1}
-                                      className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
+                                      className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-alert-500 overflow-hidden widen ${
                                         editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
                                       }`}
                                     >
@@ -1637,7 +1635,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => setShowPendingOnly(p => !p)}
-                              className={`inline-flex items-center gap-1 text-xs font-bold leading-none ${showPendingOnly ? 'text-clay-700 underline underline-offset-4' : 'text-clay-500 hover:text-clay-700'}`}
+                              className={`inline-flex items-center gap-1 text-xs font-bold leading-none ${showPendingOnly ? 'text-main-700 underline underline-offset-4' : 'text-main-600 hover:text-main-700'}`}
                             >
                               <Clock className="w-3.5 h-3.5 shrink-0" />
                               <span>待報告 {pending.length}</span>
@@ -1668,9 +1666,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
 
                           // 高低值僅以顏色呈現（不加箭頭）
                           const valColor = (lab: LabTest) =>
-                            lab.abnormalDir === 'H' ? 'text-terracotta-600 font-bold' :
-                            lab.abnormalDir === 'L' ? 'text-clinical-600 font-bold' :
-                            lab.isAbnormal ? 'text-terracotta-600 font-bold' :
+                            lab.abnormalDir === 'H' ? 'text-alert-600 font-bold' :
+                            lab.abnormalDir === 'L' ? 'text-info-600 font-bold' :
+                            lab.isAbnormal ? 'text-alert-600 font-bold' :
                             'text-natural-800 font-medium';
 
                           const openLabMenu = (lab: LabTest, displayName: string, cat: string, date: string, catItems: LabTest[], el: HTMLElement) => {
@@ -1729,8 +1727,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                                     title={lab.referenceRange ? `${lab.rawName || name}｜參考值 ${lab.referenceRange}` : (lab.rawName || name)}
                                                     className={`inline-flex items-center px-1.5 py-0.5 rounded-md tap select-text ${
                                                       isSelected
-                                                        ? 'ring-2 ring-sage-400/80 bg-sage-50'
-                                                        : 'hover:bg-sage-50/70'
+                                                        ? 'ring-2 ring-main-400/80 bg-main-50'
+                                                        : 'hover:bg-main-50/70'
                                                     }`}
                                                   >
                                                     {lab.status === 'pending'
@@ -1796,12 +1794,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                   onClick={() => setExamCat(c)}
                                   title={items.some(e => e.status === 'pending') ? `有 ${items.filter(e => e.status === 'pending').length} 筆還沒回報` : undefined}
                                   className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold ${
-                                    on ? 'bg-sage-100 text-sage-800' : 'text-natural-500 hover:bg-natural-100 hover:text-natural-700'
+                                    on ? 'bg-main-100 text-main-800' : 'text-natural-500 hover:bg-natural-100 hover:text-natural-700'
                                   }`}
                                 >
                                   {c ?? '全部'} <span className="text-[10px] font-mono opacity-70">{items.length}</span>
                                   {items.some(e => e.status === 'pending') && (
-                                    <span className="w-1.5 h-1.5 rounded-full bg-clay-500" />
+                                    <span className="w-1.5 h-1.5 rounded-full bg-todo" />
                                   )}
                                 </button>
                               );
@@ -1821,17 +1819,17 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                 openExamMenu(exam, e.currentTarget);
                               }}
                               className={`py-2 transition-colors rounded-xl ${
-                                isSelected ? 'ring-2 ring-sage-400/70 bg-sage-50/50 px-2.5 -mx-2.5' : ''
+                                isSelected ? 'ring-2 ring-main-400/70 bg-main-50/50 px-2.5 -mx-2.5' : ''
                               }`}
                             >
                               <summary className="flex items-center gap-2 min-h-[28px] cursor-pointer list-none [&::-webkit-details-marker]:hidden">
                                 <span className="text-[11px] font-mono text-natural-400 shrink-0 tabular-nums">{exam.orderedDate.length >= 10 ? exam.orderedDate.slice(5).replace('-', '/') : exam.orderedDate}</span>
                                 <span className="text-sm font-bold text-natural-900 truncate select-text">{exam.name}</span>
                                 {exam.status === 'pending' && (
-                                  <span className="text-[11px] font-bold text-clay-600 shrink-0">待報告</span>
+                                  <span className="text-[11px] font-bold text-main-600 shrink-0">待報告</span>
                                 )}
                                 {exam.isAbnormal && (
-                                  <span className="text-[11px] font-bold text-terracotta-600 shrink-0">異常</span>
+                                  <span className="text-[11px] font-bold text-alert-600 shrink-0">異常</span>
                                 )}
                                 <button
                                   type="button"
@@ -1844,8 +1842,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                   }}
                                   className={`ml-auto shrink-0 w-7 h-7 flex items-center justify-center rounded-lg ${
                                     isSelected
-                                      ? 'bg-sage-100 text-sage-700'
-                                      : 'text-natural-300 hover:text-sage-600 hover:bg-sage-50'
+                                      ? 'bg-main-100 text-main-700'
+                                      : 'text-natural-300 hover:text-main-600 hover:bg-main-50'
                                   }`}
                                 >
                                   <MoreHorizontal className="w-4 h-4" />
@@ -1866,7 +1864,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                     e.stopPropagation();
                                     openExamMenu(exam, e.currentTarget);
                                   }}
-                                  className="mt-2 ml-10 px-2 py-1.5 rounded-lg text-xs text-natural-600 leading-relaxed whitespace-pre-wrap select-text tap hover:bg-sage-50/60"
+                                  className="mt-2 ml-10 px-2 py-1.5 rounded-lg text-xs text-natural-600 leading-relaxed whitespace-pre-wrap select-text tap hover:bg-main-50/60"
                                 >
                                   {exam.finding}
                                 </p>
@@ -1897,7 +1895,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     }
                   }}
                   title="刪除這天的查房紀錄"
-                  className="w-8 h-8 flex items-center justify-center rounded-lg text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-natural-400 hover:text-alert-500 hover:bg-alert-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -1907,94 +1905,32 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               {(() => {
                 const check = shownCheck;
                 // key 用位置編號，不用文字內容：打字時才不會整列重建、游標跑掉
-                const keyedTodos = todoItems.map(item => ({ ...item, stableKey: `${item.checkId}:${item.idx}` }));
-                const activeTodos = keyedTodos.filter(t => !t.note.completed);
-                const completedTodos = keyedTodos.filter(t => t.note.completed);
+                const todos = todoItems.map(item => ({ ...item, stableKey: `${item.checkId}:${item.idx}` }));
                 return (
                   <div className={editData ? 'select-none' : ''}>
-                    {/* 未完成待辦：可自由拖曳到最開頭或最結尾（含跨日期項目） */}
-                    {activeTodos.length > 0 && (
-                      <Reorder.Group
-                        axis="y"
-                        values={activeTodos}
-                        onReorder={handleReorderActiveTodos}
-                        className="divide-y divide-natural-100/70"
-                      >
-                        {activeTodos.map(item => (
-                          <TodoReorderRow
+                    <Reorder.Group key={patient.id} axis="y" values={todos} onReorder={handleReorderTodos} className="divide-y divide-natural-100/70">
+                      <AnimatePresence initial={false}>
+                        {todos.map(item => (
+                          <TodoRow
                             key={item.stableKey}
                             item={item}
                             editData={editData}
                             todayStr={todayStr}
                             focusNote={focusNote}
-                            fadeIn={toggled.current === item.stableKey}
                             onToggle={handleToggleNoteCompletion}
                             onChangeText={handleUpdateNoteText}
                             onEnter={() => addNote(check.id)}
                             onDelete={handleDeleteNote}
                           />
                         ))}
-                      </Reorder.Group>
-                    )}
-
-                    {/* 已完成待辦：沉在下方不需拖曳，勾號固定 12×12px 絕不縮水 */}
-                    {completedTodos.length > 0 && (
-                      <ul className={`divide-y divide-natural-100/70 ${activeTodos.length > 0 ? 'border-t border-natural-100/70' : ''}`}>
-                        {completedTodos.map(({ checkId, day, idx, note, stableKey }) => (
-                          <motion.li
-                            key={stableKey}
-                            layout="position"
-                            initial={toggled.current === stableKey && { opacity: 0 }}
-                            animate={{ opacity: 0.5 }}
-                            transition={{ duration: 0.26, ease: anim.ease, opacity: { delay: 0.12, duration: 0.2 } }}
-                            className="flex gap-2 items-start min-h-[42px] py-2"
-                          >
-                            {/* 編輯態留白對齊未完成項目的手把欄 */}
-                            <div className={`shrink-0 overflow-hidden widen ${editData ? 'w-5' : 'w-0'}`} />
-                            <button
-                              type="button"
-                              onClick={() => handleToggleNoteCompletion(checkId, idx)}
-                              role="checkbox"
-                              aria-checked="true"
-                              aria-label="取消完成"
-                              className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
-                            >
-                              <span className="w-[18px] h-[18px] rounded-full border-[1.5px] bg-sage-500 border-sage-500 flex items-center justify-center">
-                                <CheckIcon className="w-3 h-3 text-white" strokeWidth={3} />
-                              </span>
-                            </button>
-                            <div className="flex-1 min-w-0 flex items-start gap-2 pt-0.5">
-                              <LiveInput
-                                value={note.text}
-                                placeholder="待辦…"
-                                onChange={(v) => handleUpdateNoteText(checkId, idx, v)}
-                                onEnter={() => addNote(check.id)}
-                                className="flex-1 min-w-0 bg-transparent text-sm font-medium leading-snug focus:outline-hidden line-through text-natural-400"
-                              />
-                              <span className="shrink-0 text-[11px] font-bold tabular-nums text-natural-300 leading-snug pt-0.5 empty:hidden">
-                                {relDay(day)}
-                              </span>
-                            </div>
-                            <button
-                              onClick={() => handleDeleteNote(checkId, idx)}
-                              tabIndex={editData ? 0 : -1}
-                              aria-label="刪除待辦"
-                              className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
-                                editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
-                              }`}
-                            >
-                              <Trash2 className="w-3.5 h-3.5 shrink-0" />
-                            </button>
-                          </motion.li>
-                        ))}
-                      </ul>
-                    )}
+                      </AnimatePresence>
+                    </Reorder.Group>
 
                     {/* 底部快速新增列（類似 Apple Reminders / Things 3，不必伸手點頂部 +） */}
                     <button
                       type="button"
                       onClick={() => addNote(check.id)}
-                      className="mt-1 w-full flex items-center gap-2 py-2.5 text-xs font-medium text-natural-400 hover:text-sage-600"
+                      className="mt-1 w-full flex items-center gap-2 py-2.5 text-xs font-medium text-natural-400 hover:text-main-600"
                     >
                       <span className="w-[18px] h-[18px] rounded-full border border-dashed border-natural-300 flex items-center justify-center shrink-0">
                         <Plus className="w-3 h-3" />
@@ -2021,7 +1957,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             >
               <div className="shrink-0 flex items-center justify-between gap-2 px-4 sm:px-6 py-3.5 border-b border-natural-100">
                 <div className="flex items-center gap-2 min-w-0">
-                  <ClipboardPaste className="w-4 h-4 text-sage-500 shrink-0" />
+                  <ClipboardPaste className="w-4 h-4 text-main-500 shrink-0" />
                   <h3 className="font-serif font-bold text-natural-900 truncate">
                     {conflicts.length > 0 ? `資料衝突（${conflicts.length}）` : '貼上交班 / JSON'}
                   </h3>
@@ -2044,9 +1980,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           setPromptCopied(true);
                           setTimeout(() => setPromptCopied(false), 2000);
                         }}
-                        className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap"
+                        className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-main-400 hover:text-main-600 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap"
                       >
-                        {promptCopied ? <CheckIcon className="draw w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        {promptCopied ? <CheckIcon className="draw w-3.5 h-3.5 text-main-500" /> : <Copy className="w-3.5 h-3.5" />}
                         {promptCopied ? '已複製' : '複製 Prompt'}
                       </button>
                     </>
@@ -2075,7 +2011,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               </button>
                               <button
                                 onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'new' } : x))}
-                                className={`px-2.5 py-1 ${c.selected === 'new' ? 'bg-sage-100 text-sage-800' : 'text-natural-400 hover:bg-natural-50'}`}
+                                className={`px-2.5 py-1 ${c.selected === 'new' ? 'bg-main-100 text-main-800' : 'text-natural-400 hover:bg-natural-50'}`}
                               >
                                 新資料
                               </button>
@@ -2086,8 +2022,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               <span className="text-[9px] font-bold text-natural-400 block mb-1">現有</span>
                               {c.oldValue.length > 120 ? c.oldValue.slice(0, 120) + '…' : c.oldValue}
                             </div>
-                            <div className={`p-2 rounded-lg text-[11px] font-mono leading-relaxed border break-words ${c.selected === 'new' ? 'border-sage-400 bg-sage-50' : 'border-natural-100 bg-natural-50 opacity-50'}`}>
-                              <span className="text-[9px] font-bold text-sage-500 block mb-1">新資料</span>
+                            <div className={`p-2 rounded-lg text-[11px] font-mono leading-relaxed border break-words ${c.selected === 'new' ? 'border-main-400 bg-main-50' : 'border-natural-100 bg-natural-50 opacity-50'}`}>
+                              <span className="text-[9px] font-bold text-main-600 block mb-1">新資料</span>
                               {c.newValue.length > 120 ? c.newValue.slice(0, 120) + '…' : c.newValue}
                             </div>
                           </div>
@@ -2126,10 +2062,10 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       value={jsonText}
                       onChange={(e) => { setJsonText(e.target.value); setJsonError(''); }}
                       placeholder="貼上交班報告或 JSON…"
-                      className="w-full px-3.5 py-3 border rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none"
+                      className="w-full px-3.5 py-3 border rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden resize-none"
                     />
                     {jsonError && (
-                      <p className="shake text-xs text-terracotta-600 bg-terracotta-50 border border-terracotta-100 rounded-lg px-3 py-2">{jsonError}</p>
+                      <p className="shake text-xs text-alert-600 bg-alert-50 border border-alert-100 rounded-lg px-3 py-2">{jsonError}</p>
                     )}
                     <div className="flex justify-between items-center pt-1">
                       <button
@@ -2169,7 +2105,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               </div>
               <div className="px-4 py-3 border-b border-natural-100 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <Ban className="w-4 h-4 text-terracotta-500 shrink-0" />
+                  <Ban className="w-4 h-4 text-alert-500 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">停用藥物</h3>
                 </div>
                 <span className="text-xs font-bold text-natural-400 truncate max-w-[170px]">
@@ -2183,12 +2119,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   value={stopReason}
                   onChange={e => setStopReason(e.target.value)}
                   placeholder="選填…"
-                  className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden"
+                  className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden"
                 />
               </div>
               <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                 <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100">取消</button>
-                <button onClick={stopMed} className="px-5 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-xs font-bold">停用</button>
+                <button onClick={stopMed} className="px-5 py-2 bg-alert-500 hover:bg-alert-600 text-white rounded-xl text-xs font-bold">停用</button>
               </div>
             </motion.div>
           </div>
@@ -2206,7 +2142,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             >
               <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <Pill className="w-4 h-4 text-sage-600 shrink-0" />
+                  <Pill className="w-4 h-4 text-main-600 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">{editingMedId ? '編輯用藥' : '新增用藥'}</h3>
                 </div>
                 <button onClick={() => setShowMedModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
@@ -2216,26 +2152,26 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <div className="p-4 space-y-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">藥物名稱 *</label>
-                  <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={medForm.name} onChange={e => setMedForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">劑量</label>
-                    <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={medForm.dose} onChange={e => setMedForm(p => ({ ...p, dose: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">頻率</label>
-                    <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={medForm.frequency} onChange={e => setMedForm(p => ({ ...p, frequency: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">途徑</label>
-                    <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={medForm.route} onChange={e => setMedForm(p => ({ ...p, route: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">開始日期</label>
-                    <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input type="date" value={medForm.startDate} onChange={e => setMedForm(p => ({ ...p, startDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                 </div>
               </div>
@@ -2259,7 +2195,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             >
               <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <FlaskConical className="w-4 h-4 text-sage-600 shrink-0" />
+                  <FlaskConical className="w-4 h-4 text-main-600 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">{editingLabId ? '編輯檢驗' : '新增檢驗'}</h3>
                 </div>
                 <button onClick={() => setShowLabModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
@@ -2269,45 +2205,45 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <div className="p-4 space-y-3">
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">項目名稱 *</label>
-                  <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                  <input value={labForm.name} onChange={e => setLabForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                    <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                    <select value={labForm.category} onChange={e => setLabForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden">
                       {LAB_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">採檢日期</label>
-                    <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input type="date" value={labForm.orderedDate} onChange={e => setLabForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                 </div>
                 <div className="grid grid-cols-3 gap-2 sm:gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">數值</label>
-                    <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={labForm.value} onChange={e => setLabForm(p => ({ ...p, value: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">單位</label>
-                    <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={labForm.unit} onChange={e => setLabForm(p => ({ ...p, unit: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">參考範圍</label>
-                    <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={labForm.referenceRange} onChange={e => setLabForm(p => ({ ...p, referenceRange: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">回報日期</label>
-                    <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input type="date" value={labForm.resultDate} onChange={e => setLabForm(p => ({ ...p, resultDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
                     <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 ${!labForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
-                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
-                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 ${labForm.abnormalDir === 'L' ? 'bg-clinical-100 text-clinical-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 ${!labForm.isAbnormal ? 'bg-main-100 text-main-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-alert-100 text-alert-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 ${labForm.abnormalDir === 'L' ? 'bg-info-100 text-info-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
                     </div>
                   </div>
                 </div>
@@ -2319,7 +2255,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       onClick={() => { deleteLab(editingLabId, labForm.name); setShowLabModal(false); }}
                       title="刪除檢驗"
                       aria-label="刪除檢驗"
-                      className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700"
+                      className="p-2 rounded-xl text-alert-500 hover:bg-alert-50 hover:text-alert-700"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -2346,7 +2282,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             >
               <div className="px-4 py-3 border-b border-natural-100 flex justify-between items-center">
                 <div className="flex items-center gap-2">
-                  <Scan className="w-4 h-4 text-sage-600 shrink-0" />
+                  <Scan className="w-4 h-4 text-main-600 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">{editingExamId ? '編輯檢查' : '新增檢查'}</h3>
                 </div>
                 <button onClick={() => setShowExamModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
@@ -2357,17 +2293,17 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">檢查名稱 *</label>
-                    <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input value={examForm.name} onChange={e => setExamForm(p => ({ ...p, name: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">開立日期</label>
-                    <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden" />
+                    <input type="date" value={examForm.orderedDate} onChange={e => setExamForm(p => ({ ...p, orderedDate: e.target.value }))} className="w-full min-w-0 px-2.5 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden" />
                   </div>
                 </div>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">分類</label>
-                    <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden">
+                    <select value={examForm.category} onChange={e => setExamForm(p => ({ ...p, category: e.target.value }))} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden">
                       <option value="">自動</option>
                       {EXAM_CATEGORIES.map(c => <option key={c} value={c}>{c}</option>)}
                     </select>
@@ -2375,21 +2311,21 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">狀態</label>
                     <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 ${examForm.status === 'pending' ? 'bg-clay-100 text-clay-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
-                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
+                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 ${examForm.status === 'pending' ? 'bg-main-100 text-main-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
+                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-main-100 text-main-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
                     </div>
                   </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
                   <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 ${!examForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
-                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 border-l border-natural-200 ${examForm.isAbnormal ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 ${!examForm.isAbnormal ? 'bg-main-100 text-main-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 border-l border-natural-200 ${examForm.isAbnormal ? 'bg-alert-100 text-alert-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
                   </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">結果</label>
-                  <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none" />
+                  <textarea value={examForm.finding} onChange={e => setExamForm(p => ({ ...p, finding: e.target.value }))} rows={3} className="w-full px-3 py-2 border rounded-xl text-sm focus:ring-2 focus:ring-main-500/20 focus:border-main-500 outline-hidden resize-none" />
                 </div>
               </div>
               <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
@@ -2431,11 +2367,11 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     activeLabMenu.lab.status === 'pending'
                       ? 'text-natural-400 italic text-xs'
                       : activeLabMenu.lab.abnormalDir === 'H'
-                      ? 'text-terracotta-600 font-bold'
+                      ? 'text-alert-600 font-bold'
                       : activeLabMenu.lab.abnormalDir === 'L'
-                      ? 'text-clinical-600 font-bold'
+                      ? 'text-info-600 font-bold'
                       : activeLabMenu.lab.isAbnormal
-                      ? 'text-terracotta-600 font-bold'
+                      ? 'text-alert-600 font-bold'
                       : 'text-natural-800 font-bold'
                   }`}>
                     {activeLabMenu.lab.status === 'pending'
@@ -2454,7 +2390,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => copyWithToast(formatSingleLabText(activeLabMenu.lab, activeLabMenu.displayName), '已複製此筆檢驗')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-main-50 hover:text-main-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製此筆
@@ -2462,7 +2398,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => copyWithToast(formatDayLabsText(activeLabMenu.date), '已複製當日檢驗')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-main-50 hover:text-main-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製整日
@@ -2470,7 +2406,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => copyWithToast(formatCategoryLabsText(activeLabMenu.cat, activeLabMenu.catItems), `已複製${activeLabMenu.cat}整表`)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-main-50 hover:text-main-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製整表
@@ -2482,7 +2418,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveLabMenu(null);
                     openEditLab(target);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-main-50 hover:bg-main-100 text-[11px] font-bold text-main-700 cursor-pointer"
                 >
                   <Edit3 className="w-3 h-3" />
                   編輯
@@ -2495,7 +2431,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveLabMenu(null);
                     deleteLab(id, nm);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-alert-50 hover:bg-alert-100 text-[11px] font-bold text-alert-600 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                   刪除
@@ -2538,7 +2474,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       : `${ex.orderedDate} ${ex.name}`;
                     copyWithToast(fullText, '已複製檢查報告');
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-main-50 hover:text-main-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製全文
@@ -2547,7 +2483,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <button
                     type="button"
                     onClick={() => selectExamFinding(activeExamMenu.exam.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-main-50 hover:text-main-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                   >
                     <ListChecks className="w-3 h-3" />
                     全選內容
@@ -2560,7 +2496,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveExamMenu(null);
                     openEditExam(target);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-main-50 hover:bg-main-100 text-[11px] font-bold text-main-700 cursor-pointer"
                 >
                   <Edit3 className="w-3 h-3" />
                   編輯
@@ -2573,7 +2509,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveExamMenu(null);
                     deleteExam(id, nm);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-alert-50 hover:bg-alert-100 text-[11px] font-bold text-alert-600 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                   刪除
@@ -2590,7 +2526,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           <motion.div {...anim.rise}
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 px-3.5 py-1.5 rounded-full bg-natural-900/90 text-white text-xs font-bold shadow-md flex items-center gap-1.5 pointer-events-none"
           >
-            <CheckIcon className="w-3.5 h-3.5 text-sage-400" />
+            <CheckIcon className="w-3.5 h-3.5 text-main-400" />
             <span>{actionToast}</span>
           </motion.div>
         )}
@@ -2599,12 +2535,12 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
   );
 }
 
-const TodoReorderRow: React.FC<{
+/** 待辦的一列。沒做完的可以拖曳排序，打勾後滑到下面做完的那一區 */
+const TodoRow: React.FC<{
   item: { checkId: string; day: string; idx: number; note: { text: string; completed: boolean; order?: number }; stableKey: string };
   editData: boolean;
   todayStr: string;
   focusNote: string;
-  fadeIn: boolean;
   onToggle: (checkId: string, idx: number) => void;
   onChangeText: (checkId: string, idx: number, text: string) => void;
   onEnter: () => void;
@@ -2614,7 +2550,6 @@ const TodoReorderRow: React.FC<{
   editData,
   todayStr,
   focusNote,
-  fadeIn,
   onToggle,
   onChangeText,
   onEnter,
@@ -2622,12 +2557,17 @@ const TodoReorderRow: React.FC<{
 }) => {
   const dragControls = useDragControls();
   const [dragging, setDragging] = useState(false);
-  const { checkId, day, idx, note } = item;
+  const { checkId, day, idx, note } = item, done = note.completed, late = !done && day < todayStr;
+  const toggle = (e: React.MouseEvent) => {
+    const over = { zIndex: 1, background: 'var(--field)' }; // 滑過別列時墊一層實色，字才不會疊在一起
+    e.currentTarget.closest('li')!.animate([over, over], 300);
+    onToggle(checkId, idx);
+  };
 
   return (
     <Reorder.Item
       value={item}
-      initial={fadeIn && { opacity: 0 }}
+      initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       dragListener={false}
       dragControls={dragControls}
@@ -2639,18 +2579,18 @@ const TodoReorderRow: React.FC<{
         stiffness: 750,
         damping: 44,
         mass: 0.55,
-        opacity: { delay: 0.12, duration: 0.2 },
+        opacity: { duration: 0.2 },
       }}
       className={`relative flex gap-2 items-start min-h-[42px] py-2 rounded-lg group/item transition-shadow duration-100 ${
-        dragging ? 'z-20 bg-[var(--surface)] shadow-md ring-1 ring-sage-300/80 select-none' : 'z-0 shadow-none'
+        dragging ? 'z-20 bg-[var(--surface)] shadow-md ring-1 ring-main-300/80 select-none' : 'z-0 shadow-none'
       }`}
     >
       {/* 拖曳手把：僅編輯模式平滑展開，支援觸控與滑鼠上下拖曳且不選取文字 */}
       <div
-        onPointerDown={editData ? (e) => { e.preventDefault(); dragControls.start(e); } : undefined}
+        onPointerDown={editData && !done ? (e) => { e.preventDefault(); dragControls.start(e); } : undefined}
         aria-label="拖曳排序"
-        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-sage-600 cursor-grab active:cursor-grabbing touch-none select-none overflow-hidden widen ${
-          editData ? 'w-5 opacity-100' : 'w-0 opacity-0 pointer-events-none'
+        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-main-600 cursor-grab active:cursor-grabbing touch-none select-none overflow-hidden widen ${
+          editData ? 'w-5' : 'w-0'} ${editData && !done ? '' : 'opacity-0 pointer-events-none'
         }`}
       >
         <GripVertical className="w-4 h-4 shrink-0" />
@@ -2659,13 +2599,17 @@ const TodoReorderRow: React.FC<{
       {/* 圓形勾選框：按下的縮放用 motion.css，不用 motion 的 whileTap，免得和拖曳的位移打架 */}
       <button
         type="button"
-        onClick={() => onToggle(checkId, idx)}
+        onClick={toggle}
         role="checkbox"
-        aria-checked="false"
-        aria-label="標為完成"
+        aria-checked={done}
+        aria-label={done ? '取消完成' : '標為完成'}
         className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
       >
-        <span className="w-[18px] h-[18px] rounded-full border-[1.5px] bg-white border-natural-300 group-hover/item:border-sage-400 flex items-center justify-center transition-colors duration-200" />
+        <span className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
+          done ? 'bg-main-500/50 border-transparent' : 'bg-white border-natural-300 group-hover/item:border-main-400'
+        }`}>
+          <CheckIcon className="check w-3 h-3 text-white" strokeWidth={3} />
+        </span>
       </button>
 
       <div className={`flex-1 min-w-0 flex items-start gap-2 pt-0.5 ${dragging ? 'pointer-events-none select-none' : ''}`}>
@@ -2675,13 +2619,15 @@ const TodoReorderRow: React.FC<{
           autoFocus={focusNote === `${checkId}-${idx}`}
           onChange={(v) => onChangeText(checkId, idx, v)}
           onEnter={onEnter}
-          className="flex-1 min-w-0 bg-transparent text-sm font-medium leading-snug focus:outline-hidden border-b border-transparent focus:border-sage-400 placeholder-natural-300 text-natural-900"
+          className={`flex-1 min-w-0 bg-transparent text-sm font-medium leading-snug focus:outline-hidden border-b border-transparent focus:border-main-400 placeholder-natural-300 line-through transition-colors duration-200 ${
+            done ? 'text-natural-400/60' : 'text-natural-900 decoration-transparent'
+          }`}
         />
         <span
           className={`shrink-0 text-[11px] font-bold tabular-nums leading-snug pt-0.5 empty:hidden ${
-            day < todayStr ? 'text-clay-600' : day === todayStr ? 'text-sage-600' : 'text-clinical-500'
+            done ? 'text-natural-400/60' : late ? 'text-alert-600' : day === todayStr ? 'text-main-600' : 'text-info-500'
           }`}
-          title={day < todayStr ? `${day} 逾期未完成` : day === todayStr ? '今天' : `排定 ${day}`}
+          title={late ? `${day} 逾期未完成` : day === todayStr ? '今天' : `排定 ${day}`}
         >
           {relDay(day)}
         </span>
@@ -2692,7 +2638,7 @@ const TodoReorderRow: React.FC<{
         onClick={() => onDelete(checkId, idx)}
         tabIndex={editData ? 0 : -1}
         aria-label="刪除待辦"
-        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
+        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-alert-500 overflow-hidden widen ${
           editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
@@ -2765,7 +2711,7 @@ function DropdownSelect({
               >
                 <span className={`w-2 h-2 rounded-full shrink-0 ${o.dotColor}`} />
                 <span className={o.value === value ? 'text-natural-900' : 'text-natural-500'}>{o.label}</span>
-                {o.value === value && <CheckIcon className="w-3.5 h-3.5 ml-auto text-sage-500" />}
+                {o.value === value && <CheckIcon className="w-3.5 h-3.5 ml-auto text-main-500" />}
               </button>
             ))}
           </motion.div>

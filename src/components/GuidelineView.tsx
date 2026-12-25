@@ -105,7 +105,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
   const open = (n: number) => setTrail([n]);
 
   return (
-    <motion.div {...anim.page} role="dialog" aria-modal="true" aria-labelledby="guide-title" className="fixed inset-0 z-50 flex flex-col bg-natural-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <motion.div {...anim.sheet} role="dialog" aria-modal="true" aria-labelledby="guide-title" className="page-wash fixed inset-0 z-50 flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="shrink-0 border-b border-natural-200/70">
         <div className="max-w-2xl mx-auto px-4 py-3 flex items-center gap-2">
           <button onClick={onClose} aria-label="返回" className="p-2 -ml-2 rounded-full text-natural-500 hover:bg-natural-100"><ArrowLeft className="w-[18px] h-[18px]" /></button>
@@ -115,9 +115,9 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
           </div>
           {status === 'ready' && (
             <>
-              {sync === 'failed' && <button onClick={runSync} className="flex items-center gap-1 px-3 h-8 rounded-full bg-clay-100 text-clay-700 text-xs font-bold shrink-0"><CloudOff className="w-3.5 h-3.5" />未同步，重試</button>}
+              {sync === 'failed' && <button onClick={runSync} className="flex items-center gap-1 px-3 h-8 rounded-full bg-alert-50 text-alert-700 text-xs font-bold shrink-0"><CloudOff className="w-3.5 h-3.5" />未同步，重試</button>}
               {sync === 'busy' && <Loader2 aria-label="同步中" className="w-4 h-4 text-natural-400 animate-spin" />}
-              {sync === 'done' && <Cloud aria-label="已同步到你的帳號" className="w-4 h-4 text-sage-500" />}
+              {sync === 'done' && <Cloud aria-label="已同步到你的帳號" className="w-4 h-4 text-main-500" />}
               <button onClick={() => fileRef.current?.click()} aria-label="更換 PDF" title="更換 PDF" className="p-2 rounded-full text-natural-500 hover:bg-natural-100"><FileUp className="w-4 h-4" /></button>
               <button onClick={remove} aria-label="移除 PDF" title="移除 PDF" className="p-2 rounded-full text-natural-500 hover:bg-natural-100"><Trash2 className="w-4 h-4" /></button>
             </>
@@ -128,7 +128,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
 
       {status === 'loading' && (
         <div role="status" className="flex-1 flex flex-col items-center justify-center gap-3 text-sm text-natural-500">
-          <Loader2 className="w-6 h-6 text-sage-500 animate-spin" />
+          <Loader2 className="w-6 h-6 text-main-500 animate-spin" />
           {progress || '開啟中…'}
         </div>
       )}
@@ -139,8 +139,8 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
             <img src={`${import.meta.env.BASE_URL}${localStorage.getItem('ent_list_icon_style') === 'mascot' ? 'splash' : 'splash-pro'}.webp`} alt="" className="w-24 h-24 rounded-full mx-auto mb-5" />
             <h3 className="text-base font-extrabold text-natural-900">選擇 NCCN 頭頸部 PDF</h3>
             <p className="mt-2 text-xs leading-relaxed text-natural-500">第一次會自動建立目錄，之後打開就能用。{uid ? 'PDF 會存到你的私人資料庫，只有你的帳號能讀；其他裝置登入後會自動下載。' : '本機測試模式只存在這台裝置。'}</p>
-            {error && <p role="alert" className="shake mt-3 text-xs text-terracotta-600">{error}</p>}
-            <button onClick={() => fileRef.current?.click()} className="mt-5 inline-flex items-center gap-2 px-5 h-11 rounded-full bg-sage-600 text-white text-sm font-bold hover:bg-sage-700">
+            {error && <p role="alert" className="shake mt-3 text-xs text-alert-600">{error}</p>}
+            <button onClick={() => fileRef.current?.click()} className="btn-main mt-5 inline-flex items-center gap-2 px-5 h-11 rounded-full text-sm font-bold">
               <FileUp className="w-4 h-4" />選擇 PDF
             </button>
           </div>
@@ -157,11 +157,11 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
                 onChange={e => setQuery(e.target.value)}
                 placeholder="搜尋部位、代碼或英文關鍵字"
                 aria-label="搜尋指引"
-                className="w-full h-11 pl-10 pr-10 rounded-2xl border text-base sm:text-sm text-natural-900 placeholder:text-natural-400 outline-none focus:border-sage-400"
+                className="w-full h-11 pl-10 pr-10 rounded-2xl border text-base sm:text-sm text-natural-900 placeholder:text-natural-400 outline-none focus:border-main-400"
               />
               {query && <button onClick={() => setQuery('')} aria-label="清除搜尋" className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-natural-400"><X className="w-4 h-4" /></button>}
             </div>
-            {error && <p role="alert" className="shake text-xs text-terracotta-600">{error}</p>}
+            {error && <p role="alert" className="shake text-xs text-alert-600">{error}</p>}
 
             {query.trim() ? (
               <div className="menu-card divide-y divide-natural-200/70 overflow-hidden">
@@ -169,7 +169,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
                 {hits.map(h => (
                   <button key={h.page.page} onClick={() => open(h.page.page)} className="w-full px-4 py-3 text-left hover:bg-natural-100/60">
                     <span className="flex items-baseline gap-2">
-                      <b className="text-sm text-sage-700">{pageName(h.page)}</b>
+                      <b className="text-sm text-main-700">{pageName(h.page)}</b>
                       <span className="text-xs text-natural-700">{sectionOf(h.page.code)?.label}</span>
                       <span className="ml-auto text-[11px] text-natural-500 tabular-nums">p.{h.page.page}</span>
                     </span>
@@ -251,7 +251,7 @@ function Chips({ label, choices, value, onChange }: { label: string; choices: st
           key={c}
           onClick={() => onChange(value === c ? null : c)}
           aria-pressed={value === c}
-          className={`flex-1 h-10 rounded-xl border text-xs font-bold ${value === c ? 'bg-sage-600 border-sage-600 text-white' : 'border-natural-200 text-natural-600 hover:bg-natural-100'}`}
+          className={`flex-1 h-10 rounded-xl border text-xs font-bold ${value === c ? 'bg-[var(--main)] border-[var(--main)] text-white' : 'border-natural-200 text-natural-600 hover:bg-natural-100'}`}
         >
           {c}
         </button>
@@ -265,9 +265,9 @@ function PageGrid({ pages, open }: { pages: GuidePage[]; open: (n: number) => vo
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
       {pages.map(p => (
-        <button key={p.page} onClick={() => open(p.page)} className="px-3 py-2.5 rounded-xl bg-natural-100/60 hover:bg-sage-100 text-left">
+        <button key={p.page} onClick={() => open(p.page)} className="px-3 py-2.5 rounded-xl bg-natural-100/60 hover:bg-main-100 text-left">
           <span className="flex items-baseline gap-2">
-            <b className="text-sm text-sage-700">{pageName(p)}</b>
+            <b className="text-sm text-main-700">{pageName(p)}</b>
             <span className="ml-auto text-[11px] text-natural-500 tabular-nums">p.{p.page}</span>
           </span>
           {pageNote(p) && <span className="mt-0.5 block text-[11px] leading-relaxed text-natural-600">{pageNote(p)}</span>}
@@ -280,7 +280,7 @@ function PageGrid({ pages, open }: { pages: GuidePage[]; open: (n: number) => vo
 function Mark({ text, term }: { text: string; term: string }) {
   const i = text.toLowerCase().indexOf(term);
   if (!term || i < 0) return <>{text}</>;
-  return <>{text.slice(0, i)}<mark className="bg-clay-200 text-natural-900 rounded-sm">{text.slice(i, i + term.length)}</mark>{text.slice(i + term.length)}</>;
+  return <>{text.slice(0, i)}<mark className="bg-todo/40 text-natural-900 rounded-sm">{text.slice(i, i + term.length)}</mark>{text.slice(i + term.length)}</>;
 }
 
 interface PageLink { left: number; top: number; width: number; height: number; page: number }
@@ -351,7 +351,7 @@ function PageViewer({ doc, info, back, onBack, onTurn, onFollow, onClose }: {
 
   const btn = 'p-2.5 rounded-full text-natural-600 hover:bg-natural-100 disabled:opacity-30';
   return (
-    <motion.div {...anim.page} role="dialog" aria-modal="true" aria-label={`${pageName(info)} 流程圖`} className="fixed inset-0 z-[60] flex flex-col bg-natural-50 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <motion.div {...anim.sheet} role="dialog" aria-modal="true" aria-label={`${pageName(info)} 流程圖`} className="page-wash fixed inset-0 z-[60] flex flex-col pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       <div className="shrink-0 border-b border-natural-200/70 px-2 py-2 flex items-center gap-1">
         <button onClick={onClose} aria-label="回目錄" className={btn}><X className="w-[18px] h-[18px]" /></button>
         <div className="min-w-0 flex-1 px-1">
@@ -359,13 +359,13 @@ function PageViewer({ doc, info, back, onBack, onTurn, onFollow, onClose }: {
           <p className="text-[11px] text-natural-500 truncate">{sectionOf(info.code)?.label ?? 'NCCN 頭頸部'}</p>
         </div>
         {back && (
-          <button onClick={onBack} className="flex items-center gap-1 px-3 h-9 rounded-full bg-sage-100 text-sage-700 text-xs font-bold shrink-0">
+          <button onClick={onBack} className="flex items-center gap-1 px-3 h-9 rounded-full bg-main-100 text-main-700 text-xs font-bold shrink-0">
             <ArrowLeft className="w-3.5 h-3.5" />{pageName(back)}
           </button>
         )}
       </div>
       <div ref={boxRef} className="flex-1 overflow-auto bg-natural-100">
-        {failed && <p role="alert" className="p-8 text-center text-sm text-terracotta-600">這一頁顯示失敗，請換頁再回來試試。</p>}
+        {failed && <p role="alert" className="p-8 text-center text-sm text-alert-600">這一頁顯示失敗，請換頁再回來試試。</p>}
         <div className="relative mx-auto bg-white" style={{ width: size.width || undefined, height: size.height || undefined }}>
           <canvas ref={canvasRef} className="block w-full h-full" />
           {links.map((l, i) => (
@@ -373,7 +373,7 @@ function PageViewer({ doc, info, back, onBack, onTurn, onFollow, onClose }: {
               key={i}
               onClick={() => onFollow(l.page)}
               aria-label={`前往第 ${l.page} 頁`}
-              className="absolute rounded-sm hover:bg-sage-500/20 focus-visible:outline-2 outline-sage-500"
+              className="absolute rounded-sm hover:bg-main-500/20 focus-visible:outline-2 outline-main-500"
               style={{ left: l.left, top: l.top, width: l.width, height: l.height }}
             />
           ))}

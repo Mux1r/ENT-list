@@ -63,9 +63,9 @@ export default function Feedback({ email, onClose }: Props) {
           autoFocus
           aria-label="發生了什麼事？"
           placeholder="發生了什麼事？"
-          className="w-full rounded-xl border p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-sage-500/40"
+          className="w-full rounded-xl border p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-main-500/40"
         />
-        {error && <p role="alert" className="shake text-xs text-terracotta-600">{error}</p>}
+        {error && <p role="alert" className="shake text-xs text-alert-600">{error}</p>}
         <div className="flex items-center justify-between gap-3">
           <p className="text-[11px] text-natural-500">請不要寫病人姓名或病歷號。{email && `會附上 ${email}。`}</p>
           <button

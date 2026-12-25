@@ -84,7 +84,7 @@ export default function InstallPrompt({
           aria-label="安裝提醒"
           className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] md:left-auto md:right-4 md:w-[360px] z-[90] glass-modal rounded-2xl p-3.5 flex items-center gap-3 text-natural-900"
         >
-          <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+          <div className="w-9 h-9 rounded-xl bg-main-100 text-main-700 flex items-center justify-center shrink-0">
             {os === 'ios' ? <Share className="w-4 h-4" /> : <Smartphone className="w-4 h-4" />}
           </div>
           <div className="flex-1 min-w-0">
@@ -159,7 +159,7 @@ export function InstallGuideModal({ appName, onClose }: GuideProps) {
       <motion.div {...anim.modal} className="relative w-full max-w-md rounded-3xl glass-modal p-5 space-y-4 text-natural-900">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-sage-100 text-sage-700 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-xl bg-main-100 text-main-700 flex items-center justify-center shrink-0">
               <Smartphone className="w-4 h-4" />
             </div>
             <div>

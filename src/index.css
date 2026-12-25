@@ -25,7 +25,7 @@
   --font-weight-semibold: 500;
   --font-weight-bold: 500;
   --font-weight-extrabold: 600;
-  
+
   /* 提高淺色模式整體對比：讓頁籤色帶、細分隔線與次要文字更清晰俐落 */
   --color-natural-50: #faf7f6;
   --color-natural-100: #e9e6e5;
@@ -38,49 +38,42 @@
   --color-natural-800: #262423;
   --color-natural-900: #1e1c1b;
 
-  --color-sage-50: #f1f5ef;
-  --color-sage-100: #e2eae0;
-  --color-sage-200: #c8d5c4;
-  --color-sage-300: #aebfa8;
-  --color-sage-400: #93a78c;
-  --color-sage-500: #758c6d;
-  --color-sage-600: #61775a;
-  --color-sage-700: #495d43;
-  --color-sage-800: #384933;
+  /* 主色：藕荷紫 */
+  --color-main-50: #f8f1f9;
+  --color-main-100: #efe2f1;
+  --color-main-200: #dec8e1;
+  --color-main-300: #cbadcf;
+  --color-main-400: #b592ba;
+  --color-main-500: #9b74a2;
+  --color-main-600: #85608b;
+  --color-main-700: #6a486f;
+  --color-main-800: #543758;
 
-  --color-terracotta-50: #fcf2ee;
-  --color-terracotta-100: #f5ded6;
-  --color-terracotta-200: #ecc0b1;
-  --color-terracotta-500: #bf5d40;
-  --color-terracotta-600: #b75b3f;
-  --color-terracotta-700: #984932;
-  --color-terracotta-800: #7c3a27;
-  
-  /* 莫蘭迪橘（赭）：POD、待報告這類「進行中」的提醒 */
-  --color-clay-50: #faf2e9;
-  --color-clay-100: #f0decb;
-  --color-clay-200: #e2c5a6;
-  --color-clay-500: #96694a;
-  --color-clay-600: #875e41;
-  --color-clay-700: #7a563b;
-  --color-clay-800: #5f422d;
+  /* 警示：偏高、異常、過期、刪除 */
+  --color-alert-50: #fdf1f0;
+  --color-alert-100: #f8dcd9;
+  --color-alert-200: #f1bdb7;
+  --color-alert-500: #c7534d;
+  --color-alert-600: #bf524b;
+  --color-alert-700: #9e413c;
+  --color-alert-800: #81342f;
 
-  /* 莫蘭迪藍（男）＋ 藕紫（女） */
-  --color-clinical-50: #edf2f6;
-  --color-clinical-100: #d4dfe8;
-  --color-clinical-500: #5c7990;
-  --color-clinical-600: #577389;
-  --color-clinical-700: #435c70;
+  /* 藍：男、偏低、出院日。粉：女 */
+  --color-info-50: #edf2f6;
+  --color-info-100: #d4dfe8;
+  --color-info-500: #5c7990;
+  --color-info-600: #577389;
+  --color-info-700: #435c70;
+  --color-pink-500: #ba728d;
+  --color-pink-600: #98526d;
 
   /* 待辦提醒 */
-  --color-honey: #d6a64c;
-  --color-honey-ink: #33240a;
-  --color-blush-500: #a67c9c;
-  --color-blush-600: #855c7d;
+  --color-todo: #f0957f;
+  --color-todo-ink: #3a1710;
 }
 
 :root {
-  --chrome: #fcfaf7;
+  --chrome: #fcf8f5;
   --surface: #ffffff;
   --lift-shadow: rgb(28 26 28 / 0.05);
   color-scheme: light;
@@ -94,84 +87,76 @@
   --scrim: rgb(24 22 24 / 0.2);
   --field: #fff;
   --page: var(--chrome);
-  --main: #4f7c56;
-  --wash-a: color-mix(in srgb, #f5c898 38%, transparent);
-  --wash-b: color-mix(in srgb, #a9cfa6 20%, transparent);
-  --tone-hue: 138;
+  --main: #84597f;
+  --wash-a: color-mix(in srgb, #ffceaa 48%, transparent);
+  --wash-b: color-mix(in srgb, #efc2e6 42%, transparent);
+  --tone-hue: 322;
 }
 
-/* 莫蘭迪深色模式：兩層層次 — 深炭灰框架底（--chrome）＋ 暖灰石抬升主表面（--surface） */
+/* 深色模式：石墨灰底（--chrome），清單和卡片再亮一階（--surface） */
 html.dark {
-  --chrome: #101213;
-  --surface: #1f2122;
+  --chrome: #111113;
+  --surface: #202023;
   --lift-shadow: rgb(0 0 0 / 0.16);
   color-scheme: dark;
   --glass-bar: rgb(255 255 255 / 0.07);
-  --glass-pop: rgb(38 41 42 / 0.42);
-  --glass-modal: rgb(38 41 42 / 0.5);
+  --glass-pop: rgb(40 39 43 / 0.42);
+  --glass-modal: rgb(40 39 43 / 0.5);
   --glass-line: rgb(255 255 255 / 0.14);
   --bar-btn-line: rgb(255 255 255 / 0.24);
   --glass-in: rgb(255 255 255 / 0.05);
   --glass-shadow: 0 8px 24px -10px rgb(0 0 0 / 0.5);
   --scrim: rgb(0 0 0 / 0.45);
-  --field: #17191a;
+  --field: #18181a;
   --page: var(--chrome);
-  --wash-a: color-mix(in srgb, #ffc9a0 26%, transparent);
-  --wash-b: color-mix(in srgb, #5fd6bd 21%, transparent);
+  --wash-a: color-mix(in srgb, #ff8ea0 19%, transparent);
+  --wash-b: color-mix(in srgb, #c987e6 24%, transparent);
 
-  --color-natural-50: #221f1f;
+  --color-natural-50: #201f22;
   /* natural-100/200 用於細分隔線與按鈕懸停底，必須比 --surface 略亮，才不會變成黑線 */
-  --color-natural-100: #353332;
-  --color-natural-200: #434140;
-  --color-natural-300: #6f6d6c;
-  --color-natural-400: #949291;
-  --color-natural-500: #a9a6a5;
-  --color-natural-600: #bebbba;
-  --color-natural-700: #cfcccb;
-  --color-natural-800: #dcd9d8;
-  --color-natural-900: #e7e4e3;
+  --color-natural-100: #343336;
+  --color-natural-200: #424144;
+  --color-natural-300: #6e6d70;
+  --color-natural-400: #939295;
+  --color-natural-500: #a7a6aa;
+  --color-natural-600: #bcbbbf;
+  --color-natural-700: #cdccd0;
+  --color-natural-800: #dad9dd;
+  --color-natural-900: #e5e4e8;
 
-  --color-sage-50: #252e27;
-  --color-sage-100: #2e3a31;
-  --color-sage-200: #3d4d40;
-  --color-sage-300: #526856;
-  --color-sage-400: #72917b;
-  --color-sage-500: #84a48e;
-  --color-sage-600: #93b39d;
-  --color-sage-700: #aac6b2;
-  --color-sage-800: #bed6c5;
+  --color-main-50: #322733;
+  --color-main-100: #3f3141;
+  --color-main-200: #544057;
+  --color-main-300: #715775;
+  --color-main-400: #9d7aa2;
+  --color-main-500: #b08cb5;
+  --color-main-600: #bf9bc5;
+  --color-main-700: #d1b1d6;
+  --color-main-800: #e0c4e4;
 
-  --color-terracotta-50: #332724;
-  --color-terracotta-100: #42312d;
-  --color-terracotta-200: #57403b;
-  --color-terracotta-500: #c88d80;
-  --color-terracotta-600: #d39b8e;
-  --color-terracotta-700: #deb0a5;
-  --color-terracotta-800: #e8c4bb;
+  --color-alert-50: #352624;
+  --color-alert-100: #44302d;
+  --color-alert-200: #5a3e3b;
+  --color-alert-500: #cf8881;
+  --color-alert-600: #da978f;
+  --color-alert-700: #e4ada6;
+  --color-alert-800: #edc1bc;
 
-  --color-clay-50: #312c24;
-  --color-clay-100: #3d362c;
-  --color-clay-200: #524739;
-  --color-clay-500: #b39a78;
-  --color-clay-600: #c2a987;
-  --color-clay-700: #d0b999;
-  --color-clay-800: #decbb0;
+  --color-info-50: #282f34;
+  --color-info-100: #313a42;
+  --color-info-500: #86a7c2;
+  --color-info-600: #96b4cc;
+  --color-info-700: #acc5da;
 
-  --color-clinical-50: #282f34;
-  --color-clinical-100: #313a42;
-  --color-clinical-500: #86a7c2;
-  --color-clinical-600: #96b4cc;
-  --color-clinical-700: #acc5da;
-
-  --color-blush-500: #bd97b4;
-  --color-blush-600: #cba7c2;
+  --color-pink-500: #cc91a6;
+  --color-pink-600: #d9a2b5;
 }
 
 @media (prefers-reduced-transparency: reduce) {
   :root, html.dark { --glass-bar: var(--surface); --glass-pop: var(--surface); --glass-modal: var(--surface); }
 }
 
-/* 深色模式下將白底表面統一映射為暖炭 surface */
+/* 深色模式下把白底換成 --surface */
 html.dark .bg-white {
   background-color: var(--surface) !important;
 }
@@ -179,27 +164,24 @@ html.dark .hover\:bg-white:hover {
   background-color: var(--color-natural-100) !important;
 }
 
-/* 深色模式實心徽章與主按鈕：保留文字用粉彩，實心填充改為沉穩深莫蘭迪色，確保白字對比 >= 4.5:1 */
-html.dark .bg-sage-500 {
-  background-color: #5a7862 !important;
+/* 深色模式實心徽章與主按鈕：保留文字用粉彩，實心填充改用深一階，確保白字對比 >= 4.5:1 */
+html.dark .bg-main-500 {
+  background-color: #846189 !important;
 }
-html.dark .hover\:bg-sage-600:hover {
-  background-color: #4d6954 !important;
+html.dark .hover\:bg-main-600:hover {
+  background-color: #745379 !important;
 }
-html.dark .bg-terracotta-500 {
-  background-color: #a35947 !important;
+html.dark .bg-alert-500 {
+  background-color: #ac514b !important;
 }
-html.dark .hover\:bg-terracotta-600:hover {
-  background-color: #8f4c3c !important;
+html.dark .hover\:bg-alert-600:hover {
+  background-color: #97453f !important;
 }
-html.dark .bg-clay-500 {
-  background-color: #8c704c !important;
-}
-html.dark .bg-clinical-600 {
+html.dark .bg-info-600 {
   background-color: #4e6d85 !important;
 }
-html.dark .bg-blush-500 {
-  background-color: #945b61 !important;
+html.dark .bg-pink-500 {
+  background-color: #98556f !important;
 }
 
 body {
@@ -291,7 +273,7 @@ textarea:not([readonly]):not(:disabled),
 }
 
 /* 設定頁和換圖示說明用一般粗細，和 Rixvia、Pheluna 相同 */
-.page-glass, [aria-labelledby="home-icon-title"] {
+.page-wash, [aria-labelledby="home-icon-title"] {
   --font-weight-medium: 500;
   --font-weight-semibold: 600;
   --font-weight-bold: 700;
