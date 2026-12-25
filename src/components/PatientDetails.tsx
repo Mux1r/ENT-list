@@ -823,7 +823,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <button
                 onClick={() => setEditData(v => !v)}
                 title={editData ? '完成編輯' : '編輯'}
-                className={`h-8 flex items-center justify-center gap-1 rounded-lg transition-all duration-200 whitespace-nowrap ${
+                className={`h-8 flex items-center justify-center gap-1 rounded-lg whitespace-nowrap ${
                   editData
                     ? 'btn-main px-2.5 text-xs font-bold'
                     : 'w-8 text-natural-400 hover:text-sage-600 hover:bg-sage-50'
@@ -842,48 +842,50 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           </div>
           <div className="flex-1 flex items-center justify-center gap-0.5 min-w-0">
             {/* 前後一天：最常用的動作，不必展開週曆 */}
-            <button onClick={() => shiftDay(-1)} title="前一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
+            <button onClick={() => shiftDay(-1)} title="前一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
             {/* 固定寬度：Today 與 08/10 (MON) 長度不同，不鎖死箭頭會左右跳 */}
             <button
               onClick={() => setShowWeek(v => !v)}
-              className={`w-28 sm:w-30 shrink-0 h-8 rounded-lg text-xs font-bold uppercase tracking-widest transition-colors ${
+              aria-expanded={showWeek}
+              className={`w-28 sm:w-30 shrink-0 h-8 rounded-lg text-xs font-bold uppercase tracking-widest ${
                 showWeek ? 'bg-natural-100 text-natural-700' : 'text-natural-500 hover:bg-natural-50'
               }`}
             >
-              {selectedDay === todayStr ? 'Today' : format(new Date(selectedDay), 'MM/dd (EEE)')}
+              <span key={selectedDay} className="tick">{selectedDay === todayStr ? 'Today' : format(new Date(selectedDay), 'MM/dd (EEE)')}</span>
             </button>
             {/* 未來的日期可以選：查房當下就把之後要做的事先排進去 */}
-            <button onClick={() => shiftDay(1)} title="後一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
+            <button onClick={() => shiftDay(1)} title="後一天" className="shrink-0 w-7 h-8 flex items-center justify-center rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
           <div className="w-16 shrink-0 flex items-center justify-end gap-0.5">
             {editData && extraEditAction}
             {onAdd ? (
-              <button onClick={onAdd} title="新增" className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50 transition-colors">
+              <button onClick={onAdd} title="新增" className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50">
                 <Plus className="w-4 h-4" />
               </button>
             ) : rightSlot}
           </div>
         </div>
 
+        <AnimatePresence initial={false}>
         {showWeek && (
-          <div className="border-t border-natural-100 bg-natural-50/60">
+          <motion.div {...anim.fold} className="border-t border-natural-100 bg-natural-50/60">
             <div className="flex items-center justify-between px-2 sm:px-4 pt-2 sm:pt-3">
-              <button onClick={() => setWeekStart(addDays(weekStart, -7))} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white transition-colors">
+              <button onClick={() => setWeekStart(addDays(weekStart, -7))} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white">
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <button
                 onClick={() => pickDay(todayStr)}
-                className="text-[10px] font-bold uppercase tracking-widest text-natural-400 hover:text-sage-600 transition-colors"
+                className="text-[10px] font-bold uppercase tracking-widest text-natural-400 hover:text-sage-600"
               >
                 {format(weekStart, 'MM/dd')} – {format(addDays(weekStart, 6), 'MM/dd')} · 今天
               </button>
               <button
                 onClick={() => setWeekStart(addDays(weekStart, 7))}
-                className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white transition-colors"
+                className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-white"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -898,7 +900,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       {format(new Date(day), 'EEE')}
                     </span>
                     <span
-                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all ${
+                      className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                         isPicked
                           ? 'bg-sage-500 border-sage-500 text-white shadow-sm'
                           : `bg-white text-natural-500 group-hover:border-sage-300 ${day === todayStr ? 'border-sage-300' : 'border-natural-200'}`
@@ -915,8 +917,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 );
               })}
             </div>
-          </div>
+          </motion.div>
         )}
+        </AnimatePresence>
       </>
     );
   };
@@ -938,7 +941,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 onChange={(e) => handleLocalChange('bedNumber', e.target.value)}
                 onBlur={() => syncField('bedNumber', localFields.bedNumber.trim() || patient.bedNumber)}
                 placeholder="床號"
-                className={`w-[72px] h-[28px] px-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center outline-hidden focus:ring-2 focus:ring-sage-500/25 transition-all duration-200 text-natural-700`}
+                className={`w-[72px] h-[28px] px-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center outline-hidden focus:ring-2 focus:ring-sage-500/25 text-natural-700`}
               />
             ) : (
               <DropdownSelect
@@ -946,7 +949,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 onChange={(v) => onStatusChange(patient, v as Patient['status'])}
                 options={STATUS_OPTIONS as unknown as { value: string; label: string; triggerClass: string; dotColor: string }[]}
                 triggerContent={patient.bedNumber}
-                triggerClassName={`min-w-[68px] h-[26px] px-2 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center whitespace-nowrap flex items-center justify-center transition-colors ${(STATUS_TONE[patient.status] ?? STATUS_TONE.Discharged).chip}`}
+                triggerClassName={`min-w-[68px] h-[26px] px-2 rounded-md border text-xs font-mono font-bold uppercase tracking-wider text-center whitespace-nowrap flex items-center justify-center ${(STATUS_TONE[patient.status] ?? STATUS_TONE.Discharged).chip}`}
               />
             )}
           </div>
@@ -958,7 +961,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             onChange={(e) => handleLocalChange('name', e.target.value)}
             onBlur={() => syncField('name', localFields.name.trim() || patient.name)}
             placeholder="姓名"
-            className={`min-w-0 font-extrabold tracking-tight outline-hidden transition-all duration-200 ease-out ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other} ${
+            className={`min-w-0 font-extrabold tracking-tight outline-hidden ${GENDER_TEXT[patient.gender] ?? GENDER_TEXT.Other} ${
               editHeader
                 ?'flex-1 text-sm h-[28px] px-2 rounded-lg border focus:border-sage-500'
                 :'text-[17px] h-[28px] px-0 bg-transparent border border-transparent [field-sizing:content] max-w-[120px] truncate pointer-events-none'
@@ -974,7 +977,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             onChange={(e) => handleLocalChange('age', e.target.value)}
             onBlur={() => syncField('age', parseInt(localFields.age) || 0)}
             placeholder="歲"
-            className={`shrink-0 text-xs font-medium tabular-nums outline-hidden appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none transition-all duration-200 ease-out ${
+            className={`shrink-0 text-xs font-medium tabular-nums outline-hidden appearance-none [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none ${
               editHeader
                 ?'w-12 h-[28px] px-1.5 rounded-lg border text-natural-700 font-bold text-center focus:border-sage-500'
                 :'w-7 h-[28px] px-0 bg-transparent border border-transparent text-natural-400 text-left pointer-events-none'
@@ -988,14 +991,14 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => syncField('gender', 'Male')}
-                  className={`px-2 transition-colors ${patient.gender === 'Male' ? 'bg-clinical-600 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
+                  className={`px-2 ${patient.gender === 'Male' ? 'bg-clinical-600 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
                 >
                   男
                 </button>
                 <button
                   type="button"
                   onClick={() => syncField('gender', 'Female')}
-                  className={`px-2 border-l border-natural-200 transition-colors ${patient.gender === 'Female' ? 'bg-blush-500 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
+                  className={`px-2 border-l border-natural-200 ${patient.gender === 'Female' ? 'bg-blush-500 text-white' : 'bg-white text-natural-400 hover:text-natural-600'}`}
                 >
                   女
                 </button>
@@ -1006,7 +1009,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <button
                     onClick={() => { setShowProblems(v => !v); setShowStays(false); }}
                     title="問題清單（其他診斷）"
-                    className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap ${
                       showProblems ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
                     }`}
                   >
@@ -1018,7 +1021,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <button
                     onClick={() => { setShowStays(v => !v); setShowProblems(false); }}
                     title="過去住院紀錄"
-                    className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap transition-colors ${
+                    className={`inline-flex items-center gap-1 text-xs font-bold leading-none whitespace-nowrap ${
                       showStays ? 'text-sage-700' : 'text-natural-400 hover:text-sage-600'
                     }`}
                   >
@@ -1066,7 +1069,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                             setCopiedProbIdx(idx);
                             setTimeout(() => setCopiedProbIdx(cur => (cur === idx ? null : cur)), 1200);
                           }}
-                          className="w-full text-left px-3.5 py-2 hover:bg-natural-50 transition-colors flex items-start gap-2"
+                          className="w-full text-left px-3.5 py-2 hover:bg-natural-50 flex items-start gap-2"
                         >
                           <span className="text-[11px] font-mono font-bold text-natural-400 shrink-0 pt-0.5">{idx + 1}.</span>
                           <span className="flex-1 text-xs font-medium text-natural-700 leading-relaxed break-words">{prob}</span>
@@ -1098,7 +1101,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       <li key={s.id}>
                         <button
                           onClick={() => onOpenStay(s.id)}
-                          className="w-full text-left px-3.5 py-2.5 hover:bg-natural-50 transition-colors space-y-1"
+                          className="w-full text-left px-3.5 py-2.5 hover:bg-natural-50 space-y-1"
                         >
                           <div className="flex items-center gap-2 text-[11px] font-mono font-bold text-natural-500">
                             <span>{s.admissionDate || '—'} → {s.dischargeDate || (s.status === 'Discharged' ? '出院' : '在院')}</span>
@@ -1132,7 +1135,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
           onBlur={() => syncField('diagnosis', localFields.diagnosis)}
           rows={1}
           placeholder={editHeader ? '診斷' : '未填診斷'}
-          className={`mt-2 w-full [field-sizing:content] min-h-[2.8em] text-[13px] font-semibold leading-relaxed resize-none outline-hidden transition-all duration-200 ease-out placeholder-natural-300 ${
+          className={`mt-2 w-full [field-sizing:content] min-h-[2.8em] text-[13px] font-semibold leading-relaxed resize-none outline-hidden placeholder-natural-300 ${
             editHeader
               ?'px-3 py-2 rounded-xl border text-natural-800 focus:border-sage-500 focus:ring-2 focus:ring-sage-500/15'
               :'px-0 py-0 rounded-none bg-transparent border border-transparent text-natural-700 pointer-events-none overflow-hidden'
@@ -1258,8 +1261,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               onClick={() => setActiveTab(t.key)}
               title={t.label}
               aria-label={t.label}
+              aria-pressed={active}
               data-folder-tab={active || undefined}
-              className={`relative flex-1 flex items-center justify-center py-2.5 transition-[color] duration-150 ${
+              className={`relative flex-1 flex items-center justify-center py-2.5 ${
                 active
                   ? 'text-sage-700'
                   : 'rounded-t-xl text-natural-400 hover:text-natural-700'
@@ -1283,9 +1287,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               <button
                 onClick={() => { navigator.clipboard.writeText(patient.briefing || ''); setBriefingCopied(true); setTimeout(() => setBriefingCopied(false), 1500); }}
                 title="複製"
-                className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50 transition-colors"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-sage-600 hover:bg-sage-50"
               >
-                {briefingCopied ? <CheckIcon className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                {briefingCopied ? <CheckIcon className="draw w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </button>
             ))}
             <div className="px-4 sm:px-6 pb-5 pt-1">
@@ -1344,7 +1348,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           disabled={nursingLoading}
                           title="更新生命徵象與引流量"
                           aria-label="更新生命徵象與引流量"
-                          className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 transition-colors disabled:opacity-50"
+                          className="p-0.5 -mr-0.5 rounded text-natural-300 hover:text-sage-600 disabled:opacity-50"
                         >
                           <RefreshCw className={`w-3 h-3 ${nursingLoading ? 'animate-spin text-sage-600' : ''}`} />
                         </button>
@@ -1511,7 +1515,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
               {!editData && (
                 <div className="mt-4 pt-3 border-t border-natural-100 space-y-2">
                   {briefingInlineError && (
-                    <p className="text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3 py-2">
+                    <p className="shake text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3 py-2">
                       {briefingInlineError}
                     </p>
                   )}
@@ -1521,7 +1525,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       disabled={gmrGenerating}
                       title={gmrGenerating ? 'GMR 更新中…' : 'GMR AI 更新交班'}
                       aria-label="GMR AI 更新交班"
-                      className="w-9 h-9 flex items-center justify-center btn-main disabled:opacity-60 rounded-xl transition-all"
+                      className="w-9 h-9 flex items-center justify-center btn-main disabled:opacity-60 rounded-xl"
                     >
                       {gmrGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                     </button>
@@ -1529,7 +1533,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       onClick={() => onOpenJson?.()}
                       title="匯入交班 / 貼上 JSON"
                       aria-label="匯入交班 / 貼上 JSON"
-                      className="w-9 h-9 flex items-center justify-center bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-600 hover:text-sage-700 rounded-xl transition-colors"
+                      className="w-9 h-9 flex items-center justify-center bg-natural-50 hover:bg-natural-100 border border-natural-200 text-natural-600 hover:text-sage-700 rounded-xl"
                     >
                       <ClipboardPaste className="w-4 h-4" />
                     </button>
@@ -1559,7 +1563,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               onClick={() => openEditMed(med)}
                               disabled={!editData}
                               title={editData ? '編輯這筆用藥' : undefined}
-                              className={`flex-1 min-w-0 flex items-baseline gap-2 text-left transition-colors ${editData ? 'cursor-pointer hover:text-sage-700' : 'cursor-default'}`}
+                              className={`flex-1 min-w-0 flex items-baseline gap-2 text-left ${editData ? 'cursor-pointer hover:text-sage-700' : 'cursor-default'}`}
                             >
                               <span className="text-sm font-bold text-natural-900 shrink-0">{med.name}</span>
                               <span className="text-xs text-natural-400 truncate">{med.dose} · {med.frequency}{med.route ? ` · ${med.route}` : ''}</span>
@@ -1568,7 +1572,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               onClick={() => { setStoppingMedId(med.id); setStopReason(''); }}
                               tabIndex={editData ? 0 : -1}
                               title="停用"
-                              className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden transition-all duration-200 ${
+                              className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
                                 editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
                               }`}
                             >
@@ -1578,12 +1582,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                         ))}
                         {stopped.length > 0 && (
                           <div className="pt-2.5">
-                            <button onClick={() => setShowStoppedMeds(p => !p)} className="flex items-center gap-1 text-[10px] font-bold text-natural-400 uppercase tracking-widest hover:text-natural-600 transition-colors">
-                              <ChevronDown className={`w-3.5 h-3.5 transition-transform ${showStoppedMeds ? 'rotate-180' : ''}`} />
+                            <button aria-expanded={showStoppedMeds} onClick={() => setShowStoppedMeds(p => !p)} className="flex items-center gap-1 text-[10px] font-bold text-natural-400 uppercase tracking-widest hover:text-natural-600">
+                              <ChevronDown className="w-3.5 h-3.5" />
                               已停用 ({stopped.length})
                             </button>
+                            <AnimatePresence initial={false}>
                             {showStoppedMeds && (
-                              <div className="mt-1 divide-y divide-natural-100/70">
+                              <motion.div {...anim.fold}><div className="mt-1 divide-y divide-natural-100/70">
                                 {stopped.map(med => (
                                   <div key={med.id} className="flex items-center gap-2 min-h-[38px] py-1.5 opacity-55">
                                     <div className="flex-1 min-w-0 flex items-baseline gap-2">
@@ -1593,7 +1598,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                     <button
                                       onClick={() => deleteMed(med.id, med.name)}
                                       tabIndex={editData ? 0 : -1}
-                                      className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden transition-all duration-200 ${
+                                      className={`shrink-0 h-7 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
                                         editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
                                       }`}
                                     >
@@ -1601,8 +1606,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                     </button>
                                   </div>
                                 ))}
-                              </div>
+                              </div></motion.div>
                             )}
+                            </AnimatePresence>
                           </div>
                         )}
                       </div>
@@ -1627,7 +1633,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => setShowPendingOnly(p => !p)}
-                              className={`inline-flex items-center gap-1 text-xs font-bold leading-none transition-colors ${showPendingOnly ? 'text-clay-700 underline underline-offset-4' : 'text-clay-500 hover:text-clay-700'}`}
+                              className={`inline-flex items-center gap-1 text-xs font-bold leading-none ${showPendingOnly ? 'text-clay-700 underline underline-offset-4' : 'text-clay-500 hover:text-clay-700'}`}
                             >
                               <Clock className="w-3.5 h-3.5 shrink-0" />
                               <span>待報告 {pending.length}</span>
@@ -1717,7 +1723,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                                       }
                                                     }}
                                                     title={lab.referenceRange ? `${lab.rawName || name}｜參考值 ${lab.referenceRange}` : (lab.rawName || name)}
-                                                    className={`inline-flex items-center px-1.5 py-0.5 rounded-md cursor-pointer select-text transition-all ${
+                                                    className={`inline-flex items-center px-1.5 py-0.5 rounded-md tap select-text ${
                                                       isSelected
                                                         ? 'ring-2 ring-sage-400/80 bg-sage-50'
                                                         : 'hover:bg-sage-50/70'
@@ -1785,7 +1791,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                   key={c ?? '全部'}
                                   onClick={() => setExamCat(c)}
                                   title={items.some(e => e.status === 'pending') ? `有 ${items.filter(e => e.status === 'pending').length} 筆還沒回報` : undefined}
-                                  className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold transition-colors ${
+                                  className={`relative inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-bold ${
                                     on ? 'bg-sage-100 text-sage-800' : 'text-natural-500 hover:bg-natural-100 hover:text-natural-700'
                                   }`}
                                 >
@@ -1810,7 +1816,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                 e.preventDefault();
                                 openExamMenu(exam, e.currentTarget);
                               }}
-                              className={`group py-2 transition-all rounded-xl ${
+                              className={`py-2 transition-colors rounded-xl ${
                                 isSelected ? 'ring-2 ring-sage-400/70 bg-sage-50/50 px-2.5 -mx-2.5' : ''
                               }`}
                             >
@@ -1832,7 +1838,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                     e.stopPropagation();
                                     openExamMenu(exam, e.currentTarget);
                                   }}
-                                  className={`ml-auto shrink-0 w-7 h-7 flex items-center justify-center rounded-lg transition-colors ${
+                                  className={`ml-auto shrink-0 w-7 h-7 flex items-center justify-center rounded-lg ${
                                     isSelected
                                       ? 'bg-sage-100 text-sage-700'
                                       : 'text-natural-300 hover:text-sage-600 hover:bg-sage-50'
@@ -1841,7 +1847,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                   <MoreHorizontal className="w-4 h-4" />
                                 </button>
                                 {exam.finding && (
-                                  <ChevronDown className="w-3.5 h-3.5 text-natural-300 shrink-0 transition-transform group-open:rotate-180" />
+                                  <ChevronDown className="w-3.5 h-3.5 text-natural-300 shrink-0" />
                                 )}
                               </summary>
                               {exam.finding && (
@@ -1856,7 +1862,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                                     e.stopPropagation();
                                     openExamMenu(exam, e.currentTarget);
                                   }}
-                                  className="mt-2 ml-10 px-2 py-1.5 rounded-lg text-xs text-natural-600 leading-relaxed whitespace-pre-wrap select-text cursor-pointer hover:bg-sage-50/60 transition-colors"
+                                  className="mt-2 ml-10 px-2 py-1.5 rounded-lg text-xs text-natural-600 leading-relaxed whitespace-pre-wrap select-text tap hover:bg-sage-50/60"
                                 >
                                   {exam.finding}
                                 </p>
@@ -1887,7 +1893,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     }
                   }}
                   title="刪除這天的查房紀錄"
-                  className="w-8 h-8 flex items-center justify-center rounded-lg text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50 transition-colors"
+                  className="w-8 h-8 flex items-center justify-center rounded-lg text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -1896,14 +1902,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
             <div className="px-4 sm:px-6 pb-5 pt-1">
               {(() => {
                 const check = shownCheck;
-                // 為每筆待辦產出穩定 key，拖曳換位時動畫才會絲滑跟隨同一元素
-                const seenCount = new Map<string, number>();
-                const keyedTodos = todoItems.map(item => {
-                  const base = `${item.checkId}::${item.note.text}`;
-                  const n = seenCount.get(base) ?? 0;
-                  seenCount.set(base, n + 1);
-                  return { ...item, stableKey: `${base}#${n}` };
-                });
+                // key 用位置編號，不用文字內容：打字時才不會整列重建、游標跑掉
+                const keyedTodos = todoItems.map(item => ({ ...item, stableKey: `${item.checkId}:${item.idx}` }));
                 const activeTodos = keyedTodos.filter(t => !t.note.completed);
                 const completedTodos = keyedTodos.filter(t => t.note.completed);
                 return (
@@ -1936,17 +1936,23 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     {completedTodos.length > 0 && (
                       <ul className={`divide-y divide-natural-100/70 ${activeTodos.length > 0 ? 'border-t border-natural-100/70' : ''}`}>
                         {completedTodos.map(({ checkId, day, idx, note, stableKey }) => (
-                          <li
+                          <motion.li
                             key={stableKey}
-                            className="flex gap-2 items-start min-h-[42px] py-2 opacity-50 group/item"
+                            layout="position"
+                            layoutId={stableKey}
+                            transition={{ duration: 0.26, ease: anim.ease }}
+                            style={{ opacity: 0.5 }}
+                            className="flex gap-2 items-start min-h-[42px] py-2"
                           >
                             {/* 編輯態留白對齊未完成項目的手把欄 */}
-                            <div className={`shrink-0 overflow-hidden transition-all duration-200 ${editData ? 'w-5' : 'w-0'}`} />
+                            <div className={`shrink-0 overflow-hidden widen ${editData ? 'w-5' : 'w-0'}`} />
                             <button
                               type="button"
                               onClick={() => handleToggleNoteCompletion(checkId, idx)}
+                              role="checkbox"
+                              aria-checked="true"
                               aria-label="取消完成"
-                              className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform duration-100"
+                              className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
                             >
                               <span className="w-[18px] h-[18px] rounded-full border-[1.5px] bg-sage-500 border-sage-500 flex items-center justify-center">
                                 <CheckIcon className="w-3 h-3 text-white" strokeWidth={3} />
@@ -1968,13 +1974,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                               onClick={() => handleDeleteNote(checkId, idx)}
                               tabIndex={editData ? 0 : -1}
                               aria-label="刪除待辦"
-                              className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden transition-all duration-200 ${
+                              className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
                                 editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
                               }`}
                             >
                               <Trash2 className="w-3.5 h-3.5 shrink-0" />
                             </button>
-                          </li>
+                          </motion.li>
                         ))}
                       </ul>
                     )}
@@ -1983,7 +1989,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     <button
                       type="button"
                       onClick={() => addNote(check.id)}
-                      className="mt-1 w-full flex items-center gap-2 py-2.5 text-xs font-medium text-natural-400 hover:text-sage-600 transition-colors"
+                      className="mt-1 w-full flex items-center gap-2 py-2.5 text-xs font-medium text-natural-400 hover:text-sage-600"
                     >
                       <span className="w-[18px] h-[18px] rounded-full border border-dashed border-natural-300 flex items-center justify-center shrink-0">
                         <Plus className="w-3 h-3" />
@@ -2022,7 +2028,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                         onClick={handleGenerateGmrBriefing}
                         disabled={gmrGenerating}
                         title="自動抓取院內診斷/用藥/檢驗/檢查並呼叫院內 GMR AI 產生交班（若下方有貼補充文字會一併送出）"
-                        className="flex items-center gap-1.5 btn-main disabled:opacity-60 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                        className="flex items-center gap-1.5 btn-main disabled:opacity-60 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap"
                       >
                         {gmrGenerating ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
                         {gmrGenerating ? 'GMR 生成中…' : 'GMR AI 產生'}
@@ -2033,14 +2039,14 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                           setPromptCopied(true);
                           setTimeout(() => setPromptCopied(false), 2000);
                         }}
-                        className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold transition-all whitespace-nowrap"
+                        className="flex items-center gap-1.5 bg-natural-50 border border-natural-200 text-natural-600 hover:border-sage-400 hover:text-sage-600 px-2.5 py-1.5 rounded-lg text-xs font-bold whitespace-nowrap"
                       >
-                        {promptCopied ? <CheckIcon className="w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
+                        {promptCopied ? <CheckIcon className="draw w-3.5 h-3.5 text-sage-500" /> : <Copy className="w-3.5 h-3.5" />}
                         {promptCopied ? '已複製' : '複製 Prompt'}
                       </button>
                     </>
                   )}
-                  <button onClick={closeJsonModal} aria-label="關閉" className="p-1 text-natural-400 hover:text-natural-700 transition-colors">
+                  <button onClick={closeJsonModal} aria-label="關閉" className="p-1 text-natural-400 hover:text-natural-700">
                     <X className="w-5 h-5" />
                   </button>
                 </div>
@@ -2058,13 +2064,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                             <div className="flex rounded-lg overflow-hidden border border-natural-200 text-[10px] font-bold shrink-0">
                               <button
                                 onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'old' } : x))}
-                                className={`px-2.5 py-1 transition-all ${c.selected === 'old' ? 'bg-natural-200 text-natural-800' : 'text-natural-400 hover:bg-natural-50'}`}
+                                className={`px-2.5 py-1 ${c.selected === 'old' ? 'bg-natural-200 text-natural-800' : 'text-natural-400 hover:bg-natural-50'}`}
                               >
                                 保留現有
                               </button>
                               <button
                                 onClick={() => setConflicts(prev => prev.map((x, j) => j === i ? { ...x, selected: 'new' } : x))}
-                                className={`px-2.5 py-1 transition-all ${c.selected === 'new' ? 'bg-sage-100 text-sage-800' : 'text-natural-400 hover:bg-natural-50'}`}
+                                className={`px-2.5 py-1 ${c.selected === 'new' ? 'bg-sage-100 text-sage-800' : 'text-natural-400 hover:bg-natural-50'}`}
                               >
                                 新資料
                               </button>
@@ -2094,13 +2100,13 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     <div className="flex justify-between items-center pt-1">
                       <button
                         onClick={() => setConflicts([])}
-                        className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600 transition-colors"
+                        className="px-4 py-2 text-xs font-bold text-natural-400 hover:text-natural-600"
                       >
                         ← 返回
                       </button>
                       <button
                         onClick={handleApplyResolution}
-                        className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                        className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl text-xs font-bold"
                       >
                         <CheckIcon className="w-3.5 h-3.5" />
                         確認更新
@@ -2118,19 +2124,19 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       className="w-full px-3.5 py-3 border rounded-xl text-xs font-mono text-natural-800 placeholder-natural-300 focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 outline-hidden resize-none"
                     />
                     {jsonError && (
-                      <p className="text-xs text-terracotta-600 bg-terracotta-50 border border-terracotta-100 rounded-lg px-3 py-2">{jsonError}</p>
+                      <p className="shake text-xs text-terracotta-600 bg-terracotta-50 border border-terracotta-100 rounded-lg px-3 py-2">{jsonError}</p>
                     )}
                     <div className="flex justify-between items-center pt-1">
                       <button
                         onClick={closeJsonModal}
-                        className="px-4 py-2 text-xs font-bold text-natural-500 hover:text-natural-700 transition-colors"
+                        className="px-4 py-2 text-xs font-bold text-natural-500 hover:text-natural-700"
                       >
                         取消
                       </button>
                       <button
                         onClick={handleJsonImport}
                         disabled={!jsonText.trim()}
-                        className="flex items-center gap-1.5 btn-main disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 rounded-xl text-xs font-bold transition-all"
+                        className="flex items-center gap-1.5 btn-main disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 rounded-xl text-xs font-bold"
                       >
                         <ClipboardPaste className="w-3.5 h-3.5" />
                         更新
@@ -2176,8 +2182,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 />
               </div>
               <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-                <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-                <button onClick={stopMed} className="px-5 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-xs font-bold transition-colors">停用</button>
+                <button onClick={() => setStoppingMedId(null)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100">取消</button>
+                <button onClick={stopMed} className="px-5 py-2 bg-terracotta-500 hover:bg-terracotta-600 text-white rounded-xl text-xs font-bold">停用</button>
               </div>
             </motion.div>
           </div>
@@ -2198,7 +2204,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <Pill className="w-4 h-4 text-sage-600 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">{editingMedId ? '編輯用藥' : '新增用藥'}</h3>
                 </div>
-                <button onClick={() => setShowMedModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                <button onClick={() => setShowMedModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -2229,8 +2235,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 </div>
               </div>
               <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
-                <button onClick={() => setShowMedModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-                <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
+                <button onClick={() => setShowMedModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100">取消</button>
+                <button onClick={saveMed} disabled={!medForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold">儲存</button>
               </div>
             </motion.div>
           </div>
@@ -2251,7 +2257,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <FlaskConical className="w-4 h-4 text-sage-600 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">{editingLabId ? '編輯檢驗' : '新增檢驗'}</h3>
                 </div>
-                <button onClick={() => setShowLabModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                <button onClick={() => setShowLabModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -2294,9 +2300,9 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
                     <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 transition-all ${!labForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
-                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 transition-all border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
-                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 transition-all ${labForm.abnormalDir === 'L' ? 'bg-clinical-100 text-clinical-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: false, abnormalDir: '' }))} className={`flex-1 ${!labForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>正常</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'H' }))} className={`flex-1 border-x border-natural-200 ${labForm.abnormalDir === 'H' ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>H</button>
+                      <button type="button" onClick={() => setLabForm(p => ({ ...p, isAbnormal: true, abnormalDir: 'L' }))} className={`flex-1 ${labForm.abnormalDir === 'L' ? 'bg-clinical-100 text-clinical-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>L</button>
                     </div>
                   </div>
                 </div>
@@ -2308,15 +2314,15 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       onClick={() => { deleteLab(editingLabId, labForm.name); setShowLabModal(false); }}
                       title="刪除檢驗"
                       aria-label="刪除檢驗"
-                      className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
+                      className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700"
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
                   )}
                 </div>
                 <div className="flex gap-2">
-                  <button onClick={() => setShowLabModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-                  <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
+                  <button onClick={() => setShowLabModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100">取消</button>
+                  <button onClick={saveLab} disabled={!labForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold">儲存</button>
                 </div>
               </div>
             </motion.div>
@@ -2338,7 +2344,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <Scan className="w-4 h-4 text-sage-600 shrink-0" />
                   <h3 className="text-sm font-bold text-natural-900">{editingExamId ? '編輯檢查' : '新增檢查'}</h3>
                 </div>
-                <button onClick={() => setShowExamModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+                <button onClick={() => setShowExamModal(false)} aria-label="關閉" className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
                   <X className="w-4 h-4" />
                 </button>
               </div>
@@ -2364,16 +2370,16 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <div>
                     <label className="block text-[11px] font-bold text-natural-400 mb-1">狀態</label>
                     <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 transition-all ${examForm.status === 'pending' ? 'bg-clay-100 text-clay-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
-                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
+                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'pending' }))} className={`flex-1 ${examForm.status === 'pending' ? 'bg-clay-100 text-clay-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>待報告</button>
+                      <button type="button" onClick={() => setExamForm(p => ({ ...p, status: 'resulted' }))} className={`flex-1 border-l border-natural-200 ${examForm.status === 'resulted' ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>已回報</button>
                     </div>
                   </div>
                 </div>
                 <div>
                   <label className="block text-[11px] font-bold text-natural-400 mb-1">判讀</label>
                   <div className="flex rounded-xl overflow-hidden border border-natural-200 text-xs font-bold h-[38px]">
-                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 transition-all ${!examForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
-                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 transition-all border-l border-natural-200 ${examForm.isAbnormal ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: false }))} className={`flex-1 ${!examForm.isAbnormal ? 'bg-sage-100 text-sage-800' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>無異常</button>
+                    <button type="button" onClick={() => setExamForm(p => ({ ...p, isAbnormal: true }))} className={`flex-1 border-l border-natural-200 ${examForm.isAbnormal ? 'bg-terracotta-100 text-terracotta-700' : 'bg-white text-natural-400 hover:bg-natural-50'}`}>有異常</button>
                   </div>
                 </div>
                 <div>
@@ -2382,8 +2388,8 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 </div>
               </div>
               <div className="px-4 py-3 border-t border-natural-100 flex justify-end gap-2">
-                <button onClick={() => setShowExamModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100 transition-colors">取消</button>
-                <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold transition-colors">儲存</button>
+                <button onClick={() => setShowExamModal(false)} className="px-4 py-2 rounded-xl text-xs font-bold text-natural-500 hover:text-natural-700 hover:bg-natural-100">取消</button>
+                <button onClick={saveExam} disabled={!examForm.name.trim()} className="px-5 py-2 btn-main disabled:opacity-50 rounded-xl text-xs font-bold">儲存</button>
               </div>
             </motion.div>
           </div>
@@ -2443,7 +2449,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => copyWithToast(formatSingleLabText(activeLabMenu.lab, activeLabMenu.displayName), '已複製此筆檢驗')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製此筆
@@ -2451,7 +2457,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => copyWithToast(formatDayLabsText(activeLabMenu.date), '已複製當日檢驗')}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製整日
@@ -2459,7 +2465,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                 <button
                   type="button"
                   onClick={() => copyWithToast(formatCategoryLabsText(activeLabMenu.cat, activeLabMenu.catItems), `已複製${activeLabMenu.cat}整表`)}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製整表
@@ -2471,7 +2477,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveLabMenu(null);
                     openEditLab(target);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 cursor-pointer"
                 >
                   <Edit3 className="w-3 h-3" />
                   編輯
@@ -2484,7 +2490,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveLabMenu(null);
                     deleteLab(id, nm);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                   刪除
@@ -2527,7 +2533,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                       : `${ex.orderedDate} ${ex.name}`;
                     copyWithToast(fullText, '已複製檢查報告');
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                 >
                   <Copy className="w-3 h-3" />
                   複製全文
@@ -2536,7 +2542,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                   <button
                     type="button"
                     onClick={() => selectExamFinding(activeExamMenu.exam.id)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-natural-50 hover:bg-sage-50 hover:text-sage-700 text-[11px] font-bold text-natural-700 cursor-pointer"
                   >
                     <ListChecks className="w-3 h-3" />
                     全選內容
@@ -2549,7 +2555,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveExamMenu(null);
                     openEditExam(target);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sage-50 hover:bg-sage-100 text-[11px] font-bold text-sage-700 cursor-pointer"
                 >
                   <Edit3 className="w-3 h-3" />
                   編輯
@@ -2562,7 +2568,7 @@ export default function PatientDetails({ patient, onUpdate, onStatusChange, edit
                     setActiveExamMenu(null);
                     deleteExam(id, nm);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-terracotta-50 hover:bg-terracotta-100 text-[11px] font-bold text-terracotta-600 cursor-pointer"
                 >
                   <Trash2 className="w-3 h-3" />
                   刪除
@@ -2614,6 +2620,7 @@ const TodoReorderRow: React.FC<{
   return (
     <Reorder.Item
       value={item}
+      layoutId={item.stableKey}
       dragListener={false}
       dragControls={dragControls}
       onDragStart={() => setDragging(true)}
@@ -2633,19 +2640,21 @@ const TodoReorderRow: React.FC<{
       <div
         onPointerDown={editData ? (e) => { e.preventDefault(); dragControls.start(e); } : undefined}
         aria-label="拖曳排序"
-        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-sage-600 cursor-grab active:cursor-grabbing touch-none select-none overflow-hidden transition-all duration-200 ${
+        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-sage-600 cursor-grab active:cursor-grabbing touch-none select-none overflow-hidden widen ${
           editData ? 'w-5 opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
         <GripVertical className="w-4 h-4 shrink-0" />
       </div>
 
-      {/* 圓形勾選框：改用原生 CSS active:scale-90，避免 motion whileTap 與 layout 投影打架造成縮水 */}
+      {/* 圓形勾選框：按下的縮放用 motion.css，不用 motion 的 whileTap，免得和拖曳的位移打架 */}
       <button
         type="button"
         onClick={() => onToggle(checkId, idx)}
+        role="checkbox"
+        aria-checked="false"
         aria-label="標為完成"
-        className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform duration-100"
+        className="w-7 h-7 -ml-1 -mt-0.5 flex items-center justify-center shrink-0 cursor-pointer"
       >
         <span className="w-[18px] h-[18px] rounded-full border-[1.5px] bg-white border-natural-300 group-hover/item:border-sage-400 flex items-center justify-center transition-colors duration-200" />
       </button>
@@ -2674,7 +2683,7 @@ const TodoReorderRow: React.FC<{
         onClick={() => onDelete(checkId, idx)}
         tabIndex={editData ? 0 : -1}
         aria-label="刪除待辦"
-        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden transition-all duration-200 ${
+        className={`shrink-0 h-7 -mt-0.5 flex items-center justify-center text-natural-300 hover:text-terracotta-500 overflow-hidden widen ${
           editData ? 'w-7 opacity-100' : 'w-0 opacity-0 pointer-events-none'
         }`}
       >
@@ -2720,17 +2729,18 @@ function DropdownSelect({
       <button
         type="button"
         onClick={() => setOpen(p => !p)}
+        aria-expanded={open}
         title={triggerContent ? `${current.label}（點擊變更）` : current.label}
         className={triggerContent
           ? triggerClassName
           : bare
-            ? 'text-sm font-bold text-natural-500 hover:text-natural-800 transition-colors'
-            : `flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold tracking-wide transition-all ${current.triggerClass}`}
+            ? 'text-sm font-bold text-natural-500 hover:text-natural-800'
+            : `flex items-center gap-1.5 px-2.5 py-1 rounded-lg border text-xs font-bold tracking-wide ${current.triggerClass}`}
       >
         {triggerContent}
         {!triggerContent && !bare && <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${current.dotColor}`} />}
         {!triggerContent && current.label}
-        {!triggerContent && !bare && <ChevronDown className={`w-3 h-3 transition-transform duration-150 ${open ? 'rotate-180' : ''}`} />}
+        {!triggerContent && !bare && <ChevronDown className="w-3 h-3" />}
       </button>
       <AnimatePresence>
         {open && (
@@ -2742,7 +2752,7 @@ function DropdownSelect({
                 key={o.value}
                 type="button"
                 onClick={() => { onChange(o.value); setOpen(false); }}
-                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-left transition-colors hover:bg-natural-50"
+                className="w-full flex items-center gap-2.5 px-4 py-2.5 text-xs font-bold text-left hover:bg-natural-50"
               >
                 <span className={`w-2 h-2 rounded-full shrink-0 ${o.dotColor}`} />
                 <span className={o.value === value ? 'text-natural-900' : 'text-natural-500'}>{o.label}</span>

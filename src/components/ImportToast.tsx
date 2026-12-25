@@ -39,7 +39,7 @@ export default function ImportToast({ summary, note, sync, onUndo, onRetry, onCl
         </div>
         <div className="flex items-center shrink-0">
           {failed.length > 0 && (
-            <button onClick={onRetry} className="flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold text-sage-700 hover:bg-sage-50 transition-colors">
+            <button onClick={onRetry} className="flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold text-sage-700 hover:bg-sage-50">
               <RotateCcw className="w-3.5 h-3.5" />重試
             </button>
           )}
@@ -47,12 +47,12 @@ export default function ImportToast({ summary, note, sync, onUndo, onRetry, onCl
             <button
               onClick={onUndo}
               title="還原新增、換床與出院；已更新的詳情不還原"
-              className="flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold text-terracotta-600 hover:bg-terracotta-50 transition-colors"
+              className="flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-bold text-terracotta-600 hover:bg-terracotta-50"
             >
               <Undo2 className="w-3.5 h-3.5" />撤銷
             </button>
           )}
-          <button onClick={onClose} aria-label="關閉" className="p-2 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors">
+          <button onClick={onClose} aria-label="關閉" className="p-2 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100">
             <X className="w-4 h-4" />
           </button>
         </div>

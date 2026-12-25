@@ -134,8 +134,9 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
               <button
                 key={t.key}
                 onClick={() => onTabChange(t.key)}
+                aria-pressed={tab === t.key}
                 data-folder-tab={tab === t.key || undefined}
-                className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider transition-[color] duration-150 ${
+                className={`flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold tracking-wider ${
                   tab === t.key ? 'text-sage-700' : 'rounded-t-xl text-natural-400 hover:text-natural-700'
                 }`}
               >
@@ -151,18 +152,18 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
           {tab === 'op' && (<>
           {/* 週切換 */}
           <div className="flex items-center justify-between px-3 sm:px-5 pt-2.5">
-            <button onClick={() => goWeek(-1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
+            <button onClick={() => goWeek(-1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50">
               <ChevronLeft className="w-4 h-4" />
             </button>
             <button
               onClick={() => goWeek(-weekOffset)}
               disabled={weekOffset === 0}
-              className="text-[11px] font-mono font-bold tracking-wider text-natural-400 hover:text-sage-600 disabled:text-natural-400 disabled:cursor-default transition-colors"
+              className="text-[11px] font-mono font-bold tracking-wider text-natural-400 hover:text-sage-600 disabled:text-natural-400 disabled:cursor-default"
             >
               {format(new Date(week[0].day), 'MM/dd')} – {format(new Date(week[6].day), 'MM/dd')}
               {weekOffset !== 0 && ' · 回本週'}
             </button>
-            <button onClick={() => goWeek(1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50 transition-colors">
+            <button onClick={() => goWeek(1)} className="p-1.5 rounded-lg text-natural-300 hover:text-sage-600 hover:bg-natural-50">
               <ChevronRight className="w-4 h-4" />
             </button>
           </div>
@@ -177,7 +178,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                     {format(new Date(day), 'EEE')}
                   </span>
                   <span
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-all ${
+                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors ${
                       isPicked
                         ? 'bg-sage-500 border-sage-500 text-white shadow-sm'
                         : `bg-white text-natural-500 group-hover:border-sage-300 ${day === today ? 'border-sage-300' : 'border-natural-200'}`
@@ -201,7 +202,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                   <button
                     key={p.id}
                     onClick={() => onSelect(p.id)}
-                    className="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 text-left border-b border-natural-100 last:border-b-0 hover:bg-sage-50/50 transition-colors group"
+                    className="w-full flex items-center gap-2 sm:gap-3 px-3 sm:px-6 py-2.5 sm:py-3 text-left border-b border-natural-100 last:border-b-0 hover:bg-sage-50/50 group"
                   >
                     <Head p={p} />
                     <span className="text-xs text-natural-500 truncate">{p.opProcedure || '術式未填'}</span>
@@ -224,7 +225,7 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                   <div key={p.id} className="px-3 sm:px-6 py-2.5 sm:py-3 border-b border-natural-100 last:border-b-0">
                     <button
                       onClick={() => onSelect(p.id)}
-                      className="w-full flex items-center gap-2 sm:gap-3 text-left hover:bg-sage-50/50 -mx-1 px-1 rounded-lg transition-colors group"
+                      className="w-full flex items-center gap-2 sm:gap-3 text-left hover:bg-sage-50/50 -mx-1 px-1 rounded-lg group"
                     >
                       <Head p={p} />
                       <ChevronRight className="w-3.5 h-3.5 text-natural-200 group-hover:text-sage-400 shrink-0 ml-auto" />
@@ -235,27 +236,22 @@ export default function TodaySchedule({ patients, onSelect, onUpdate, tab, onTab
                         return (
                           <li key={n.text} className="flex items-center gap-2 py-1.5">
                             <button
+                              role="checkbox"
+                              aria-checked={checked}
                               type="button"
                               onClick={() => toggleTodo(p, n.text, !checked)}
                               title={checked ? '取消完成' : '標為完成'}
-                              className="w-6 h-6 -ml-0.5 flex items-center justify-center shrink-0 cursor-pointer active:scale-90 transition-transform duration-100"
+                              className="w-6 h-6 -ml-0.5 flex items-center justify-center shrink-0 cursor-pointer"
                             >
                               <span
                                 className={`w-[18px] h-[18px] rounded-full border-[1.5px] flex items-center justify-center transition-colors duration-200 ${
                                   checked ? 'bg-sage-500 border-sage-500' : 'bg-white border-natural-300 hover:border-sage-400'
                                 }`}
                               >
-                                <Check
-                                  className={`w-3 h-3 text-white transition-opacity duration-150 ${
-                                    checked ? 'opacity-100' : 'opacity-0'
-                                  }`}
-                                  strokeWidth={3}
-                                />
+                                <Check className="check w-3 h-3 text-white" strokeWidth={3} />
                               </span>
                             </button>
-                            <span className={`text-xs transition-colors duration-200 ${checked ? 'text-natural-300 line-through' : 'text-natural-700'}`}>
-                              {n.text}
-                            </span>
+                            <span className={`text-xs ${checked ? 'text-natural-300' : 'text-natural-700'}`}><span className={`strike ${checked ? 'done' : ''}`}>{n.text}</span></span>
                             {/* 逾期＝紅褐、今天＝綠、之後才要做的＝藍灰，與查房頁同一套 */}
                             <span
                               className={`ml-auto shrink-0 text-[10px] font-bold tabular-nums empty:hidden ${

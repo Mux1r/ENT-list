@@ -2,6 +2,7 @@ import {Component, StrictMode} from 'react';
 import {createRoot} from 'react-dom/client';
 import {MotionConfig} from 'motion/react';
 import App from './App.tsx';
+import {pressFeedback} from './motion';
 import './index.css';
 
 // ponytail: 白屏 = React 整棵樹被卸載且沒人顯示原因。這裡把錯誤印在畫面上。
@@ -25,6 +26,8 @@ class ErrorBoundary extends Component {
     );
   }
 }
+
+pressFeedback();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

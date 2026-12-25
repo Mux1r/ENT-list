@@ -220,7 +220,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
   };
 
   const segmentClass = (active: boolean) =>
-    `flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-bold transition-[color] duration-150 whitespace-nowrap ${
+    `flex items-center justify-center gap-1.5 py-2.5 px-2 text-xs font-bold whitespace-nowrap ${
       active
         ? 'text-sage-700'
         : 'rounded-t-xl text-natural-400 hover:text-natural-700'
@@ -240,7 +240,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
           <button
             onClick={onCancel}
             aria-label="關閉"
-            className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors shrink-0"
+            className="p-1.5 -mr-1.5 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 shrink-0"
           >
             <X className="w-5 h-5" />
           </button>
@@ -250,11 +250,11 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         <div className="folder flex-1 min-h-0 flex flex-col">
         <FolderShape active={importMode} bleed />
         <div className="shrink-0 px-2.5 pt-1.5 grid grid-cols-3 gap-1">
-          <button onClick={() => setImportMode('his')} data-folder-tab={importMode === 'his' || undefined} className={segmentClass(importMode === 'his')}>
+          <button onClick={() => setImportMode('his')} aria-pressed={importMode === 'his'} data-folder-tab={importMode === 'his' || undefined} className={segmentClass(importMode === 'his')}>
             <Building2 className="w-3.5 h-3.5 shrink-0" />
             醫院系統
           </button>
-          <button onClick={() => setImportMode('screenshot')} data-folder-tab={importMode === 'screenshot' || undefined} className={segmentClass(importMode === 'screenshot')}>
+          <button onClick={() => setImportMode('screenshot')} aria-pressed={importMode === 'screenshot'} data-folder-tab={importMode === 'screenshot' || undefined} className={segmentClass(importMode === 'screenshot')}>
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
             截圖
           </button>
@@ -302,7 +302,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <button
                     onClick={handleHisLoadPatients}
                     disabled={hisLoading}
-                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all disabled:opacity-60"
+                    className="flex-1 sm:flex-none flex items-center justify-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider disabled:opacity-60"
                   >
                     {hisLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <RefreshCw className="w-3.5 h-3.5" />}
                     載入病患
@@ -311,7 +311,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                     onClick={() => setShowHisSettings(s => !s)}
                     title="院內伺服器設定與自動同步"
                     aria-label="院內伺服器設定"
-                    className={`p-2.5 rounded-xl border transition-colors shrink-0 ${
+                    className={`p-2.5 rounded-xl border shrink-0 ${
                       showHisSettings ? 'border-sage-400 bg-sage-50 text-sage-700' : 'border-natural-200 text-natural-400 hover:text-natural-700'
                     }`}
                   >
@@ -391,7 +391,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               )}
 
               {hisError && (
-                <p className="text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                <p className="shake text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
                   {hisError}
                 </p>
               )}
@@ -443,7 +443,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                             <tr
                               key={row.chartNumber}
                               onClick={() => toggleHisChart(row.chartNumber)}
-                              className={`cursor-pointer ${i % 2 === 0 ? 'bg-white' : 'bg-natural-50'} hover:bg-sage-50/50`}
+                              className={`tap ${i % 2 === 0 ? 'bg-white' : 'bg-natural-50'} hover:bg-sage-50/50`}
                             >
                               <td className="px-3 py-2">
                                 <input
@@ -511,7 +511,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
             <div className="space-y-3.5">
               {/* Drop zone */}
               <div
-                className="border-2 border-dashed border-natural-200 rounded-2xl p-6 sm:p-8 text-center hover:border-sage-300 transition-colors bg-natural-50 relative group cursor-pointer"
+                className="border-2 border-dashed border-natural-200 rounded-2xl p-6 sm:p-8 text-center hover:border-sage-300 bg-natural-50 relative group tap"
                 onClick={() => imageInputRef.current?.click()}
                 onDragOver={(e) => e.preventDefault()}
                 onDrop={(e) => {
@@ -531,14 +531,14 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                   <img src={imagePreviewUrl} alt="preview" className="max-h-48 mx-auto rounded-lg object-contain" />
                 ) : (
                   <div className="space-y-2">
-                    <ImageIcon className="w-9 h-9 text-natural-300 group-hover:text-sage-400 mx-auto transition-colors" />
+                    <ImageIcon className="w-9 h-9 text-natural-300 group-hover:text-sage-400 mx-auto" />
                     <p className="text-sm font-bold text-natural-600">選擇或貼上截圖</p>
                   </div>
                 )}
               </div>
 
               {analyzeError && (
-                <p className="text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                <p className="shake text-xs text-terracotta-700 bg-terracotta-50 border border-terracotta-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
                   {analyzeError}
                 </p>
               )}
@@ -582,7 +582,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
         <div className="shrink-0 border-t border-natural-100 px-4 py-3 sm:px-5 flex items-center justify-between gap-2">
           <button
             onClick={onCancel}
-            className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100 transition-colors"
+            className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs tracking-wider hover:text-natural-700 hover:bg-natural-100"
           >
             取消
           </button>
@@ -593,7 +593,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                 <button
                   onClick={handleConfirmHisImport}
                   disabled={hisLoading}
-                  className="shrink-0 flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all disabled:opacity-60"
+                  className="shrink-0 flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider disabled:opacity-60"
                 >
                   {hisLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
                   {hisSelectedCharts.size > 0 ? `確認匯入 ${hisSelectedCharts.size} 位` : '同步轉出院（0 位在院）'}
@@ -608,7 +608,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                 <button
                   onClick={handleAnalyze}
                   disabled={analyzing}
-                  className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all disabled:opacity-60"
+                  className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider disabled:opacity-60"
                 >
                   {analyzing ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
                   {analyzing ? '分析中...' : '分析截圖'}
@@ -618,13 +618,13 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                 <>
                   <button
                     onClick={() => { setExtractedRows(null); setImageFile(null); setImagePreviewUrl(null); }}
-                    className="px-3.5 py-2.5 rounded-xl border border-natural-200 bg-white text-natural-600 font-bold text-xs hover:bg-natural-50 transition-colors"
+                    className="px-3.5 py-2.5 rounded-xl border border-natural-200 bg-white text-natural-600 font-bold text-xs hover:bg-natural-50"
                   >
                     重選
                   </button>
                   <button
                     onClick={handleConfirmScreenshot}
-                    className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider transition-all"
+                    className="flex items-center gap-1.5 btn-main px-4 py-2.5 rounded-xl font-bold text-xs tracking-wider"
                   >
                     <Check className="w-4 h-4" />
                     匯入 {extractedRows.length} 位

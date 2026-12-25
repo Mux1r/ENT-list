@@ -3,7 +3,7 @@ import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudOff, Fil
 import type { PDFDocumentProxy } from 'pdfjs-dist';
 import { GuidePage, N_CHOICES, pickPages, search, sectionOf, T_CHOICES, toc } from '../guideline';
 import { Guide, importGuide, loadGuide, removeGuide, syncGuide } from '../services/guidelineStore';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import * as anim from '../motion';
 
 const pageName = (p: GuidePage) => (p.code ? `${p.code}${p.part ? ` (${p.part})` : ''}` : `第 ${p.page} 頁`);
@@ -139,7 +139,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
             <img src={`${import.meta.env.BASE_URL}${localStorage.getItem('ent_list_icon_style') === 'mascot' ? 'splash' : 'splash-pro'}.webp`} alt="" className="w-24 h-24 rounded-full mx-auto mb-5" />
             <h3 className="text-base font-extrabold text-natural-900">選擇 NCCN 頭頸部 PDF</h3>
             <p className="mt-2 text-xs leading-relaxed text-natural-500">第一次會自動建立目錄，之後打開就能用。{uid ? 'PDF 會存到你的私人資料庫，只有你的帳號能讀；其他裝置登入後會自動下載。' : '本機測試模式只存在這台裝置。'}</p>
-            {error && <p role="alert" className="mt-3 text-xs text-terracotta-600">{error}</p>}
+            {error && <p role="alert" className="shake mt-3 text-xs text-terracotta-600">{error}</p>}
             <button onClick={() => fileRef.current?.click()} className="mt-5 inline-flex items-center gap-2 px-5 h-11 rounded-full bg-sage-600 text-white text-sm font-bold hover:bg-sage-700">
               <FileUp className="w-4 h-4" />選擇 PDF
             </button>
@@ -161,7 +161,7 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
               />
               {query && <button onClick={() => setQuery('')} aria-label="清除搜尋" className="absolute right-2 top-1/2 -translate-y-1/2 p-2 text-natural-400"><X className="w-4 h-4" /></button>}
             </div>
-            {error && <p role="alert" className="text-xs text-terracotta-600">{error}</p>}
+            {error && <p role="alert" className="shake text-xs text-terracotta-600">{error}</p>}
 
             {query.trim() ? (
               <div className="menu-card divide-y divide-natural-200/70 overflow-hidden">
@@ -198,10 +198,11 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
                           <span className="text-sm font-bold text-natural-900">{s.label}</span>
                           <span className="text-[11px] text-natural-500">{s.key}</span>
                           <span className="ml-auto text-[11px] text-natural-500 tabular-nums">{s.pages.length} 頁</span>
-                          {single ? <ChevronRight className="w-4 h-4 text-natural-400" /> : <ChevronDown className={`w-4 h-4 text-natural-400 transition-transform ${expanded ? 'rotate-180' : ''}`} />}
+                          {single ? <ChevronRight className="w-4 h-4 text-natural-400" /> : <ChevronDown className="w-4 h-4 text-natural-400" />}
                         </button>
+                        <AnimatePresence initial={false}>
                         {expanded && (
-                          <div className="px-3 pb-3 space-y-3">
+                          <motion.div {...anim.fold}><div className="px-3 pb-3 space-y-3">
                             {staged && (
                               <div className="space-y-1.5">
                                 <Chips label="T 分期" choices={T_CHOICES} value={t} onChange={setT} />
@@ -213,8 +214,9 @@ export default function GuidelineView({ uid, onClose }: { uid: string | null; on
                             <PageGrid pages={match} open={open} />
                             {other.length > 0 && <p className="px-1 text-[11px] text-natural-500">沒標分期，也可能適用</p>}
                             <PageGrid pages={other} open={open} />
-                          </div>
+                          </div></motion.div>
                         )}
+                        </AnimatePresence>
                       </div>
                     );
                   })}
@@ -249,7 +251,7 @@ function Chips({ label, choices, value, onChange }: { label: string; choices: st
           key={c}
           onClick={() => onChange(value === c ? null : c)}
           aria-pressed={value === c}
-          className={`flex-1 h-10 rounded-xl border text-xs font-bold transition-colors ${value === c ? 'bg-sage-600 border-sage-600 text-white' : 'border-natural-200 text-natural-600 hover:bg-natural-100'}`}
+          className={`flex-1 h-10 rounded-xl border text-xs font-bold ${value === c ? 'bg-sage-600 border-sage-600 text-white' : 'border-natural-200 text-natural-600 hover:bg-natural-100'}`}
         >
           {c}
         </button>

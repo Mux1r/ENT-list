@@ -39,7 +39,7 @@ export default function SettingsCommon({ dark, onDark, mascot, onMascot, copied,
             ]}
           />
         </div>
-        <ControlTile kind="round" tone="cyan" icon={<RotateCw />} label="重新整理" onClick={() => window.location.reload()} />
+        <ControlTile kind="round" tone="cyan" icon={<RotateCw />} label="重新整理" onClick={e => { e.currentTarget.ariaBusy = 'true'; window.location.reload(); }} />
         {onTour && <ControlTile kind="round" tone="orange" icon={<CircleQuestionMark />} label="使用教學" onClick={onTour} />}
         <div className="look">
           <span>圖示</span>

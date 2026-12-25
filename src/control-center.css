@@ -39,23 +39,15 @@ body::before, .page-wash, .page-glass {
 @media (prefers-reduced-transparency: reduce) { :root:is(.dark, *) { --sheet: var(--field); } }
 /* 捲軸：細的、沒有底色 */
 * { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, currentColor 24%, transparent) transparent; }
-/* 動畫：四個 app 同一條曲線、同一組數值。React 的進出場在 src/motion.ts，Synaphis 寫在 CSS。
-   turn：換到下一頁從右邊滑入；加 turn-back 是上一頁，從左邊滑入 */
-:root { --ease: cubic-bezier(0.22, 1, 0.36, 1); }
-@keyframes turn { from { opacity: 0; translate: var(--from, 16px); } }
-.turn { animation: turn 0.2s var(--ease); }
-.turn-back { --from: -16px; }
-@media (prefers-reduced-motion: reduce) { .turn { animation: none; } }
 /* 打字輸入的欄位：到處都是同一個實色底和框線。外面還有一層框（放大鏡、標籤）的，框加 field，裡面就不再畫一次 */
 :where(input:not([type="checkbox"], [type="radio"], [type="file"], [type="range"]), textarea, select), .field { background-color: var(--field); border-color: var(--glass-line); }
 .field :is(input, textarea, select) { background: none; }
 /* 主色按鈕：一個畫面只留一顆實色，其他按鈕都是玻璃。--main 是這個 app 的主色 */
-.btn-main { border: 0; background: linear-gradient(var(--main), color-mix(in srgb, var(--main) 90%, #000)); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 6px 14px -8px var(--main); }
-.btn-main:hover { filter: brightness(1.08); }
+.btn-main { --dim: 0.9; --hover: 1; border: 0; background: linear-gradient(var(--main), color-mix(in srgb, var(--main) 90%, #000)); color: #fff; box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.16), 0 6px 14px -8px var(--main); }
 /* 控制中心按鈕，底色一律是無色玻璃，--c 只給圖示。
    big：app 的主要功能；pill：次要功能；round：動作；slim：更新紀錄、意見回報 */
 :root { --glass-tile: color-mix(in srgb, var(--glass-modal) 45%, transparent); }
-.tile { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-tile); color: inherit; text-align: left; }
+.tile { --hover: 1; display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0; border: 0.5px solid var(--glass-line); background: var(--glass-tile); color: inherit; text-align: left; }
 .tile-ico { display: grid; place-items: center; flex-shrink: 0; width: 34px; height: 34px; border-radius: 999px; color: var(--c); }
 .tile-ico > svg { width: 20px; height: 20px; }
 .tile-text { min-width: 0; font-size: 12px; font-weight: 500; line-height: 1.35; }
@@ -70,9 +62,11 @@ body::before, .page-wash, .page-glass {
 .tile-slim { height: 38px; justify-content: center; gap: 6px; border-radius: 999px; }
 .tile-slim > .tile-ico { width: auto; height: auto; }
 .tile-slim > .tile-ico > svg { width: 15px; height: 15px; }
-button.tile { cursor: pointer; transition: opacity 0.15s; }
-button.tile:hover { border-color: var(--c); }
-button.tile:active { opacity: 0.6; }
+.tile-ico { transition: border-color 0.15s; }
+@media (hover: hover) and (pointer: fine) {
+  button.tile:hover, .tile-round:hover > .tile-ico { border-color: var(--c); }
+  .btn-main:hover { filter: brightness(1.08); }
+}
 .tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 /* 左邊四顆圓鈕 2×2，右邊主題、圖示上下並排，切換鈕對齊圓鈕的中線 */
 .tiles-common { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); row-gap: 14px; }
@@ -81,11 +75,16 @@ button.tile:active { opacity: 0.6; }
 .look > .seg { flex: 1; max-width: 160px; height: 40px; }
 .seg { position: relative; display: flex; flex-shrink: 0; width: 76px; height: 32px; padding: 3px; border: 0.5px solid var(--glass-line); border-radius: 999px; background: var(--glass-in); font-size: 12px; font-weight: 600; }
 .tile-big > .seg { width: 100%; }
-.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 0 0 0.5px var(--glass-line); transition: transform 0.2s var(--ease); }
-.seg:has(> :last-child[aria-pressed="true"])::before { transform: translateX(100%); }
-.seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; cursor: pointer; transition: none; }
+.seg::before { content: ""; position: absolute; inset: 3px 50% 3px 3px; border-radius: 999px; background: var(--seg-thumb); box-shadow: 0 0 0 0.5px var(--glass-line); transition: translate 0.25s var(--ease), scale 0.25s var(--ease); }
+.seg:has(> :last-child[aria-pressed="true"])::before { translate: 100%; }
+.seg:has(> :active)::before { scale: 0.92; }
+.seg > button { position: relative; flex: 1; display: grid; place-items: center; padding: 0; border: 0; border-radius: 999px; background: none; color: inherit; font: inherit; opacity: 0.5; scale: none; transition: opacity 0.2s; }
 .seg > button[aria-pressed="true"] { color: var(--c); opacity: 1; }
 .seg > button[aria-pressed="true"]:not(:has(svg)) { color: color-mix(in oklab, var(--c) 60%, currentColor); } /* 文字比圖示細，要深一點 */
 .seg > button > svg { width: 17px; height: 17px; color: var(--c); }
 .seg > button > .brand-mark { width: 24px; height: 24px; }
-.theme-switching *, .theme-switching *::after, .theme-switching *:not(.seg)::before { transition: none !important; }
+/* 選到的圖示放大轉正 */
+.seg > button > * { scale: 0.86; transition: scale 0.3s var(--ease), rotate 0.4s var(--ease); }
+.seg > button > .lucide { rotate: -45deg; }
+.seg > button[aria-pressed="true"] > * { scale: 1; rotate: 0deg; }
+.theme-switching :not(.seg *), .theme-switching ::after, .theme-switching :not(.seg)::before { transition: none !important; }

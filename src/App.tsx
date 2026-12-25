@@ -13,7 +13,6 @@ import {
   Trash2,
   Hash,
   Clock,
-  ArrowUp,
   ArrowDown,
   ArrowUpDown,
   Activity,
@@ -27,6 +26,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import * as anim from './motion';
+import SlideList from './components/SlideList';
 import BrandMark from './components/BrandMark';
 import SettingsCommon from './components/SettingsCommon';
 import switchTheme from './switchTheme';
@@ -944,15 +944,15 @@ export default function App() {
           </p>
           <button 
             onClick={loginWithGoogle}
-            className="w-full flex items-center justify-center gap-3 bg-white border border-natural-200 text-natural-700 py-3 rounded-xl text-sm font-bold hover:bg-natural-50 transition-colors hover:border-sage-400 group"
+            className="w-full flex items-center justify-center gap-3 bg-white border border-natural-200 text-natural-700 py-3 rounded-xl text-sm font-bold hover:bg-natural-50 hover:border-sage-400 group"
           >
-            <LogIn className="w-4 h-4 text-natural-400 group-hover:text-sage-600 transition-colors" />
+            <LogIn className="w-4 h-4 text-natural-400 group-hover:text-sage-600" />
             使用 Google 帳號登入
           </button>
           {import.meta.env.DEV && (
             <button
               onClick={handleDevLogin}
-              className="mt-2.5 w-full flex items-center justify-center gap-2 bg-sage-50 border border-sage-200 text-sage-700 py-2.5 rounded-xl text-xs font-bold hover:bg-sage-100 transition-colors"
+              className="mt-2.5 w-full flex items-center justify-center gap-2 bg-sage-50 border border-sage-200 text-sage-700 py-2.5 rounded-xl text-xs font-bold hover:bg-sage-100"
             >
               本機測試帳號（假資料）
             </button>
@@ -987,9 +987,9 @@ export default function App() {
                 data-tour="nav"
                 className="bar-btn flex items-center gap-1.5 max-[350px]:gap-1 ml-2.5 max-[350px]:ml-1.5 pl-3 pr-2 text-[13px] font-bold text-natural-700 whitespace-nowrap"
               >
-                    {current.label}
+                    <span key={currentView} className="tick">{current.label}</span>
                     {current.count !== undefined && <span className="max-[350px]:hidden text-[11px] text-natural-400 tabular-nums">{current.count}</span>}
-                    <ChevronDown className={`w-3.5 h-3.5 shrink-0 transition-transform ${navOpen ? 'rotate-180' : ''}`} />
+                    <ChevronDown className="w-3.5 h-3.5 shrink-0" />
               </button>
               <AnimatePresence>
                 {navOpen && (
@@ -1030,7 +1030,7 @@ export default function App() {
                     onClick={() => setSelectedPatientId(null)}
                     title="返回"
                     aria-label={`返回${current.label}`}
-                    className="flex items-center gap-1 h-9 pl-1 pr-1 rounded-full text-[13px] font-bold text-natural-700 whitespace-nowrap active:opacity-60"
+                    className="flex items-center gap-1 h-9 pl-1 pr-1 rounded-full text-[13px] font-bold text-natural-700 whitespace-nowrap"
                   >
                     <ChevronLeft className="w-4 h-4 shrink-0" />
                     {current.label}
@@ -1052,7 +1052,7 @@ export default function App() {
                       onClick={() => handleSyncPatientFromHis(selectedPatient, false)}
                       disabled={syncingPatientId === selectedPatient.id}
                       title="從醫院系統同步診斷、手術、用藥、檢驗與檢查"
-                      className={`${editHeader ? 'max-[350px]:hidden ' : ''}p-2 rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 transition-colors disabled:opacity-50`}
+                      className={`${editHeader ? 'max-[350px]:hidden ' : ''}p-2 rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 disabled:opacity-50`}
                     >
                       <RefreshCw className={`w-4 h-4 ${syncingPatientId === selectedPatient.id ? 'animate-spin text-sage-600' : ''}`} />
                     </button>
@@ -1061,8 +1061,8 @@ export default function App() {
                     onClick={() => handleDeletePatient(selectedPatientId)}
                     title="刪除病患"
                     tabIndex={editHeader ? 0 : -1}
-                    className={`rounded-full text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50 overflow-hidden transition-all duration-200 ease-out ${
-                      editHeader ? 'w-8 h-8 flex items-center justify-center opacity-100 scale-100' : 'w-0 h-8 opacity-0 scale-90 pointer-events-none'
+                    className={`rounded-full text-natural-400 hover:text-terracotta-500 hover:bg-terracotta-50 overflow-hidden widen ${
+                      editHeader ? 'w-8 h-8 flex items-center justify-center opacity-100' : 'w-0 h-8 opacity-0 scale-90 pointer-events-none'
                     }`}
                   >
                     <Trash2 className="w-4 h-4 shrink-0" />
@@ -1070,7 +1070,7 @@ export default function App() {
                   <button
                     onClick={() => setEditHeader(e => !e)}
                     title={editHeader ? '完成編輯' : '編輯基本資料'}
-                    className={`flex items-center justify-center gap-1 rounded-full transition-all duration-200 ease-out whitespace-nowrap ${
+                    className={`flex items-center justify-center gap-1 rounded-full whitespace-nowrap ${
                       editHeader
                         ? 'btn-main px-2.5 h-8 text-xs font-bold ml-1'
                         : 'w-8 h-8 text-natural-500 hover:text-natural-800 hover:bg-natural-100'
@@ -1097,7 +1097,7 @@ export default function App() {
                 onClick={() => setShowSort(s => !s)}
                 title="排序"
                 data-tour="sort"
-                className={`p-2 rounded-full transition-colors shrink-0 ${
+                className={`p-2 rounded-full shrink-0 ${
                   showSort ? 'bg-sage-100 text-sage-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
                 }`}
               >
@@ -1108,7 +1108,7 @@ export default function App() {
               <button
                 onClick={() => (isEditMode ? exitEditMode() : setIsEditMode(true))}
                 title={isEditMode ? '完成' : '編輯'}
-                className={`p-2 rounded-full transition-colors shrink-0 ${
+                className={`p-2 rounded-full shrink-0 ${
                   isEditMode ? 'bg-sage-100 text-sage-700' : 'text-natural-500 hover:text-natural-800 hover:bg-natural-100'
                 }`}
               >
@@ -1130,7 +1130,7 @@ export default function App() {
             title="設定"
             aria-label="設定"
             data-tour="settings"
-            className="w-8 h-8 flex items-center justify-center rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 transition-colors shrink-0"
+            className="w-8 h-8 flex items-center justify-center rounded-full text-natural-500 hover:text-natural-800 hover:bg-natural-100 shrink-0"
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -1153,7 +1153,7 @@ export default function App() {
                       const allSelected = filteredPatients.length > 0 && filteredPatients.every(p => selectedIds.has(p.id));
                       setSelectedIds(allSelected ? new Set() : allIds);
                     }}
-                    className="font-bold text-natural-700 hover:text-sage-700 transition-colors"
+                    className="font-bold text-natural-700 hover:text-sage-700"
                   >
                     {filteredPatients.length > 0 && filteredPatients.every(p => selectedIds.has(p.id)) ? '取消全選' : '全選'}
                   </button>
@@ -1166,14 +1166,14 @@ export default function App() {
                   <button
                     onClick={handleBatchDelete}
                     disabled={selectedIds.size === 0}
-                    className="flex items-center gap-1.5 bg-terracotta-500 hover:bg-terracotta-600 disabled:bg-natural-200 disabled:text-natural-400 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
+                    className="flex items-center gap-1.5 bg-terracotta-500 hover:bg-terracotta-600 disabled:bg-natural-200 disabled:text-natural-400 disabled:cursor-not-allowed text-white px-3 py-1.5 rounded-lg text-xs font-bold"
                   >
                     <Trash2 className="w-3.5 h-3.5 shrink-0" />
                     刪除
                   </button>
                   <button
                     onClick={exitEditMode}
-                    className="px-2.5 py-1.5 rounded-lg text-sage-700 hover:bg-sage-100 font-bold transition-colors"
+                    className="px-2.5 py-1.5 rounded-lg text-sage-700 hover:bg-sage-100 font-bold"
                   >
                     完成
                   </button>
@@ -1228,13 +1228,13 @@ export default function App() {
               <div className="flex items-center gap-3">
                 <button
                   onClick={handleUndoStatus}
-                  className="text-xs font-bold text-terracotta-600 hover:text-terracotta-800 transition-colors"
+                  className="text-xs font-bold text-terracotta-600 hover:text-terracotta-800"
                 >
                   復原
                 </button>
                 <button
                   onClick={() => setUndoStatus(null)}
-                  className="text-natural-400 hover:text-natural-600 transition-colors"
+                  className="text-natural-400 hover:text-natural-600"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -1267,7 +1267,7 @@ export default function App() {
                     <button
                       key={s}
                       onClick={() => setStatusPick({ ...statusPick, sel: s })}
-                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold transition-colors ${
+                      className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-bold ${
                         s === statusPick.sel ? 'text-natural-900' : 'text-natural-600 hover:bg-natural-50'
                       }`}
                     >
@@ -1280,13 +1280,13 @@ export default function App() {
                 <div className="px-4 py-3 border-t border-natural-100 flex items-center justify-between gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
                   <button
                     onClick={() => setStatusPick(null)}
-                    className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
+                    className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100"
                   >
                     取消
                   </button>
                   <button
                     onClick={() => handleStatusChange(statusPick.patient, statusPick.sel)}
-                    className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors"
+                    className="btn-main px-5 py-2 rounded-xl font-bold text-xs"
                   >
                     確定
                   </button>
@@ -1320,7 +1320,7 @@ export default function App() {
                     autoFocus
                     value={dischargePlan.date}
                     onChange={(e) => setDischargePlan({ ...dischargePlan, date: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500 transition-all"
+                    className="w-full px-3.5 py-2.5 rounded-xl border text-sm font-bold text-natural-800 outline-hidden focus:ring-2 focus:ring-sage-500/20 focus:border-sage-500"
                   />
                 </div>
                 <div className="px-4 py-3 border-t border-natural-100 flex justify-between items-center gap-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -1328,21 +1328,21 @@ export default function App() {
                     onClick={() => handleDischargeDate('')}
                     title="清除預計出院日"
                     aria-label="清除"
-                    className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700 transition-colors"
+                    className="p-2 rounded-xl text-terracotta-500 hover:bg-terracotta-50 hover:text-terracotta-700"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={() => setDischargePlan(null)}
-                      className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100 transition-colors"
+                      className="px-4 py-2 rounded-xl text-natural-500 font-bold text-xs hover:text-natural-700 hover:bg-natural-100"
                     >
                       取消
                     </button>
                     <button
                       onClick={() => handleDischargeDate(dischargePlan.date)}
                       disabled={!dischargePlan.date}
-                      className="btn-main px-5 py-2 rounded-xl font-bold text-xs transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="btn-main px-5 py-2 rounded-xl font-bold text-xs disabled:opacity-50 disabled:cursor-not-allowed"
                     >
                       儲存
                     </button>
@@ -1377,8 +1377,9 @@ export default function App() {
                 className="max-w-4xl mx-auto min-h-full sm:min-h-0 flex flex-col"
               >
                 {/* 排序列：獨立在清單上方，由 topbar 的按鈕展開（出院清單固定依出院月份由新到舊） */}
+                <AnimatePresence initial={false}>
                 {showSort && !showDischarged && (
-                  <div className="flex items-center gap-1 px-3 sm:px-1 py-2 border-b border-natural-100 sm:border-b-0">
+                  <motion.div {...anim.fold}><div className="flex items-center gap-1 px-3 sm:px-1 py-2 border-b border-natural-100 sm:border-b-0">
                     {([['bed', '床號排序', <Hash key="i" className="w-4 h-4" />],
                        ['status', '狀態排序', <Activity key="i" className="w-4 h-4" />],
                        ['admission', '住院日排序', <Clock key="i" className="w-4 h-4" />]] as const).map(([key, label, icon]) => (
@@ -1386,7 +1387,7 @@ export default function App() {
                         key={key}
                         onClick={() => setSortBy(key)}
                         title={label}
-                        className={`p-1.5 rounded-lg transition-colors ${
+                        className={`p-1.5 rounded-lg ${
                           sortBy === key ? 'bg-sage-100 text-sage-700' : 'text-natural-300 hover:text-natural-600'
                         }`}
                       >
@@ -1396,12 +1397,13 @@ export default function App() {
                     <button
                       onClick={() => setSortAsc(a => !a)}
                       title={sortAsc ? '正序' : '倒序'}
-                      className="p-1.5 rounded-lg text-natural-400 hover:text-sage-600 transition-colors ml-1"
+                      className="p-1.5 rounded-lg text-natural-400 hover:text-sage-600 ml-1"
                     >
-                      {sortAsc ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />}
+                      <ArrowDown className={`w-4 h-4 ${sortAsc ? '' : 'rotate-180'}`} />
                     </button>
-                  </div>
+                  </div></motion.div>
                 )}
+                </AnimatePresence>
 
                 {sortedPatients.length === 0 ? (
                   <div className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border py-20 text-center">
@@ -1451,16 +1453,18 @@ export default function App() {
                               <button
                                 type="button"
                                 onClick={() => toggleMonth(g.key)}
-                                className="w-full flex items-center justify-between px-4 sm:px-6 py-2.5 bg-natural-50/70 hover:bg-natural-100/70 transition-colors text-left"
+                                aria-expanded={open}
+                                className="w-full flex items-center justify-between px-4 sm:px-6 py-2.5 bg-natural-50/70 hover:bg-natural-100/70 text-left"
                               >
                                 <span className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-natural-600">
-                                  {open ? <ChevronDown className="w-3.5 h-3.5 text-natural-400" /> : <ChevronRight className="w-3.5 h-3.5 text-natural-400" />}
+                                  <ChevronRight className="w-3.5 h-3.5 text-natural-400" />
                                   <span>{g.label}</span>
                                 </span>
                                 <span className="text-[11px] font-mono text-natural-400 tabular-nums">{g.items.length} 位</span>
                               </button>
+                              <AnimatePresence initial={false}>
                               {open && (
-                                <div className="divide-y divide-natural-100">
+                                <motion.div {...anim.fold} className="divide-y divide-natural-100">
                                   {g.items.map(patient => {
                                     const isSelected = selectedIds.has(patient.id);
                                     const dDate = patient.dischargeDate ? patient.dischargeDate.slice(5).replace('-', '/') : '—';
@@ -1469,15 +1473,15 @@ export default function App() {
                                       <div
                                         key={patient.id}
                                         onClick={() => (isEditMode ? toggleSelect(patient.id) : setSelectedPatientId(patient.id))}
-                                        className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 cursor-pointer transition-colors ${
+                                        className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-2.5 tap ${
                                           isEditMode && isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50/70'
                                         }`}
                                       >
                                         {isEditMode && (
-                                          <div className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                                          <div role="checkbox" aria-checked={isSelected} className={`w-4.5 h-4.5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                                             isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
                                           }`}>
-                                            {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                                            <Check className="check w-3 h-3 text-white" strokeWidth={3} />
                                           </div>
                                         )}
                                         <span className="w-11 shrink-0 font-mono text-xs text-natural-400 tabular-nums">
@@ -1495,8 +1499,9 @@ export default function App() {
                                       </div>
                                     );
                                   })}
-                                </div>
+                                </motion.div>
                               )}
+                              </AnimatePresence>
                             </div>
                           );
                         })}
@@ -1504,7 +1509,7 @@ export default function App() {
                     );
                   })()
                 ) : (
-                  <div className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
+                  <SlideList className="bg-[var(--sheet)] flex-1 sm:flex-none rounded-t-2xl border-t border-natural-200 sm:rounded-2xl sm:border overflow-hidden">
                     {sortedPatients.map((patient, i) => {
                       const isSelected = selectedIds.has(patient.id);
                       const ward = wardOf(patient.bedNumber);
@@ -1529,17 +1534,17 @@ export default function App() {
                           )}
                           <div
                             onClick={isEditMode ? () => toggleSelect(patient.id) : undefined}
-                            className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3 sm:py-3.5 transition-colors ${
+                            className={`flex items-center gap-2.5 sm:gap-3 px-4 sm:px-6 py-3 sm:py-3.5 ${
                               nextNewWard ? '' : 'border-b border-natural-100'
                             } ${
-                              isEditMode ? `cursor-pointer ${isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50'}` : 'hover:bg-natural-50/60'
+                              isEditMode ? `tap ${isSelected ? 'bg-terracotta-50/70' : 'hover:bg-natural-50'}` : 'transition-colors hover:bg-natural-50/60'
                             }`}
                           >
                             {isEditMode && (
-                              <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-all ${
+                              <div role="checkbox" aria-checked={isSelected} className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 transition-colors ${
                                 isSelected ? 'bg-terracotta-500 border-terracotta-500' : 'border-natural-300'
                               }`}>
-                                {isSelected && <Check className="w-3 h-3 text-white" strokeWidth={3} />}
+                                <Check className="check w-3 h-3 text-white" strokeWidth={3} />
                               </div>
                             )}
                             <div className="flex-1 min-w-0">
@@ -1549,7 +1554,7 @@ export default function App() {
                                   disabled={isEditMode}
                                   onClick={() => setStatusPick({ patient, sel: patient.status })}
                                   title={`${status.label}（點擊變更）`}
-                                  className={`relative px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap transition-colors disabled:pointer-events-none ${status.chip}`}
+                                  className={`relative px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider shrink-0 min-w-16 text-center whitespace-nowrap disabled:pointer-events-none ${status.chip}`}
                                 >
                                   {patient.bedNumber}
                                   {hasTodo(patient) && (
@@ -1617,7 +1622,7 @@ export default function App() {
                         </React.Fragment>
                       );
                     })}
-                  </div>
+                  </SlideList>
                 )}
               </motion.div>
             ) : selectedPatient ? (
@@ -1671,7 +1676,7 @@ export default function App() {
                   <button
                     onClick={() => setShowSidebar(false)}
                     aria-label="關閉設定"
-                    className="p-2 rounded-full text-natural-500 hover:bg-natural-200/60 transition-colors"
+                    className="p-2 rounded-full text-natural-500 hover:bg-natural-200/60"
                   >
                     <X className="w-5 h-5" />
                   </button>
@@ -1807,7 +1812,7 @@ export default function App() {
                   <button
                     onClick={() => setShowPatientSwitcher(false)}
                     aria-label="關閉"
-                    className="p-1.5 -mr-1 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100 transition-colors"
+                    className="p-1.5 -mr-1 rounded-lg text-natural-400 hover:text-natural-700 hover:bg-natural-100"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1834,7 +1839,7 @@ export default function App() {
                     )}
                     <button
                       onClick={() => { setSelectedPatientId(patient.id); setShowPatientSwitcher(false); }}
-                      className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-left transition-colors ${
+                      className={`w-full flex items-center gap-2.5 px-2.5 py-2.5 rounded-xl text-left ${
                         patient.id === selectedPatientId ? 'bg-white shadow-2xs' : 'hover:bg-white/60'
                       }`}
                     >

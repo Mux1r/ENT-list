@@ -65,7 +65,7 @@ export default function Feedback({ email, onClose }: Props) {
           placeholder="發生了什麼事？"
           className="w-full rounded-xl border p-3 text-sm leading-relaxed resize-none outline-none focus:ring-2 focus:ring-sage-500/40"
         />
-        {error && <p role="alert" className="text-xs text-terracotta-600">{error}</p>}
+        {error && <p role="alert" className="shake text-xs text-terracotta-600">{error}</p>}
         <div className="flex items-center justify-between gap-3">
           <p className="text-[11px] text-natural-500">請不要寫病人姓名或病歷號。{email && `會附上 ${email}。`}</p>
           <button
@@ -74,7 +74,7 @@ export default function Feedback({ email, onClose }: Props) {
             disabled={status !== 'idle'}
             className="shrink-0 h-10 px-4 rounded-full btn-main text-sm font-bold flex items-center gap-1.5 disabled:opacity-80"
           >
-            {status === 'sent' ? <Check className="w-4 h-4" /> : status === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
+            {status === 'sent' ? <Check className="draw w-4 h-4" /> : status === 'sending' ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
             <span aria-live="polite">{status === 'sent' ? '已送出，謝謝' : status === 'sending' ? '送出中…' : '送出'}</span>
           </button>
         </div>

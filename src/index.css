@@ -1,6 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Noto+Sans+TC:wght@400;500;600;700&display=swap');
 @import "tailwindcss";
 @import "./control-center.css" layer(components);
+@import "./motion.css" layer(components);
 /* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
   font-family: "HospitalEUDC";
@@ -280,12 +281,13 @@ textarea:not([readonly]):not(:disabled),
 @utility scrim { background-color: var(--scrim); }
 /* 名稱右側的功能按鈕：細框膠囊，不鋪底色 */
 @utility bar-btn {
+  --hover: 1;
   height: 32px;
   border: 1px solid var(--bar-btn-line);
   border-radius: 999px;
   box-shadow: 0 1px 2px rgb(40 36 38 / 0.06);
-  &:hover, &[aria-expanded="true"] { border-color: currentColor; }
-  &:active { opacity: 0.6; }
+  &[aria-expanded="true"] { border-color: currentColor; }
+  @media (hover: hover) and (pointer: fine) { &:hover { border-color: currentColor; } }
 }
 
 /* 設定頁和換圖示說明用一般粗細，和 Rixvia、Pheluna 相同 */
