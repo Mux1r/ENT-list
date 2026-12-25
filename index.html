@@ -83,14 +83,10 @@
         el.querySelector('img').src = mascot ? './splash.webp' : './splash-pro.webp';
         var slow = setTimeout(function () { document.getElementById('splash-sub').textContent = '載入較久，請檢查網路或重新整理'; }, 12000);
         // 至少顯示 0.6 秒，避免一閃而過；不另外拖延
-        window.__hideSplash = function (leave) {
+        window.__hideSplash = function () {
           if (!el) return;
           var node = el; el = null; clearTimeout(slow);
-          setTimeout(function () {
-            var gone = function () { node.remove(); };
-            if (leave) return leave(node).then(gone, gone); // 標誌飛到頁首，見 src/motion.ts
-            node.classList.add('out'); setTimeout(gone, 320);
-          }, Math.max(0, 600 - performance.now()));
+          setTimeout(function () { node.classList.add('out'); setTimeout(function () { node.remove(); }, 320); }, Math.max(0, 600 - performance.now()));
         };
         // 程式出錯時讓開，才看得到底下的錯誤訊息
         window.addEventListener('error', function (e) { if (e.error) window.__hideSplash(); });
