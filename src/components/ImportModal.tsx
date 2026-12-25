@@ -12,6 +12,7 @@ import {
   HisInpatient,
   HisPinError,
   loadHisConfig,
+  loadHisPin,
   saveHisConfig,
   fetchHisMeta,
   fetchHisDivDoctors,
@@ -24,13 +25,15 @@ interface ImportModalProps {
   onImport: (patients: Patient[], isFullList?: boolean, detailRows?: HisInpatient[]) => Promise<void>;
   onCancel: () => void;
   onManualAdd: (patient: Omit<Patient, 'id'>) => void;
+  onPin: () => void;
+  pinVersion: number; // 換過 PIN 就加一，名單重抓
   autoLoadHis?: boolean;
   existingChartNumbers?: Set<string>;
 }
 
 type ImportMode = 'his' | 'screenshot' | 'manual';
 
-export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadHis = false, existingChartNumbers }: ImportModalProps) {
+export default function ImportModal({ onImport, onCancel, onManualAdd, onPin, pinVersion, autoLoadHis = false, existingChartNumbers }: ImportModalProps) {
   const [importMode, setImportMode] = useState<ImportMode>('his');
 
   // HIS tab state
@@ -44,6 +47,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
   const [hisFullList, setHisFullList] = useState(true);
   const [hisLoading, setHisLoading] = useState(false);
   const [hisError, setHisError] = useState('');
+  const [needsPin, setNeedsPin] = useState(false);
   const didAutoLoadRef = useRef(false);
 
   // Load HIS divisions & doctors when HIS tab opens; auto-load patients on daily 07:00 prompt
@@ -65,11 +69,11 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
       } catch (err: any) {
         if (cancelled) return;
         setHisError(err?.message || '無法連線至院內伺服器');
-        if (err instanceof HisPinError) setShowHisSettings(true);
+        setNeedsPin(err instanceof HisPinError);
       }
     })();
     return () => { cancelled = true; };
-  }, [importMode, hisCfg.baseUrl, hisCfg.pin]);
+  }, [importMode, hisCfg.baseUrl, pinVersion]);
 
   const handleHisDivChange = async (divCode: string) => {
     const next = { ...hisCfg, division: divCode, doctorCode: '' };
@@ -104,6 +108,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
       }
     } catch (err: any) {
       setHisError(err?.message || '載入失敗');
+      setNeedsPin(err instanceof HisPinError);
     } finally {
       setHisLoading(false);
     }
@@ -340,28 +345,8 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
                     />
                   </div>
                   <div className="flex items-center gap-3 py-2">
-                    <label htmlFor="his-pin" className="w-20 shrink-0">PIN 碼</label>
-                    {/* 離開欄位或按 Enter 才送出：邊打邊連線會被當成一直輸入錯誤而鎖住 */}
-                    <input
-                      id="his-pin"
-                      type="password"
-                      inputMode="numeric"
-                      autoComplete="off"
-                      /* 只用系統字型：Safari 以 U+F79A 畫密碼圓點，會被醫院造字字型的空白字蓋掉 */
-                      style={{ fontFamily: 'system-ui, sans-serif' }}
-                      defaultValue={hisCfg.pin}
-                      onBlur={(e) => {
-                        const pin = e.target.value.trim();
-                        if (pin === hisCfg.pin) return;
-                        const next = { ...hisCfg, pin };
-                        saveHisConfig(next);
-                        setHisError('');
-                        setHisCfg(next);
-                      }}
-                      onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
-                      placeholder="有開 Tailscale 可以不填"
-                      className="flex-1 min-w-0 px-3 py-2 rounded-lg border text-xs text-natural-800 outline-hidden focus:border-main-500"
-                    />
+                    <span className="flex-1">PIN 碼</span>
+                    <button type="button" onClick={onPin} className="h-8 px-4 rounded-full border border-[var(--glass-line)]">{loadHisPin() ? '更換' : '輸入'}</button>
                   </div>
                   <label className="flex flex-row-reverse items-center justify-between gap-3 py-3 cursor-pointer">
                     <input
@@ -393,9 +378,10 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
               )}
 
               {hisError && (
-                <p className="shake text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
-                  {hisError}
-                </p>
+                <div className="shake flex items-center justify-between gap-3 text-xs text-alert-700 bg-alert-50 border border-alert-200/70 rounded-xl px-3.5 py-2.5 leading-relaxed">
+                  <span>{hisError}</span>
+                  {needsPin && <button type="button" onClick={onPin} className="shrink-0 h-8 px-3.5 rounded-full border border-current font-bold">輸入 PIN</button>}
+                </div>
               )}
 
               {hisPatients && hisPatients.length === 0 && (existingChartNumbers?.size ?? 0) > 0 && (

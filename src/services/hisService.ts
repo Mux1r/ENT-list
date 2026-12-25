@@ -4,7 +4,6 @@ export interface HisConfig {
   baseUrl: string;
   division: string;
   doctorCode: string;
-  pin: string; // 沒開 Tailscale 時必填；只存這台裝置
   autoSync: boolean;
   dailyAutoSync: boolean;
 }
@@ -105,6 +104,23 @@ export interface HisPatientDetail {
 
 const STORAGE_KEY = 'ent_his_config';
 const MIGRATED_CLUSTER_KEY = 'ent_his_migrated_cluster_v1';
+const PIN_KEY = 'ent_his_pin';
+const NO_PIN_KEY = 'ent_his_no_pin'; // 按過「略過」，或開著 Tailscale 不用 PIN：不再主動問
+
+/** 沒開 Tailscale 時要 PIN。勾了「記住」存 localStorage，沒勾只留到關掉這個分頁 */
+export const loadHisPin = () => sessionStorage.getItem(PIN_KEY) ?? localStorage.getItem(PIN_KEY) ?? '';
+export const isHisPinKept = () => !!localStorage.getItem(PIN_KEY);
+export const skipHisPin = () => localStorage.setItem(NO_PIN_KEY, '1');
+export function needsHisPin(): boolean {
+  loadHisConfig(); // 舊版存的 PIN 先搬過來
+  return !loadHisPin() && !localStorage.getItem(NO_PIN_KEY);
+}
+/** 登出時清掉，不留給共用電腦的下一個人 */
+export function clearHisPin(): void {
+  cachedActiveNode = null;
+  sessionStorage.removeItem(PIN_KEY);
+  [PIN_KEY, NO_PIN_KEY].forEach(k => localStorage.removeItem(k));
+}
 
 export const HIS_CLUSTER_URL = 'https://mux1r.github.io/his-bridge';
 // 測試版用的模擬 Bridge，由啟動測試伺服器的環境變數指定；設了就只連它，正式 build 沒有
@@ -122,7 +138,6 @@ export const DEFAULT_HIS_CONFIG: HisConfig = {
   baseUrl: HIS_CLUSTER_URL,
   division: '330',
   doctorCode: '',
-  pin: '',
   autoSync: false,
   dailyAutoSync: true,
 };
@@ -138,19 +153,12 @@ const ACTIVE_NODE_TTL_MS = 3 * 60 * 1000;
 // 節點有回應但不接受目前的 PIN（401）或已暫時鎖定（429）
 export class HisPinError extends Error {}
 
-function pinErrorFor(status: number, serverMsg?: string): HisPinError {
+function pinErrorFor(status: number, pin: string, serverMsg?: string): HisPinError {
   if (status === 429) return new HisPinError(serverMsg || 'PIN 碼錯誤次數過多，請稍後再試');
-  return new HisPinError(
-    loadHisConfig().pin
-      ? 'PIN 碼不正確，請到「匯入」視窗的齒輪重新填寫'
-      : '沒有開 Tailscale 時要填 PIN 碼，請到「匯入」視窗的齒輪填寫'
-  );
+  return new HisPinError(pin ? 'PIN 碼不正確' : '沒有開 Tailscale 時要填 PIN 碼');
 }
 
-function pinHeaders(): Record<string, string> {
-  const { pin } = loadHisConfig();
-  return pin ? { 'X-OR-PIN': pin } : {};
-}
+const pinHeaders = (pin: string): Record<string, string> => (pin ? { 'X-OR-PIN': pin } : {});
 
 function firstResolved<T>(promises: Promise<T>[]): Promise<T> {
   return new Promise<T>((resolve, reject) => {
@@ -192,15 +200,15 @@ function shuffledNodes(exclude?: string): string[] {
   return list;
 }
 
-async function probeNode(url: string, timeoutMs = 2500): Promise<string> {
+async function probeNode(url: string, timeoutMs = 2500, pin = loadHisPin()): Promise<string> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetch(`${url}/api/auth`, { signal: controller.signal, headers: pinHeaders() });
+    const res = await fetch(`${url}/api/auth`, { signal: controller.signal, headers: pinHeaders(pin) });
     if (res.ok) return url;
     if (res.status === 401 || res.status === 429) {
       const data = await res.json().catch(() => null);
-      throw pinErrorFor(res.status, data?.error);
+      throw pinErrorFor(res.status, pin, data?.error);
     }
     throw new Error(`HTTP ${res.status}`);
   } finally {
@@ -219,11 +227,27 @@ export async function resolveHisClusterNode(exclude?: string): Promise<string> {
   return winner;
 }
 
+/** 用這組 PIN 連一次，成功才記下來。keep = false 只留到關掉分頁 */
+export async function verifyHisPin(pin: string, keep: boolean): Promise<void> {
+  const { baseUrl } = loadHisConfig();
+  const nodes = isClusterBaseUrl(baseUrl) ? shuffledNodes() : [baseUrl];
+  await firstResolved(nodes.map(u => probeNode(u, 8000, pin)));
+  clearHisPin();
+  if (pin) (keep ? localStorage : sessionStorage).setItem(PIN_KEY, pin);
+  else skipHisPin();
+}
+
 export function loadHisConfig(): HisConfig {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return { ...DEFAULT_HIS_CONFIG };
     const parsed = JSON.parse(raw);
+    // 舊版把 PIN 和設定存在一起：搬出來，照舊記住
+    if (typeof parsed.pin === 'string') {
+      if (parsed.pin.trim()) localStorage.setItem(PIN_KEY, parsed.pin.trim());
+      delete parsed.pin;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
+    }
     let baseUrl = typeof parsed.baseUrl === 'string' && parsed.baseUrl.trim()
       ? parsed.baseUrl.trim().replace(/\/+$/, '')
       : DEFAULT_HIS_CONFIG.baseUrl;
@@ -238,7 +262,6 @@ export function loadHisConfig(): HisConfig {
       baseUrl,
       division: typeof parsed.division === 'string' && parsed.division.trim() ? parsed.division.trim() : DEFAULT_HIS_CONFIG.division,
       doctorCode: typeof parsed.doctorCode === 'string' ? parsed.doctorCode.trim() : '',
-      pin: typeof parsed.pin === 'string' ? parsed.pin.trim() : '',
       autoSync: Boolean(parsed.autoSync),
       dailyAutoSync: parsed.dailyAutoSync === undefined ? true : Boolean(parsed.dailyAutoSync),
     };
@@ -262,10 +285,11 @@ export function saveHisConfig(cfg: HisConfig): void {
 async function singleHisFetch<T>(nodeUrl: string, path: string, timeoutMs = 15000): Promise<T> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const pin = loadHisPin();
   try {
-    const res = await fetch(`${nodeUrl}${path}`, { signal: controller.signal, headers: pinHeaders() });
+    const res = await fetch(`${nodeUrl}${path}`, { signal: controller.signal, headers: pinHeaders(pin) });
     const data = await res.json();
-    if (res.status === 401 || res.status === 429) throw pinErrorFor(res.status, data?.error);
+    if (res.status === 401 || res.status === 429) throw pinErrorFor(res.status, pin, data?.error);
     if (!res.ok) throw new Error(data?.error || `HTTP ${res.status}`);
     return data as T;
   } catch (err: any) {
@@ -356,7 +380,7 @@ export async function generateHisBriefing(
     try {
       const res = await fetch(`${nodeUrl}/api/gmr/briefing`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', ...pinHeaders() },
+        headers: { 'Content-Type': 'application/json', ...pinHeaders(loadHisPin()) },
         body: JSON.stringify({
           chart: payload.chartNumber,
           division: payload.division || '330',

@@ -2,6 +2,7 @@
 @import "tailwindcss";
 @import "./control-center.css" layer(components);
 @import "./motion.css" layer(components);
+@import "./unlock.css" layer(components);
 /* 醫院生僻字／造字字型（由 HIS Bridge 提供，僅套用於 U+E000-F8FF 造字區；一律置於 font-family 第一順位） */
 @font-face {
   font-family: "HospitalEUDC";

@@ -12,8 +12,11 @@ import {
   HisPinError,
   HIS_CLUSTER_URL,
   fetchHisMeta,
+  isHisPinKept,
   loadHisConfig,
-  saveHisConfig,
+  loadHisPin,
+  needsHisPin,
+  verifyHisPin,
 } from './hisService';
 import { Patient } from '../types';
 
@@ -163,12 +166,12 @@ console.log('hisService ok');
 
 // PIN：有填就每個請求都帶；節點都要求 PIN 時要回報 PIN 問題，而不是「連不到」
 {
-  const store = new Map<string, string>();
-  (globalThis as any).localStorage = {
+  const fakeStorage = (store = new Map<string, string>()) => ({
     getItem: (k: string) => store.get(k) ?? null,
     setItem: (k: string, v: string) => void store.set(k, v),
     removeItem: (k: string) => void store.delete(k),
-  };
+  });
+  Object.assign(globalThis, { localStorage: fakeStorage(), sessionStorage: fakeStorage() });
   const sent: (string | undefined)[] = [];
   globalThis.fetch = (async (_url: string, init: any) => {
     const pin = init?.headers?.['X-OR-PIN'];
@@ -178,11 +181,18 @@ console.log('hisService ok');
       : new Response(JSON.stringify({ ok: false, error: '需要存取密碼' }), { status: 401 });
   }) as any;
   await assert.rejects(fetchHisMeta(HIS_CLUSTER_URL), e => e instanceof HisPinError && /要填 PIN/.test(e.message));
-  saveHisConfig({ ...loadHisConfig(), pin: 'wrong' });
-  await assert.rejects(fetchHisMeta(HIS_CLUSTER_URL), e => e instanceof HisPinError && /不正確/.test(e.message));
+  assert.ok(needsHisPin());
+  await assert.rejects(verifyHisPin('wrong', true), e => e instanceof HisPinError && /不正確/.test(e.message));
   sent.length = 0;
-  saveHisConfig({ ...loadHisConfig(), pin: ' test-pin ' });
+  assert.equal(loadHisPin(), ''); // 錯的不記
+  await verifyHisPin('test-pin', false);
+  assert.ok(!isHisPinKept() && !needsHisPin()); // 沒勾記住：只在這個分頁
   assert.deepEqual((await fetchHisMeta(HIS_CLUSTER_URL)).divisions, []);
   assert.ok(sent.length > 1 && sent.every(p => p === 'test-pin'));
+  // 舊版存在設定裡的 PIN 搬出來，照舊記住
+  sessionStorage.removeItem('ent_his_pin');
+  localStorage.setItem('ent_his_config', JSON.stringify({ pin: 'old-pin' }));
+  loadHisConfig();
+  assert.ok(loadHisPin() === 'old-pin' && isHisPinKept() && !localStorage.getItem('ent_his_config')!.includes('old-pin'));
 }
 console.log('PIN ok');

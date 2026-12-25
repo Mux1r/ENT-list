@@ -8,7 +8,6 @@ import {
   Stethoscope,
   Settings,
   FileUp,
-  LogIn,
   Loader2,
   Trash2,
   Hash,
@@ -39,8 +38,12 @@ import { installedPlatform, type IconStyle } from './homeIcon';
 import { Patient, STATUS_TONE, GENDER_TEXT, relDay, asText } from './types';
 import {
   HisInpatient,
+  clearHisPin,
+  isHisPinKept,
   loadHisConfig,
-  saveHisConfig,
+  needsHisPin,
+  skipHisPin,
+  verifyHisPin,
   fetchHisPatientDetail,
   splitDiagnosisProblems,
   savePatientSyncMeta,
@@ -60,6 +63,7 @@ const VITAS_TOUR_STEPS: TourStep[] = [
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
 import ImportModal from './components/ImportModal';
+import UnlockScreen, { GoogleButton, PinForm } from './components/UnlockScreen';
 import ImportToast from './components/ImportToast';
 import { DetailBaseline, DetailTarget, baselineOf, mergeDetail, runQueue } from './detailSync';
 import TodaySchedule from './components/TodaySchedule';
@@ -123,6 +127,8 @@ export default function App() {
   const [searchTerm, setSearchTerm] = useState('');   // ponytail: 搜尋 UI 先收起來，過濾邏輯留著，要用時把 topbar 那段貼回來就好
   const [showImportModal, setShowImportModal] = useState(false);
   const [autoLoadImport, setAutoLoadImport] = useState(false);
+  const [pinOpen, setPinOpen] = useState(needsHisPin); // 還沒輸入過 PIN 就先問
+  const [pinVersion, setPinVersion] = useState(0);
   const [showSidebar, setShowSidebar] = useState(false);
   const [darkMode, setDarkMode] = useState(() => document.documentElement.classList.contains('dark')); // index.html 開頭已經決定好了
   useLayoutEffect(() => {
@@ -278,7 +284,8 @@ export default function App() {
   };
 
   const handleLogout = () => {
-    saveHisConfig({ ...loadHisConfig(), pin: '' }); // 不把 PIN 留給共用電腦的下一個人
+    clearHisPin();
+    setPinOpen(true);
     if (isDevUser) {
       setUser(null);
       setPatients([]);
@@ -665,7 +672,7 @@ export default function App() {
 
   // 每日早上 07:00 後首次進入系統時自動跳出「匯入」畫面並預載今日科別名單（當天關閉或匯入後不再重複跳出）。
   useEffect(() => {
-    if (!user || isDevUser) return;
+    if (!user || isDevUser || pinOpen) return;
     const maybeOpenDailyImport = () => {
       const cfg = loadHisConfig();
       if (!cfg.dailyAutoSync) return;
@@ -950,41 +957,31 @@ export default function App() {
     );
   }
 
-  if (!user) {
-    return (
-      <div className="appear h-dvh flex flex-col items-center justify-center p-6">
-        <div className="max-w-sm w-full bg-white p-8 sm:p-10 rounded-2xl border border-natural-200 text-center">
-          <img
-            src={appIconSrc}
-            alt="Vitas"
-            className="w-20 h-20 rounded-[22%] shadow-md ring-1 ring-black/5 mx-auto mb-5"
-          />
-          <h1 className="text-2xl font-bold text-natural-900 mb-2 tracking-tight"><span className="text-main-600">Vita</span>s 查房</h1>
-          <p className="text-natural-400 mb-8 text-xs">
-            病房查房與病患追蹤
-          </p>
-          <button 
-            onClick={loginWithGoogle}
-            className="w-full flex items-center justify-center gap-3 bg-white border border-natural-200 text-natural-700 py-3 rounded-xl text-sm font-bold hover:bg-natural-50 hover:border-main-400 group"
-          >
-            <LogIn className="w-4 h-4 text-natural-400 group-hover:text-main-600" />
-            使用 Google 帳號登入
-          </button>
-          {import.meta.env.DEV && (
-            <button
-              onClick={handleDevLogin}
-              className="mt-2.5 w-full flex items-center justify-center gap-2 bg-main-50 border border-main-200 text-main-700 py-2.5 rounded-xl text-xs font-bold hover:bg-main-100"
-            >
-              本機測試帳號（假資料）
-            </button>
+  // 登入和 PIN 是同一頁換內容，蓋在主畫面上，最後標誌才飛回頁首
+  const gate = (
+    <AnimatePresence>
+      {(!user || pinOpen) && (
+        <UnlockScreen key="gate" mascot={iconStyle === 'mascot'} title={<><span className="text-main-600">Vita</span>s<small>查房</small></>}>
+          {!user ? (
+            <>
+              <GoogleButton onClick={loginWithGoogle} />
+              {import.meta.env.DEV && <button type="button" className="pin-skip" onClick={handleDevLogin}>本機測試帳號（假資料）</button>}
+            </>
+          ) : (
+            <PinForm probe={needsHisPin()} kept={isHisPinKept()} verify={verifyHisPin} onDone={() => { setPinOpen(false); setPinVersion(v => v + 1); }}>
+              <button type="button" className="pin-skip" onClick={() => { skipHisPin(); setPinOpen(false); }}>略過</button>
+            </PinForm>
           )}
-        </div>
-      </div>
-    );
-  }
+        </UnlockScreen>
+      )}
+    </AnimatePresence>
+  );
+  if (!user) return <>{gate}</>;
 
   return (
-    <div key="app" className="appear h-dvh overflow-hidden font-sans text-natural-600">
+    <>
+    {gate}
+    <div className="appear h-dvh overflow-hidden font-sans text-natural-600" inert={pinOpen}>
       {/* Main Content */}
       <main className="h-full flex flex-col overflow-hidden relative">
         {/* 清單捲到 top bar 上緣就淡掉，不會在卡片上方露出半截字 */}
@@ -1216,6 +1213,8 @@ export default function App() {
               onImport={handleBatchImport}
               onCancel={() => { setShowImportModal(false); setAutoLoadImport(false); }}
               onManualAdd={handleAddPatient}
+              onPin={() => setPinOpen(true)}
+              pinVersion={pinVersion}
               autoLoadHis={autoLoadImport}
               existingChartNumbers={new Set(patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => p.chartNumber))}
             />
@@ -1869,5 +1868,6 @@ export default function App() {
 
       </main>
     </div>
+    </>
   );
 }

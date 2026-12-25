@@ -1,0 +1,47 @@
+/* 登入和密碼畫面：靠上放，下半部留給手機鍵盤。Rixvia、Pheluna、Vitas、Synaphis 四個 app 用同一份，改了要四邊一起改 */
+.pin-overlay { position: fixed; inset: 0; z-index: 200; display: flex; justify-content: center; overflow-y: auto; overscroll-behavior: contain; padding: calc(env(safe-area-inset-top) + min(9vh, 88px)) 16px calc(env(safe-area-inset-bottom) + 24px); }
+@media (min-width: 641px) { .pin-overlay { padding-top: 16vh; } }
+.pin-form { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 280px; height: max-content; }
+.pin-form.wide { max-width: 340px; } .wide > .pin-hero { width: 60px; height: 60px; }
+.pin-hero { position: relative; flex-shrink: 0; width: 84px; height: 84px; transition: width 0.3s var(--ease), height 0.3s var(--ease); }
+.pin-hero .mark, body > .mark { width: 100%; height: 100%; color: var(--main); stroke-width: 1.1; }
+.pin-hero::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--tone-gold); opacity: 0; }
+.pin-form h2 { margin: 8px 0 22px; font-size: 22px; font-weight: 600; line-height: 1.45; text-align: center; }
+.pin-form h2 small { margin-left: 6px; font-size: 13px; font-weight: 400; opacity: 0.65; }
+.pin-form > p { margin: -14px 0 18px; font-size: 13px; line-height: 1.6; text-align: center; text-wrap: balance; opacity: 0.75; }
+.pin-body { display: flex; flex-direction: column; align-items: center; width: 100%; }
+/* 輸入框和 Google 登入鈕是同一顆膠囊 */
+.pin-box, .pin-google { display: flex; align-items: center; width: 100%; height: 52px; border: 1px solid var(--bar-btn-line); border-radius: 999px; background: var(--field); color: inherit; }
+.pin-google { justify-content: center; gap: 10px; font-size: 15px; font-weight: 500; }
+.pin-google svg { width: 20px; height: 20px; }
+.pin-box { padding: 0 6px 0 46px; transition: border-color 0.2s, box-shadow 0.2s; }
+.pin-box:focus-within { border-color: var(--main); box-shadow: 0 0 0 4px color-mix(in srgb, var(--main) 18%, transparent); }
+/* 只用系統字型：Safari 以 U+F79A 畫密碼圓點，會被醫院造字字型的空白字蓋掉 */
+.pin-box input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; color: inherit; font: 18px system-ui, sans-serif; text-align: center; }
+.pin-box button { display: grid; place-items: center; flex-shrink: 0; width: 40px; height: 40px; padding: 0; border-radius: 50%; }
+.pin-box input:placeholder-shown + button { opacity: 0.45; }
+.pin-box svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+.pin-box:not(.ok) button:disabled svg { animation: pin-wait 0.6s ease-in-out infinite alternate; } /* 等院內回應 */
+@keyframes pin-wait { to { opacity: 0.35; } }
+.pin-box .shackle { transform-origin: 7px 11px; transition: transform 0.25s var(--ease); }
+.pin-keep { display: flex; align-items: center; gap: 8px; margin-top: 14px; padding: 4px 0; font-size: 13px; cursor: pointer; }
+.pin-keep input { width: 17px; height: 17px; margin: 0; accent-color: var(--main); }
+.pin-keep small { font-size: 11px; opacity: 0.65; }
+.pin-error { min-height: 1.5em; margin-top: 10px; color: var(--tone-rose); font-size: 13px; text-align: center; }
+.pin-error:empty { visibility: hidden; }
+:root:not(.dark, [data-theme="dark"]) .pin-error { color: color-mix(in oklab, var(--tone-rose) 70%, #000); }
+.pin-skip { margin-top: 6px; padding: 8px 14px; border: 0; background: none; color: inherit; font-size: 13px; opacity: 0.7; }
+/* 進場：標誌畫出來（線條的沿著筆畫，彩色的繞一圈），名稱和輸入框跟著浮上來 */
+@property --sweep { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
+.pin-overlay.show .pin-hero .mark { stroke-dasharray: 34; animation: pin-draw 0.9s var(--ease) backwards; }
+.pin-overlay.show .pin-hero .brand-mark { mask: conic-gradient(#000 var(--sweep), transparent 0); animation-name: pin-sweep; }
+.pin-overlay.show :is(h2, .pin-form > p, .pin-body) { animation: pin-rise 0.45s 0.15s var(--ease) backwards; }
+.pin-overlay.show .pin-body { animation-delay: 0.22s; }
+@keyframes pin-draw { from { stroke-dashoffset: 34; opacity: 0; } }
+@keyframes pin-sweep { from { --sweep: 0deg; } }
+@keyframes pin-rise { from { opacity: 0; translate: 0 12px; } }
+/* 解鎖：鎖頭打開、標誌往外亮一圈，接著標誌飛到左上角 */
+.pin-box.ok .shackle { transform: rotate(-24deg); }
+.pin-overlay:has(.pin-box.ok) .pin-hero::after { animation: pin-ring 0.6s ease-out; }
+@keyframes pin-ring { from { opacity: 0.9; scale: 0.7; } to { opacity: 0; scale: 1.7; } }
+@media (prefers-reduced-motion: reduce) { .pin-overlay :is(.mark, h2, p, .pin-body), .pin-overlay .pin-hero::after { animation: none !important; } }
