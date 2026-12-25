@@ -59,7 +59,6 @@ const VITAS_TOUR_STEPS: TourStep[] = [
 ];
 import PatientDetails from './components/PatientDetails';
 import { allTodos } from './todos';
-import PatientForm from './components/PatientForm';
 import ImportModal from './components/ImportModal';
 import ImportToast from './components/ImportToast';
 import { DetailBaseline, DetailTarget, baselineOf, mergeDetail, runQueue } from './detailSync';
@@ -122,7 +121,6 @@ export default function App() {
   const [patients, setPatients] = useState<Patient[]>([]);
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');   // ponytail: 搜尋 UI 先收起來，過濾邏輯留著，要用時把 topbar 那段貼回來就好
-  const [showAddForm, setShowAddForm] = useState(false);
   const [showImportModal, setShowImportModal] = useState(false);
   const [autoLoadImport, setAutoLoadImport] = useState(false);
   const [showSidebar, setShowSidebar] = useState(false);
@@ -766,7 +764,7 @@ export default function App() {
         id: `demo-${Date.now().toString(36)}`,
       };
       updateDevPatients(prev => [created, ...prev]);
-      setShowAddForm(false);
+      setShowImportModal(false);
       return;
     }
     try {
@@ -779,7 +777,7 @@ export default function App() {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
-      setShowAddForm(false);
+      setShowImportModal(false);
     } catch (error) {
       console.error("Error adding patient:", error);
       alert('新增失敗，請稍後再試。');
@@ -1213,20 +1211,11 @@ export default function App() {
         </AnimatePresence>
 
         <AnimatePresence>
-          {showAddForm && (
-            <PatientForm 
-              onSubmit={handleAddPatient} 
-              onCancel={() => setShowAddForm(false)} 
-            />
-          )}
-        </AnimatePresence>
-
-        <AnimatePresence>
           {showImportModal && (
             <ImportModal
               onImport={handleBatchImport}
               onCancel={() => { setShowImportModal(false); setAutoLoadImport(false); }}
-              onManualAdd={() => { setShowImportModal(false); setAutoLoadImport(false); setShowAddForm(true); }}
+              onManualAdd={handleAddPatient}
               autoLoadHis={autoLoadImport}
               existingChartNumbers={new Set(patients.filter(p => p.status !== 'Discharged' && p.chartNumber).map(p => p.chartNumber))}
             />

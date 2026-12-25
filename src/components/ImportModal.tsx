@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
+import PatientForm from './PatientForm';
 import FolderShape from './FolderShape';
 import { Patient, Gender } from '../types';
 import { X, Clipboard, ImageIcon, Loader2, Check, Plus, RefreshCw, Settings2, Building2 } from 'lucide-react';
@@ -22,12 +23,12 @@ interface ImportModalProps {
   // detailRows：要在背景抓詳情的病患。沒帶＝只匯入名單
   onImport: (patients: Patient[], isFullList?: boolean, detailRows?: HisInpatient[]) => Promise<void>;
   onCancel: () => void;
-  onManualAdd: () => void;
+  onManualAdd: (patient: Omit<Patient, 'id'>) => void;
   autoLoadHis?: boolean;
   existingChartNumbers?: Set<string>;
 }
 
-type ImportMode = 'his' | 'screenshot';
+type ImportMode = 'his' | 'screenshot' | 'manual';
 
 export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadHis = false, existingChartNumbers }: ImportModalProps) {
   const [importMode, setImportMode] = useState<ImportMode>('his');
@@ -258,12 +259,13 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
             <ImageIcon className="w-3.5 h-3.5 shrink-0" />
             截圖
           </button>
-          <button onClick={onManualAdd} className={segmentClass(false)}>
-            <Plus className="w-3.5 h-3.5 shrink-0 text-main-600" />
+          <button onClick={() => setImportMode('manual')} aria-pressed={importMode === 'manual'} data-folder-tab={importMode === 'manual' || undefined} className={segmentClass(importMode === 'manual')}>
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             手動
           </button>
         </div>
 
+        {importMode === 'manual' ? <PatientForm onSubmit={onManualAdd} onCancel={onCancel} /> : (<>
         <div className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4">
           {/* ── 醫院系統直接同步 ── */}
           {importMode === 'his' && (
@@ -634,6 +636,7 @@ export default function ImportModal({ onImport, onCancel, onManualAdd, autoLoadH
             </div>
           )}
         </div>
+        </>)}
         </div>
       </motion.div>
     </div>
