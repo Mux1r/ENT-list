@@ -4,7 +4,7 @@
 .pin-form { display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 280px; height: max-content; }
 .pin-form.wide { max-width: 340px; } .wide > .pin-hero { width: 60px; height: 60px; }
 .pin-hero { position: relative; flex-shrink: 0; width: 84px; height: 84px; transition: width 0.3s var(--ease), height 0.3s var(--ease); }
-.pin-hero .mark, body > .mark { width: 100%; height: 100%; color: var(--main); stroke-width: 1.1; }
+.pin-hero .brand-mark, body > .brand-mark { width: 100%; height: 100%; }
 .pin-hero::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 1.5px solid var(--tone-gold); opacity: 0; }
 .pin-form h2 { margin: 8px 0 22px; font-size: 22px; font-weight: 600; line-height: 1.45; text-align: center; }
 .pin-form h2 small { margin-left: 6px; font-size: 13px; font-weight: 400; opacity: 0.65; }
@@ -31,17 +31,15 @@
 .pin-error:empty { visibility: hidden; }
 :root:not(.dark, [data-theme="dark"]) .pin-error { color: color-mix(in oklab, var(--tone-rose) 70%, #000); }
 .pin-skip { margin-top: 6px; padding: 8px 14px; border: 0; background: none; color: inherit; font-size: 13px; opacity: 0.7; }
-/* 進場：標誌畫出來（線條的沿著筆畫，彩色的繞一圈），名稱和輸入框跟著浮上來 */
+/* 進場：標誌繞一圈畫出來，名稱和輸入框跟著浮上來 */
 @property --sweep { syntax: "<angle>"; inherits: false; initial-value: 360deg; }
-.pin-overlay.show .pin-hero .mark { stroke-dasharray: 34; animation: pin-draw 0.9s var(--ease) backwards; }
-.pin-overlay.show .pin-hero .brand-mark { mask: conic-gradient(#000 var(--sweep), transparent 0); animation-name: pin-sweep; }
+.pin-overlay.show .pin-hero .brand-mark { mask: conic-gradient(#000 var(--sweep), transparent 0); animation: pin-sweep 0.9s var(--ease) backwards; }
 .pin-overlay.show :is(h2, .pin-form > p, .pin-body) { animation: pin-rise 0.45s 0.15s var(--ease) backwards; }
 .pin-overlay.show .pin-body { animation-delay: 0.22s; }
-@keyframes pin-draw { from { stroke-dashoffset: 34; opacity: 0; } }
 @keyframes pin-sweep { from { --sweep: 0deg; } }
 @keyframes pin-rise { from { opacity: 0; translate: 0 12px; } }
 /* 解鎖：鎖頭打開、標誌往外亮一圈，接著標誌飛到左上角 */
 .pin-box.ok .shackle { transform: rotate(-24deg); }
 .pin-overlay:has(.pin-box.ok) .pin-hero::after { animation: pin-ring 0.6s ease-out; }
 @keyframes pin-ring { from { opacity: 0.9; scale: 0.7; } to { opacity: 0; scale: 1.7; } }
-@media (prefers-reduced-motion: reduce) { .pin-overlay :is(.mark, h2, p, .pin-body), .pin-overlay .pin-hero::after { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .pin-overlay :is(.brand-mark, h2, p, .pin-body), .pin-overlay .pin-hero::after { animation: none !important; } }

@@ -81,7 +81,7 @@ export async function swapTheme(update: () => void, from: HTMLElement) {
 /** 換圖示：新標誌直接換上，輕輕放大到位。新舊不疊著淡，才不會看到兩個標誌 */
 export function swapIcon(update: () => void) {
   flushSync(update);
-  if (!still()) document.querySelectorAll('.mark:not(.seg *)').forEach(el => el.animate({ scale: [0.8, 1] }, { duration: 260, easing: `cubic-bezier(${ease})` }));
+  if (!still()) document.querySelectorAll('.brand-mark:not(.seg *)').forEach(el => el.animate({ scale: [0.8, 1] }, { duration: 260, easing: `cubic-bezier(${ease})` }));
 }
 
 /** 手機網址列和狀態列跟著頁面底色 */

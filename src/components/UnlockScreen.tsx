@@ -8,11 +8,11 @@ import { still } from '../motion';
 
 /** 整頁淡掉，標誌飛到頁首的位置。頁首沒有標誌，或正被設定頁蓋住，就只淡掉 */
 async function leave(page: HTMLElement) {
-  const hero = page.querySelector<HTMLElement>('.pin-hero .mark')!, a = hero.getBoundingClientRect();
+  const hero = page.querySelector<HTMLElement>('.pin-hero .brand-mark')!, a = hero.getBoundingClientRect();
   page.style.pointerEvents = 'none';
   page.querySelector<HTMLElement>('.pin-form')!.animate({ opacity: 0 }, { duration: 100, fill: 'forwards' });
   const fade = page.animate({ opacity: 0 }, { duration: 340, delay: 100, easing: 'ease-out', fill: 'forwards' }).finished; // 字先收掉，主畫面才露出來，兩邊不會疊在一起
-  const home = [...document.querySelectorAll<HTMLElement>('.glass-bar .mark')].find(el => {
+  const home = [...document.querySelectorAll<HTMLElement>('.glass-bar .brand-mark')].find(el => {
     const { left, top, width, height } = el.getBoundingClientRect();
     return width && el.parentElement!.contains(document.elementFromPoint(left + width / 2, top + height / 2));
   });
@@ -22,7 +22,7 @@ async function leave(page: HTMLElement) {
   document.body.append(fly);
   hero.style.visibility = home.style.visibility = 'hidden';
   await fly.animate(
-    { transform: ['none', `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})`], strokeWidth: ['1.1', '1.6'] },
+    { transform: ['none', `translate(${b.left - a.left}px, ${b.top - a.top}px) scale(${b.width / a.width})`] },
     { duration: 520, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
   ).finished;
   home.style.visibility = '';
