@@ -1,8 +1,8 @@
 export const CHANGELOG: { version: string; date: string; items: string[] }[] = [
   {
-    version: '1.12.33',
+    version: '1.12.34',
     date: '2026-12-26',
-    items: ['醫療姬的小標誌換成彩色頭像。'],
+    items: ['醫療姬的小標誌換成角色的彩色頭像。'],
   },
   {
     version: '1.12.32',

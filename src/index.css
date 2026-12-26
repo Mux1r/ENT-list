@@ -292,7 +292,7 @@ textarea:not([readonly]):not(:disabled),
 }
 
 .brand-mark { background-image: url("/icons/brand-mark-light.svg"), url("/icons/brand-mark-dark.svg"); }
-.brand-mark.mascot { background-image: url("/icons/brand-mark-mascot.svg"), url("/icons/brand-mark-mascot.svg"); } /* 深淺色同一張 */
+.brand-mark.mascot { background-image: url("/icons/brand-mark-mascot.webp"), url("/icons/brand-mark-mascot.webp"); } /* 深淺色同一張 */
 
 /* 像 app 一樣：頁面不能拖拉回彈，也不能雙指或點兩下縮放 */
 html { overscroll-behavior: none; touch-action: pan-x pan-y; }

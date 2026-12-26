@@ -992,7 +992,7 @@ export default function App() {
             {!selectedPatientId ? (
               <>
                 <span className="flex items-center gap-1.5 pl-1.5 text-sm font-extrabold text-natural-900">
-                  <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 shrink-0 max-[350px]:hidden" />
+                  <BrandMark mascot={iconStyle === 'mascot'} className="w-7 h-7 -m-0.5 shrink-0 max-[350px]:hidden" />
                   <span><span className="text-main-600">Vita</span>s</span>
                 </span>
                 <div className="relative" onKeyDown={e => { if (e.key === 'Escape') setNavOpen(false); }}>
@@ -1720,7 +1720,7 @@ export default function App() {
 
                   {/* 關於 */}
                   <p className="pt-1 flex items-center justify-center gap-1.5 text-[11px] text-natural-500">
-                    <BrandMark mascot={iconStyle === 'mascot'} className="w-6 h-6 -my-0.5" />
+                    <BrandMark mascot={iconStyle === 'mascot'} className="w-7 h-7 -m-0.5" />
                     <span className="text-xs font-bold text-natural-900"><span className="text-main-600">Vita</span>s 查房</span>
                     v{__APP_VERSION__}
                   </p>
